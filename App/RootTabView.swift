@@ -5,9 +5,7 @@ struct RootTabView: View {
     var body: some View {
         TabView {
             Tab("Portfolio", systemImage: "chart.pie") {
-                NavigationStack {
-                    ComingSoonScreen(title: "Portfolio", detail: "The dashboard, monthly entries and your stock holdings.", phase: "Phase 2")
-                }
+                PortfolioScreen()
             }
             Tab("Watchlists", systemImage: "star") {
                 WatchlistsScreen()

@@ -44,6 +44,11 @@ public final class AppEnvironmentModel {
         return client.map { WatchlistsService(client: $0) }
     }
 
+    public func makePortfolioService() -> (any PortfolioServicing)? {
+        if settings.useDemoData { return DemoPortfolioService() }
+        return client.map { PortfolioService(client: $0) }
+    }
+
     public func makeMarketDataService() -> (any MarketDataServicing)? {
         if settings.useDemoData { return DemoMarketDataService() }
         return client.map { MarketDataService(client: $0) }

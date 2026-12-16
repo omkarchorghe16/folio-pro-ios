@@ -23,6 +23,11 @@ struct LiveSectorsTests {
             let lists = try await WatchlistsService(client: client)
                 .watchlists(market: market == .us ? .us : .india)
             #expect(!lists.isEmpty)
+            // Reads only: the decoded figures are never printed or stored.
+            let portfolio = PortfolioService(client: client)
+            let walletMarket = market == .us ? WatchlistMarket.us : .india
+            _ = try await portfolio.summary(market: walletMarket)
+            _ = try await portfolio.holdings(market: walletMarket)
             // One symbol, read only: the quote call changes nothing of the user's.
             let symbol = market == .us ? "AAPL" : "RELIANCE"
             let batch = try await MarketDataService(client: client).quotes(market: lists[0].market, symbols: [symbol])

@@ -55,6 +55,20 @@ final class SectorsFlowTests: XCTestCase {
         attach(app, "watchlists")
     }
 
+    @MainActor func testPortfolioShowsTotalsAllocationAndHoldings() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        // The Portfolio tab is the first one.
+        XCTAssertTrue(app.staticTexts["$12,500.00"].waitForExistence(timeout: 5), "total value")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Allocation")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["AAA"].exists)
+        XCTAssertTrue(app.staticTexts["BBB"].exists)
+        attach(app, "portfolio")
+        app.buttons["India"].tap()
+        XCTAssertTrue(app.staticTexts["₹12,500.00"].waitForExistence(timeout: 5), "India shows rupees")
+    }
+
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name

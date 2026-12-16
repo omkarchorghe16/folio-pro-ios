@@ -1,0 +1,7 @@
+{"userId":1,"country":"US","currency":"USD","latestMonth":"2026-11",
+ "totals":{"investedAmount":10000.0,"currentValue":12500.0,"profit":2500.0,"profitPercent":25.0},
+ "assets":[
+  {"assetType":"STOCKS","name":"Stocks","investedAmount":7000.0,"currentValue":9500.0,"profit":2500.0,"profitPercent":35.71,"allocationPercent":76.0,"subAssets":[]},
+  {"assetType":"GOLD","name":"Gold","investedAmount":3000.0,"currentValue":3000.0,"profit":0.0,"profitPercent":0.0,"allocationPercent":24.0,
+   "subAssets":[{"subAssetType":"COINS","name":"Coins","investedAmount":3000.0,"currentValue":3000.0,"profit":0.0}]}],
+ "history":[{"month":"2026-10","investedAmount":9000.0,"currentValue":11000.0,"profit":2000.0},{"month":"2026-11","investedAmount":10000.0,"currentValue":12500.0,"profit":2500.0}]}

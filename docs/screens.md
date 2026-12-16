@@ -8,7 +8,7 @@ The web app is `../folio-pro-ui`. Phases: 1 shell and Sectors, 2 portfolio and m
 | Sectors | Research, Sectors | Working: US/India list, favorites first, star, pull to refresh | 1 |
 | Environment (new, not in the web app) | More, Environment | Working: Dev/Production, address, connection test, demo data | 1 |
 | Dashboard | Portfolio tab | Planned | 2 |
-| Portfolio (entries, holdings, CSV import) | Portfolio tab | Planned | 2 |
+| Portfolio (entries, holdings, CSV import) | Portfolio tab | Totals, allocation, holdings with live prices, read only; editing, monthly entries and CSV import next | 2 |
 | US and India watchlists | Watchlists tab | Lists, stocks and live prices, read only; add/remove and columns next | 2 |
 | Stock search and stock page | Search tab | Planned | 2 |
 | IPO | Research | Planned | 3 |

@@ -1,0 +1,2 @@
+[{"id":7,"userId":1,"country":"India","currency":"INR","symbol":"AAA","exchange":"NSE","name":"Alpha Ltd","assetType":"STOCK","quantity":10.0,"averageCost":80.0,"sector":"Banks"},
+ {"id":8,"userId":1,"country":"India","currency":"INR","symbol":"BBB","name":"Beta Ltd","assetType":"ETF","averageCost":50.0}]

@@ -7,6 +7,9 @@ public enum WatchlistMarket: String, CaseIterable, Codable, Sendable, Identifiab
     public var id: String { rawValue }
     public var title: String { self == .us ? "US" : "India" }
 
+    /// How the portfolio API spells the market in its paths (`/portfolio-entries/India`).
+    var portfolioPath: String { self == .us ? "US" : "India" }
+
     /// The portfolio API answers `US` and `India` (not `INDIA`), so any case is accepted.
     public init(from decoder: Decoder) throws {
         let text = try decoder.singleValueContainer().decode(String.self)

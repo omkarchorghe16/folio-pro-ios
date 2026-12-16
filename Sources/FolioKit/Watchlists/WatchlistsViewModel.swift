@@ -26,7 +26,6 @@ public final class WatchlistsViewModel {
     private let service: any WatchlistsServicing
     private let marketData: any MarketDataServicing
     private let repollDelay: Duration
-    private let maxRepolls = 3
 
     public init(service: any WatchlistsServicing, marketData: any MarketDataServicing = DemoMarketDataService(),
                 market: WatchlistMarket = .us, repollDelay: Duration = .seconds(3)) {
@@ -97,21 +96,15 @@ public final class WatchlistsViewModel {
     public func waitForPrices() async { await priceTask?.value }
 
     private func pollPrices(market: WatchlistMarket, symbols: [String]) async {
-        var attempt = 0
-        while !Task.isCancelled {
-            do {
-                let batch = try await marketData.quotes(market: market, symbols: symbols)
-                guard !Task.isCancelled, market == self.market else { return }
-                for quote in batch.quotes { quotes[quote.symbol.uppercased()] = quote }
-                if batch.refreshing.isEmpty || attempt >= maxRepolls { break }
-                attempt += 1
-                try await Task.sleep(for: repollDelay)
-            } catch is CancellationError {
-                return
-            } catch {
-                priceError = "Prices could not be loaded. " + ((error as? APIError)?.userMessage ?? error.localizedDescription)
-                break
+        do {
+            try await QuotePolling.poll(service: marketData, market: market, symbols: symbols, repollDelay: repollDelay) { batch in
+                guard market == self.market else { return }
+                for quote in batch.quotes { self.quotes[quote.symbol.uppercased()] = quote }
             }
+        } catch is CancellationError {
+            return
+        } catch {
+            priceError = "Prices could not be loaded. " + ((error as? APIError)?.userMessage ?? error.localizedDescription)
         }
         if !Task.isCancelled { isUpdatingPrices = false }
     }
