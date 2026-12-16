@@ -1,0 +1,41 @@
+# Roadmap
+
+Where the iOS app stands and what to build next. Start the next session here. Update the status lines in the same commit
+that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
+
+## Decisions that still hold
+
+- Native SwiftUI, iOS only; Android later (`docs/android-later.md`). No paid services. Developed and run on the Mac
+  (simulator); installing on a phone is postponed by the owner.
+- Same backends, unchanged; one base address serves both. Dev now, Production built in but unusable until a hosted https
+  backend exists. No login (user 1).
+- Writes (PUT, POST, DELETE) are tested only with the stub transport, never against the live Dev data. Live checks are
+  read only (`FOLIO_LIVE=1`). The repo is public: fixtures use made-up figures, never real portfolio data.
+- The owner uses the Portfolio screen most.
+
+## Done
+
+- Shell with five tabs, Environment settings (Dev/Production, connection test, demo data), dark theme.
+- Sectors: US and India, favorites first, star toggle.
+- Watchlists: US and India, list choice, live prices, read only.
+- Portfolio: Overview of both markets; per market totals, growth chart, allocation, sector allocation, holdings with live
+  prices; read only.
+- CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
+
+## Next, in this order
+
+1. Portfolio editing (most used screen): record a month of entries (`PUT .../portfolio-entries/{market}/months/{yyyy-MM}`),
+   add, edit and delete stock holdings (`POST/PUT/DELETE .../stock-holdings/{market}`), hide asset types. Rules are in
+   `../folio-pro-ui/src/app/core/portfolio/*.models.ts` and `features/dashboard/portfolio-entry-*`.
+2. Stock search (Search tab) and the stock page: symbol lists `/api/us/nasdaq/symbols` and `/api/india/nse/symbols`, stock
+   data under `/api/stocks/{market}/...` and `/api/market/...`.
+3. Watchlist editing: add and remove stocks, favorite a stock or a list, column preferences, CSV import and export.
+4. Research: IPO, ETFs, Crypto, Mutual Funds, and the AI analyses with Listen (system speech).
+5. Admin under More (prompts and jobs), then polish: offline cache, accessibility pass, app icon.
+
+## Known gaps and ideas
+
+- Never looked at the screens with the owner's real data on the simulator (only demo data and read-only decode checks).
+- Phone install not done: needs a newer Xcode for iOS 26, Developer Mode, a free Apple ID (`docs/setup-and-run.md`).
+- Git history of the first two commits contains the owner's Mac hostname and LAN IP; harmless, not rewritten.
+- Sector rows do not open the sector analysis yet (phase 4 of the list above).

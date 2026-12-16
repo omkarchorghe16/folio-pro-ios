@@ -4,8 +4,8 @@ A native SwiftUI app for iPhone with the same pages as the Folio Pro web app (`.
 backends unchanged: `folio-portfolio-api` and `folio-market-feed-svc`. It is for personal use: it is installed from
 Xcode onto your own iPhone, with no App Store or paid Apple account. Nothing in the app is investment advice.
 
-Status: phase 1. The app shell, the Dev/Production environment settings and the **Sectors** screen work. The other
-screens are listed in [docs/screens.md](docs/screens.md) with their phase.
+Status: the shell, environments, Sectors, Watchlists and Portfolio (read only) work. What is done and what comes next is in
+[docs/roadmap.md](docs/roadmap.md); each screen is in [docs/screens.md](docs/screens.md).
 
 ## Quick start
 
@@ -31,6 +31,7 @@ Open the one file that answers your question; `docs/INDEX.md` says which.
 | Web screen by iOS screen, with status and phase | [docs/screens.md](docs/screens.md) |
 | Xcode, installing on the phone, environments, troubleshooting | [docs/setup-and-run.md](docs/setup-and-run.md) |
 | Decisions and architecture | [docs/architecture.md](docs/architecture.md) |
+| Status and next steps | [docs/roadmap.md](docs/roadmap.md) |
 | Android, later | [docs/android-later.md](docs/android-later.md) |
 
 ## Known gaps
