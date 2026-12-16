@@ -10,9 +10,7 @@ struct RootTabView: View {
                 }
             }
             Tab("Watchlists", systemImage: "star") {
-                NavigationStack {
-                    ComingSoonScreen(title: "Watchlists", detail: "Your US and India watchlists with live market data.", phase: "Phase 2")
-                }
+                WatchlistsScreen()
             }
             Tab("Research", systemImage: "doc.text.magnifyingglass") {
                 ResearchScreen()

@@ -20,6 +20,9 @@ struct LiveSectorsTests {
             let order = try await service.sectorOrder(market: market)
             #expect(favorites.isSubset(of: Set(sectors.map(\.id))))
             #expect(!order.isEmpty)
+            let lists = try await WatchlistsService(client: client)
+                .watchlists(market: market == .us ? .us : .india)
+            #expect(!lists.isEmpty)
         }
     }
 }

@@ -39,6 +39,11 @@ public final class AppEnvironmentModel {
         return client.map { SectorsService(client: $0) }
     }
 
+    public func makeWatchlistsService() -> (any WatchlistsServicing)? {
+        if settings.useDemoData { return DemoWatchlistsService() }
+        return client.map { WatchlistsService(client: $0) }
+    }
+
     /// Asks the backend's health check; returns "ok" or throws the reason.
     public func checkConnection() async throws -> String {
         guard let client else { throw APIError.invalidURL(settings.selected.title) }

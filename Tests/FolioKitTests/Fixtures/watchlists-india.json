@@ -1,0 +1,58 @@
+[
+ {
+  "id": 367,
+  "name": "Artificial Intelligence",
+  "market": "India",
+  "currency": "INR",
+  "userId": 1,
+  "isFavorite": true,
+  "items": [
+   {
+    "id": 492,
+    "symbol": "TCS",
+    "name": "TCS",
+    "isFavorite": false
+   },
+   {
+    "id": 493,
+    "symbol": "INFY",
+    "name": "INFY",
+    "isFavorite": false
+   },
+   {
+    "id": 494,
+    "symbol": "HCLTECH",
+    "name": "HCLTECH",
+    "isFavorite": false
+   }
+  ]
+ },
+ {
+  "id": 328,
+  "name": "Capital Markets & Brokerage",
+  "market": "India",
+  "currency": "INR",
+  "userId": 1,
+  "isFavorite": true,
+  "items": [
+   {
+    "id": 35,
+    "symbol": "BSE",
+    "name": "BSE",
+    "isFavorite": false
+   },
+   {
+    "id": 36,
+    "symbol": "CDSL",
+    "name": "CDSL",
+    "isFavorite": false
+   },
+   {
+    "id": 37,
+    "symbol": "MCX",
+    "name": "MCX",
+    "isFavorite": false
+   }
+  ]
+ }
+]

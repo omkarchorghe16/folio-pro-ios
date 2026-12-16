@@ -9,6 +9,7 @@ folio-portfolio-api, every other `/api/...` is folio-market-feed-svc. Contracts:
 | Screen | View model | Services | Endpoints |
 |---|---|---|---|
 | `SectorsScreen` (Research, Sectors) with `SectorRow` | `SectorsViewModel` (state, favorites first, optimistic star) | `SectorsService` (`DemoSectorsService` for demo data) | GET `/api/research/sectors?market=US\|INDIA`; GET `/api/v1/users/1/favorite-sectors/{us\|india}`; PUT `/api/v1/users/1/favorite-sectors/{us\|india}/{id}`; GET `/api/v1/users/1/sector-order/{us\|india}` |
+| `WatchlistsScreen` (Watchlists tab) | `WatchlistsViewModel` | `WatchlistsService` (`DemoWatchlistsService`) | GET `/api/v1/watchlists?market=US\|INDIA` (read only; prices and editing next) |
 | `EnvironmentScreen` (More, Environment) | `AppEnvironmentModel` | none (settings store) | GET `/healthz` (connection test) |
 | `MoreScreen`, `ResearchScreen`, `RootTabView`, `ComingSoonScreen` | none (navigation only) | none | none |
 

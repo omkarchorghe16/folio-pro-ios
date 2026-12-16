@@ -41,6 +41,19 @@ final class SectorsFlowTests: XCTestCase {
         attach(app, "environment")
     }
 
+    @MainActor func testWatchlistsShowTheFavoriteListFirst() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Watchlists"].tap()
+        XCTAssertTrue(app.staticTexts["MSFT"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["AAPL"].exists, "the Favorites list holds only MSFT")
+        app.buttons["Choose watchlist"].tap()
+        app.buttons["Core"].tap()
+        XCTAssertTrue(app.staticTexts["AAPL"].waitForExistence(timeout: 3))
+        attach(app, "watchlists")
+    }
+
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name
