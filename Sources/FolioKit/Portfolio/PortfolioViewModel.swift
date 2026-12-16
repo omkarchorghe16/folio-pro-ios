@@ -109,3 +109,25 @@ public final class PortfolioViewModel {
 
     public func waitForPrices() async { await priceTask?.value }
 }
+
+/// Both markets at once, for the Overview and for switching between them without waiting again.
+@MainActor @Observable
+public final class PortfolioOverviewModel {
+    public let us: PortfolioViewModel
+    public let india: PortfolioViewModel
+
+    public init(service: any PortfolioServicing, marketData: any MarketDataServicing, repollDelay: Duration = .seconds(3)) {
+        us = PortfolioViewModel(service: service, marketData: marketData, market: .us, repollDelay: repollDelay)
+        india = PortfolioViewModel(service: service, marketData: marketData, market: .india, repollDelay: repollDelay)
+    }
+
+    public var markets: [PortfolioViewModel] { [us, india] }
+
+    public func model(for market: WatchlistMarket) -> PortfolioViewModel { market == .us ? us : india }
+
+    public func load() async {
+        async let loadedUS: Void = us.load()
+        async let loadedIndia: Void = india.load()
+        _ = await (loadedUS, loadedIndia)
+    }
+}

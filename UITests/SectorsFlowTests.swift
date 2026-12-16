@@ -59,14 +59,26 @@ final class SectorsFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-FolioDemo"]
         app.launch()
-        // The Portfolio tab is the first one.
-        XCTAssertTrue(app.staticTexts["$12,500.00"].waitForExistence(timeout: 5), "total value")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Allocation")).firstMatch.exists)
+        // The Portfolio tab is the first one and opens on the overview of both markets.
+        XCTAssertTrue(app.staticTexts["$12,500.00"].waitForExistence(timeout: 5), "US total value")
+        XCTAssertTrue(app.staticTexts["₹12,500.00"].exists, "India total value in rupees")
+        attach(app, "overview")
+        app.buttons["US"].tap()
+        func label(_ text: String) -> XCUIElement {
+            app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", text)).firstMatch
+        }
+        XCTAssertTrue(label("Growth").waitForExistence(timeout: 5))
+        XCTAssertTrue(label("Allocation").exists)
+        attach(app, "portfolio")
+        // Lists build rows lazily, so scroll to the holdings and the sector section.
+        for _ in 0..<4 where !app.staticTexts["BBB"].exists { app.swipeUp() }
         XCTAssertTrue(app.staticTexts["AAA"].exists)
         XCTAssertTrue(app.staticTexts["BBB"].exists)
-        attach(app, "portfolio")
+        XCTAssertTrue(label("Sector allocation").exists || label("Stock holdings").exists)
+        attach(app, "portfolio-holdings")
         app.buttons["India"].tap()
-        XCTAssertTrue(app.staticTexts["₹12,500.00"].waitForExistence(timeout: 5), "India shows rupees")
+        let rupees = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "₹")).firstMatch
+        XCTAssertTrue(rupees.waitForExistence(timeout: 5), "India shows rupees")
     }
 
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {

@@ -1,7 +1,9 @@
+import Charts
 import FolioKit
 import SwiftUI
 
-/// The Portfolio tab: totals, allocation by asset type, and stock holdings with live prices. Read only for now.
+/// The Portfolio tab: an overview of both markets, or one market in detail (totals, growth, allocation, sectors, holdings
+/// with live prices). Read only for now.
 struct PortfolioScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
@@ -22,31 +24,110 @@ struct PortfolioScreen: View {
     }
 }
 
+private enum PortfolioMode: Hashable {
+    case overview
+    case market(WatchlistMarket)
+
+    static let all: [PortfolioMode] = [.overview, .market(.us), .market(.india)]
+    var title: String {
+        switch self {
+        case .overview: "Overview"
+        case let .market(market): market.title
+        }
+    }
+}
+
 private struct PortfolioContent: View {
-    @State private var model: PortfolioViewModel
+    @State private var overview: PortfolioOverviewModel
+    @State private var mode: PortfolioMode = .overview
+    @State private var basis: AllocationBasis = .currentValue
 
     init(service: any PortfolioServicing, marketData: any MarketDataServicing) {
-        _model = State(initialValue: PortfolioViewModel(service: service, marketData: marketData))
+        _overview = State(initialValue: PortfolioOverviewModel(service: service, marketData: marketData))
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Market", selection: marketBinding) {
-                ForEach(WatchlistMarket.allCases) { Text($0.title).tag($0) }
+            Picker("View", selection: $mode) {
+                ForEach(PortfolioMode.all, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .padding([.horizontal, .top])
             .padding(.bottom, 8)
 
-            content
+            switch mode {
+            case .overview: OverviewList(overview: overview)
+            case let .market(market): MarketList(model: overview.model(for: market), basis: $basis)
+            }
         }
         .background(Theme.background)
         .navigationTitle("Portfolio")
         .navigationBarTitleDisplayMode(.inline)
-        .task { if model.state == .idle { await model.load() } }
+        .task { if overview.markets.allSatisfy({ $0.state == .idle }) { await overview.load() } }
     }
+}
 
-    @ViewBuilder private var content: some View {
+/// Both markets side by side: value, profit and allocation of each, each in its own currency.
+private struct OverviewList: View {
+    let overview: PortfolioOverviewModel
+
+    var body: some View {
+        if overview.markets.allSatisfy({ $0.state == .idle || $0.state == .loading }) {
+            ProgressView("Loading portfolio…").frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            List {
+                ForEach(overview.markets, id: \.market) { model in
+                    Section(model.market.title + " · " + model.currency) {
+                        switch model.state {
+                        case let .failed(message) where model.summary == nil:
+                            Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
+                                .listRowBackground(Theme.panel)
+                        default:
+                            if let totals = model.summary?.totals {
+                                TotalsCard(totals: totals, currency: model.currency, month: model.summary?.latestMonth)
+                                    .listRowBackground(Theme.panel)
+                                ForEach(model.summary?.assets ?? []) { asset in
+                                    AllocationBar(name: asset.name, percent: asset.allocationPercent)
+                                        .listRowBackground(Theme.panel)
+                                }
+                            } else {
+                                Text("No \(model.market.title) entries yet.").foregroundStyle(Theme.muted)
+                                    .listRowBackground(Theme.panel)
+                            }
+                        }
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .themedScroll()
+            .refreshable { await overview.load() }
+        }
+    }
+}
+
+private struct AllocationBar: View {
+    let name: String
+    let percent: Double?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(name)
+                Spacer()
+                Text(percent.map { String(format: "%.1f%%", $0) } ?? "—").monospacedDigit().foregroundStyle(Theme.muted)
+            }
+            ProgressView(value: min(max(percent ?? 0, 0), 100), total: 100).tint(Theme.primary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One market in detail: totals, growth chart, allocation, sector allocation and holdings.
+private struct MarketList: View {
+    let model: PortfolioViewModel
+    @Binding var basis: AllocationBasis
+
+    var body: some View {
         switch model.state {
         case .idle, .loading:
             ProgressView("Loading portfolio…").frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -74,6 +155,11 @@ private struct PortfolioContent: View {
                         .listRowBackground(Theme.panel)
                 }
             }
+            if let history = model.summary?.history, history.count >= 2 {
+                Section("Growth") {
+                    GrowthChart(history: history).listRowBackground(Theme.panel)
+                }
+            }
             if let assets = model.summary?.assets, !assets.isEmpty {
                 Section("Allocation") {
                     ForEach(assets) { asset in
@@ -82,6 +168,7 @@ private struct PortfolioContent: View {
                 }
             }
             if !model.holdings.isEmpty {
+                sectorSection
                 Section {
                     ForEach(model.rows) { row in
                         HoldingRowView(row: row, isLoading: model.isUpdatingPrices).listRowBackground(Theme.panel)
@@ -98,6 +185,42 @@ private struct PortfolioContent: View {
         .refreshable { await model.load() }
     }
 
+    @ViewBuilder private var sectorSection: some View {
+        let allocation = SectorAllocation(rows: model.rows, basis: basis)
+        Section {
+            Picker("Basis", selection: $basis) {
+                ForEach(AllocationBasis.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .listRowBackground(Theme.panel)
+            if allocation.slices.isEmpty {
+                Text("No holding has a \(basis == .invested ? "quantity" : "price and quantity") yet.")
+                    .foregroundStyle(Theme.muted).listRowBackground(Theme.panel)
+            }
+            ForEach(allocation.slices) { slice in
+                DisclosureGroup {
+                    ForEach(slice.holdings) { holding in
+                        HStack {
+                            Text(holding.symbol).foregroundStyle(Theme.muted)
+                            Spacer()
+                            Text(PriceFormat.price(holding.amount, currency: model.currency)).monospacedDigit()
+                        }
+                        .font(.subheadline)
+                    }
+                } label: {
+                    AllocationBar(name: slice.name, percent: slice.share)
+                }
+                .listRowBackground(Theme.panel)
+            }
+        } header: {
+            Text("Sector allocation")
+        } footer: {
+            if !allocation.leftOut.isEmpty {
+                Text("Left out, without the needed figures: \(allocation.leftOut.joined(separator: ", ")).")
+            }
+        }
+    }
+
     @ViewBuilder private var holdingsFooter: some View {
         if let error = model.priceError {
             Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
@@ -106,9 +229,38 @@ private struct PortfolioContent: View {
                  + "(\(PriceFormat.percent(totals.profitPercent))) over \(totals.valuedCount) of \(totals.count) stocks with a price and quantity.")
         }
     }
+}
 
-    private var marketBinding: Binding<WatchlistMarket> {
-        Binding(get: { model.market }, set: { market in Task { await model.select(market: market) } })
+/// Invested amount and value by month.
+private struct GrowthChart: View {
+    let history: [PortfolioHistoryPoint]
+
+    var body: some View {
+        Chart {
+            ForEach(history) { point in
+                LineMark(x: .value("Month", point.month), y: .value("Amount", point.currentValue), series: .value("Series", "Value"))
+                    .foregroundStyle(Theme.primary)
+                LineMark(x: .value("Month", point.month), y: .value("Amount", point.investedAmount), series: .value("Series", "Invested"))
+                    .foregroundStyle(Theme.accent)
+            }
+        }
+        .chartYScale(domain: .automatic(includesZero: false))
+        .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
+        .frame(height: 160)
+        .accessibilityLabel("Growth chart")
+        .accessibilityValue(summaryText)
+        .overlay(alignment: .topLeading) {
+            HStack(spacing: 12) {
+                Label("Value", systemImage: "circle.fill").foregroundStyle(Theme.primary)
+                Label("Invested", systemImage: "circle.fill").foregroundStyle(Theme.accent)
+            }
+            .labelStyle(.titleAndIcon).font(.caption2)
+        }
+    }
+
+    private var summaryText: String {
+        guard let first = history.first, let last = history.last else { return "" }
+        return "From \(first.month) to \(last.month), value from \(Int(first.currentValue)) to \(Int(last.currentValue))."
     }
 }
 

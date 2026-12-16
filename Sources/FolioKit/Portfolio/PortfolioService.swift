@@ -39,13 +39,14 @@ public struct DemoPortfolioService: PortfolioServicing {
                 PortfolioAsset(assetType: "GOLD", name: "Gold", investedAmount: 3_000, currentValue: 3_000, profit: 0,
                                profitPercent: 0, allocationPercent: 24),
             ],
-            history: [PortfolioHistoryPoint(month: "2026-11", investedAmount: 10_000, currentValue: 12_500, profit: 2_500)])
+            history: [PortfolioHistoryPoint(month: "2026-10", investedAmount: 9_000, currentValue: 11_000, profit: 2_000),
+                      PortfolioHistoryPoint(month: "2026-11", investedAmount: 10_000, currentValue: 12_500, profit: 2_500)])
     }
 
     public func holdings(market: WatchlistMarket) async throws -> [StockHolding] {
         let currency = market == .us ? "USD" : "INR"
         return [
-            StockHolding(id: 1, currency: currency, symbol: "AAA", name: "Alpha Corp", quantity: 10, averageCost: 80),
+            StockHolding(id: 1, currency: currency, symbol: "AAA", name: "Alpha Corp", quantity: 10, averageCost: 80, sector: "Banks"),
             StockHolding(id: 2, currency: currency, symbol: "BBB", name: "Beta Inc", quantity: nil, averageCost: 50),
         ]
     }
