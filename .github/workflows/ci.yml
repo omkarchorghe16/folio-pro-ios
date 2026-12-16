@@ -1,0 +1,45 @@
+name: CI
+
+# Every push and pull request: the docs match the code, the package's tests with a coverage gate, and the app target
+# builds for iOS (no signing). Runs on a GitHub macOS runner; macOS minutes cost ten times a Linux minute on private
+# repositories, so keep the jobs short.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Docs, tests, coverage gate and iOS build
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Documentation matches the code
+        run: bash scripts/check-docs.sh "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}"
+
+      - name: Package tests with coverage
+        run: swift test --enable-code-coverage
+
+      - name: Coverage gate
+        run: bash scripts/check-coverage.sh
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build the app for iOS
+        run: |
+          xcodegen
+          xcodebuild build -project *.xcodeproj -scheme "$(ls -d *.xcodeproj | sed 's/.xcodeproj//')" \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO

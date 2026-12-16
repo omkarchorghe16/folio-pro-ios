@@ -1,0 +1,3 @@
+// Copy to Config/Local.xcconfig (ignored by git) and edit.
+FOLIO_DEV_HOST = your-mac-name.local:8090
+FOLIO_TEAM_ID = ABCDE12345

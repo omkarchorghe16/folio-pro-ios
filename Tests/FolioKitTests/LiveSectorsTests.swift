@@ -1,0 +1,25 @@
+import Foundation
+import Testing
+@testable import FolioKit
+
+/// Reads the real Dev backends once. Skipped unless FOLIO_LIVE=1; set FOLIO_DEV_HOST to the Mac's host:port
+/// (default localhost:8090). Only reads: it never changes data.
+struct LiveSectorsTests {
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["FOLIO_LIVE"] == "1"))
+    func theRealBackendsAnswerAndDecode() async throws {
+        let host = ProcessInfo.processInfo.environment["FOLIO_DEV_HOST"] ?? "localhost:8090"
+        let url = try #require(EnvironmentSettings(devHost: host).baseURL)
+        let client = APIClient(baseURL: url)
+        #expect(try await client.getText(path: "/healthz") == "ok")
+
+        let service = SectorsService(client: client)
+        for market in ResearchMarket.allCases {
+            let sectors = try await service.listSectors(market: market)
+            #expect(!sectors.isEmpty)
+            let favorites = try await service.favoriteSectorIDs(market: market)
+            let order = try await service.sectorOrder(market: market)
+            #expect(favorites.isSubset(of: Set(sectors.map(\.id))))
+            #expect(!order.isEmpty)
+        }
+    }
+}

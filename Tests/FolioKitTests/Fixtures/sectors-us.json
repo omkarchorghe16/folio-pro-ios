@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "name": "Aerospace & Defence",
+    "description": "Aircraft, defence systems and their suppliers",
+    "builtIn": true,
+    "savedProviders": [
+      "GEMINI"
+    ],
+    "lastGeneratedAt": "2026-11-29T20:35:35.994417Z"
+  },
+  {
+    "id": 2,
+    "name": "Agriculture & Fertilizers",
+    "description": "Seeds, fertilisers, crop protection and farm equipment",
+    "builtIn": true,
+    "savedProviders": [],
+    "lastGeneratedAt": null
+  },
+  {
+    "id": 3,
+    "name": "Apparel & Textiles",
+    "description": "Fabrics, garments and footwear",
+    "builtIn": true,
+    "savedProviders": [],
+    "lastGeneratedAt": null
+  },
+  {
+    "id": 4,
+    "name": "Artificial Intelligence",
+    "description": "AI models, platforms and the infrastructure that runs them",
+    "builtIn": true,
+    "savedProviders": [
+      "GEMINI"
+    ],
+    "lastGeneratedAt": "2026-11-29T22:37:13.466250Z"
+  }
+]

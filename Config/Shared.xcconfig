@@ -1,0 +1,11 @@
+// Build settings shared by Debug and Release. Personal values (your Mac's address, your Apple team) go in
+// Config/Local.xcconfig, which is not committed; copy Local.xcconfig.example.
+
+// host:port of the one port that serves both backends (the UI's nginx). A phone cannot use localhost: use the Mac's
+// .local name or its address on the Wi-Fi.
+FOLIO_DEV_HOST = localhost:8090
+
+// Your Apple team id (Xcode, Settings, Accounts, your team; a free Apple ID has one too).
+FOLIO_TEAM_ID =
+
+#include? "Local.xcconfig"

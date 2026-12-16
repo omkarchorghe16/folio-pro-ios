@@ -1,0 +1,56 @@
+import FolioKit
+import SwiftUI
+
+/// One sector in the list: name, description, what is saved for it, and the favorite star.
+struct SectorRow: View {
+    let sector: ResearchSector
+    let isFavorite: Bool
+    let toggleFavorite: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Theme.spacing) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(sector.name)
+                    .font(.headline)
+                if let description = sector.description, !description.isEmpty {
+                    Text(description)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(2)
+                }
+                analysisLine
+            }
+            Spacer(minLength: 0)
+            Button(action: toggleFavorite) {
+                Image(systemName: isFavorite ? "star.fill" : "star")
+                    .foregroundStyle(isFavorite ? Theme.accent : Theme.muted)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isFavorite ? "Remove \(sector.name) from favorites" : "Add \(sector.name) to favorites")
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var analysisLine: some View {
+        if sector.hasSavedAnalysis {
+            let providers = sector.providerLabels.joined(separator: ", ")
+            let age = sector.lastGeneratedAt?.formatted(.relative(presentation: .named))
+            Label(age.map { "\(providers) · \($0)" } ?? providers, systemImage: "sparkles")
+                .font(.caption)
+                .foregroundStyle(Theme.primary)
+        } else {
+            Text("No saved analysis")
+                .font(.caption)
+                .foregroundStyle(Theme.muted)
+        }
+    }
+}
+
+#Preview {
+    List {
+        SectorRow(sector: DemoSectorsService.sectors[0], isFavorite: true) {}
+        SectorRow(sector: DemoSectorsService.sectors[1], isFavorite: false) {}
+    }
+    .preferredColorScheme(.dark)
+}

@@ -1,0 +1,20 @@
+# Screens
+
+The web app is `../folio-pro-ui`. Phases: 1 shell and Sectors, 2 portfolio and markets, 3 research and AI analyses,
+4 admin and polish.
+
+| Web screen | iOS place | Status | Phase |
+|---|---|---|---|
+| Sectors | Research, Sectors | Working: US/India list, favorites first, star, pull to refresh | 1 |
+| Environment (new, not in the web app) | More, Environment | Working: Dev/Production, address, connection test, demo data | 1 |
+| Dashboard | Portfolio tab | Planned | 2 |
+| Portfolio (entries, holdings, CSV import) | Portfolio tab | Planned | 2 |
+| US and India watchlists | Watchlists tab | Planned | 2 |
+| Stock search and stock page | Search tab | Planned | 2 |
+| IPO | Research | Planned | 3 |
+| ETFs | Research | Planned | 3 |
+| Crypto | Research | Planned | 3 |
+| Mutual Funds | Research | Planned | 3 |
+| Sector and other AI analyses, with Listen | Research | Planned | 3 |
+| Admin (prompts, jobs) | More, Admin | Planned; admin-only once login exists | 4 |
+| Stock screener, Profile, Settings | none | Out of scope: mock data in the web app | none |

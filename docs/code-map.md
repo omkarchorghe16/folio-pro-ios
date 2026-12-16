@@ -1,0 +1,24 @@
+# Code map
+
+Keep this file in step with the code: when a screen or service is added, moved or removed, change it here in the same commit
+(`scripts/check-docs.sh` checks this).
+
+Both backends are reached through one base address (the web app's nginx, port 8090 in Dev): `/api/v1/...` is
+folio-portfolio-api, every other `/api/...` is folio-market-feed-svc. Contracts: each backend's `docs/api-reference.md`.
+
+| Screen | View model | Services | Endpoints |
+|---|---|---|---|
+| `SectorsScreen` (Research, Sectors) with `SectorRow` | `SectorsViewModel` (state, favorites first, optimistic star) | `SectorsService` (`DemoSectorsService` for demo data) | GET `/api/research/sectors?market=US\|INDIA`; GET `/api/v1/users/1/favorite-sectors/{us\|india}`; PUT `/api/v1/users/1/favorite-sectors/{us\|india}/{id}`; GET `/api/v1/users/1/sector-order/{us\|india}` |
+| `EnvironmentScreen` (More, Environment) | `AppEnvironmentModel` | none (settings store) | GET `/healthz` (connection test) |
+| `MoreScreen`, `ResearchScreen`, `RootTabView`, `ComingSoonScreen` | none (navigation only) | none | none |
+
+## Shared code
+
+| File | Purpose |
+|---|---|
+| `Sources/FolioKit/Core/APIClient.swift` | Builds requests, sends them through an `HTTPTransport`, decodes answers, maps failures to `APIError` |
+| `Sources/FolioKit/Core/APIError.swift` | Network, server (status, message, `X-Request-ID`) and decoding failures with a user message |
+| `Sources/FolioKit/Core/FolioDate.swift` | Parses both backends' date formats |
+| `Sources/FolioKit/Core/EnvironmentSettings.swift` | Dev and Production addresses, normalizing, persistence |
+| `Sources/FolioKit/Sectors/SectorOrdering.swift` | The saved order with favorites first |
+| `App/Theme.swift` | Dark colors of the web app |

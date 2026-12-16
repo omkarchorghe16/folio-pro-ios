@@ -1,0 +1,61 @@
+# Generates FolioPro.xcodeproj: run `xcodegen`. The project is not committed; change this file, not the project.
+name: FolioPro
+options:
+  bundleIdPrefix: io.github.omkarchorghe16
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+packages:
+  FolioKit:
+    path: .
+targets:
+  FolioPro:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    dependencies:
+      - package: FolioKit
+        product: FolioKit
+    info:
+      path: Config/Info.plist
+      properties:
+        CFBundleDisplayName: Folio Pro
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        # Where the Dev backends are; the user can change it under More, Environment.
+        FolioDevHost: $(FOLIO_DEV_HOST)
+        # The phone talks to the Mac over plain http on the local network (Dev only); everything else stays on https.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: Folio Pro connects to your backends on the local network.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.omkarchorghe16.foliopro
+        TARGETED_DEVICE_FAMILY: "1"
+        DEVELOPMENT_TEAM: $(FOLIO_TEAM_ID)
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+schemes:
+  FolioPro:
+    build:
+      targets:
+        FolioPro: all
+    run:
+      config: Debug
+    archive:
+      config: Release

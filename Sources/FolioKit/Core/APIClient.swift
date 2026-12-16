@@ -1,0 +1,108 @@
+import Foundation
+
+/// Typed calls to one backend address (the Dev or Production base URL). Services build paths and decode answers;
+/// nothing else in the app builds a URL or a `URLRequest`.
+public struct APIClient: Sendable {
+    public let baseURL: URL
+    private let transport: any HTTPTransport
+    private let timeout: TimeInterval
+
+    public init(baseURL: URL, transport: any HTTPTransport = URLSessionTransport(), timeout: TimeInterval = 30) {
+        self.baseURL = baseURL
+        self.transport = transport
+        self.timeout = timeout
+    }
+
+    public func get<Answer: Decodable & Sendable>(
+        _ type: Answer.Type, path: String, query: [String: String] = [:]
+    ) async throws -> Answer {
+        let data = try await perform(method: "GET", path: path, query: query, body: nil as EmptyBody?)
+        return try decode(type, from: data, path: path)
+    }
+
+    public func put<Body: Encodable & Sendable>(path: String, body: Body) async throws {
+        _ = try await perform(method: "PUT", path: path, query: [:], body: body)
+    }
+
+    /// Plain text answer, such as the health check.
+    public func getText(path: String) async throws -> String {
+        let data = try await perform(method: "GET", path: path, query: [:], body: nil as EmptyBody?)
+        return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    // MARK: Internals
+
+    private struct EmptyBody: Encodable, Sendable {}
+
+    private func perform<Body: Encodable & Sendable>(
+        method: String, path: String, query: [String: String], body: Body?
+    ) async throws -> Data {
+        let request = try makeRequest(method: method, path: path, query: query, body: body)
+        let data: Data
+        let response: HTTPURLResponse
+        do {
+            (data, response) = try await transport.send(request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        } catch {
+            throw APIError.network(error.localizedDescription)
+        }
+        guard (200..<300).contains(response.statusCode) else {
+            throw APIError.server(
+                status: response.statusCode,
+                message: Self.problemMessage(in: data),
+                requestID: response.value(forHTTPHeaderField: "X-Request-ID"))
+        }
+        return data
+    }
+
+    func makeRequest<Body: Encodable & Sendable>(
+        method: String, path: String, query: [String: String], body: Body?
+    ) throws -> URLRequest {
+        let base = baseURL.absoluteString.hasSuffix("/") ? String(baseURL.absoluteString.dropLast()) : baseURL.absoluteString
+        guard var components = URLComponents(string: base + path) else { throw APIError.invalidURL(base + path) }
+        if !query.isEmpty {
+            components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
+        }
+        guard let url = components.url else { throw APIError.invalidURL(base + path) }
+        var request = URLRequest(url: url, timeoutInterval: timeout)
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            request.httpBody = try JSONEncoder().encode(body)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        return request
+    }
+
+    private func decode<Answer: Decodable>(_ type: Answer.Type, from data: Data, path: String) throws -> Answer {
+        do {
+            return try Self.decoder.decode(type, from: data)
+        } catch {
+            throw APIError.decoding(path: path)
+        }
+    }
+
+    /// The decoder is built per call: `JSONDecoder` is not `Sendable`.
+    private static var decoder: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let text = try decoder.singleValueContainer().decode(String.self)
+            guard let date = FolioDate.parse(text) else {
+                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Bad date \(text)"))
+            }
+            return date
+        }
+        return decoder
+    }
+
+    /// The service's ProblemDetail explanation (`detail`, then `title`).
+    static func problemMessage(in data: Data) -> String? {
+        struct Problem: Decodable { let detail: String?; let title: String? }
+        guard let problem = try? JSONDecoder().decode(Problem.self, from: data) else { return nil }
+        let text = problem.detail ?? problem.title
+        return text?.isEmpty == false ? text : nil
+    }
+}

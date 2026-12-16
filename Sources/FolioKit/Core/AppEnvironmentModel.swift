@@ -1,0 +1,47 @@
+import Foundation
+import Observation
+
+/// The selected environment and what is built from it. Screens read it; changing a setting bumps `revision`, which
+/// the app uses to rebuild the screens that hold data from the old address.
+@MainActor @Observable
+public final class AppEnvironmentModel {
+    public var settings: EnvironmentSettings {
+        didSet {
+            guard settings != oldValue else { return }
+            store.save(settings)
+            revision += 1
+        }
+    }
+    public private(set) var revision = 0
+
+    private let store: any SettingsStoring
+    private let transport: any HTTPTransport
+
+    /// `defaultDevHost` is used on the first launch, before the user has saved anything (the app passes the value of
+    /// `FOLIO_DEV_HOST` from the build settings).
+    public init(
+        store: any SettingsStoring = UserDefaultsSettingsStore(), transport: any HTTPTransport = URLSessionTransport(),
+        defaultDevHost: String = "localhost:8090"
+    ) {
+        self.store = store
+        self.transport = transport
+        self.settings = store.load() ?? EnvironmentSettings(devHost: defaultDevHost)
+    }
+
+    /// A client for the selected environment, or nil when its address is missing or invalid.
+    public var client: APIClient? {
+        settings.baseURL.map { APIClient(baseURL: $0, transport: transport) }
+    }
+
+    /// The sectors service for the selected environment (demo data when switched on), or nil without an address.
+    public func makeSectorsService() -> (any SectorsServicing)? {
+        if settings.useDemoData { return DemoSectorsService() }
+        return client.map { SectorsService(client: $0) }
+    }
+
+    /// Asks the backend's health check; returns "ok" or throws the reason.
+    public func checkConnection() async throws -> String {
+        guard let client else { throw APIError.invalidURL(settings.selected.title) }
+        return try await client.getText(path: "/healthz")
+    }
+}
