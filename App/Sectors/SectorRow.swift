@@ -36,9 +36,12 @@ struct SectorRow: View {
         if sector.hasSavedAnalysis {
             let providers = sector.providerLabels.joined(separator: ", ")
             let age = sector.lastGeneratedAt?.formatted(.relative(presentation: .named))
-            Label(age.map { "\(providers) · \($0)" } ?? providers, systemImage: "sparkles")
-                .font(.caption)
-                .foregroundStyle(Theme.primary)
+            HStack(spacing: 4) {
+                Image(systemName: "sparkles")
+                Text(age.map { "\(providers) · \($0)" } ?? providers)
+            }
+            .font(.caption)
+            .foregroundStyle(Theme.primary)
         } else {
             Text("No saved analysis")
                 .font(.caption)

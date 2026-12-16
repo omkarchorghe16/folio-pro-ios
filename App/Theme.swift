@@ -17,6 +17,13 @@ enum Theme {
     static let cornerRadius: CGFloat = 10
 }
 
+extension View {
+    /// Charcoal page background for lists and forms (their own background is hidden).
+    func themedScroll() -> some View {
+        scrollContentBackground(.hidden).background(Theme.background)
+    }
+}
+
 extension Color {
     init(hex: UInt32) {
         self.init(

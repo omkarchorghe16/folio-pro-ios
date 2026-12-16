@@ -50,11 +50,25 @@ targets:
         DEVELOPMENT_TEAM: $(FOLIO_TEAM_ID)
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: YES
+  FolioProUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: FolioPro
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.omkarchorghe16.foliopro.uitests
 schemes:
   FolioPro:
     build:
       targets:
         FolioPro: all
+    test:
+      targets:
+        - FolioProUITests
     run:
       config: Debug
     archive:

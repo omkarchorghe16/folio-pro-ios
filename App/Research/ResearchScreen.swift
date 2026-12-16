@@ -15,6 +15,7 @@ struct ResearchScreen: View {
                 planned("Crypto", "bitcoinsign.circle", "Your coins and groups with AI analysis.")
                 planned("Mutual Funds", "banknote", "Every fund by type and category.")
             }
+            .themedScroll()
             .navigationTitle("Research")
         }
     }

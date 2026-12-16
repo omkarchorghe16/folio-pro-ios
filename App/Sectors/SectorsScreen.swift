@@ -41,6 +41,7 @@ private struct SectorsContent: View {
 
             content
         }
+        .background(Theme.background)
         .navigationTitle("Sectors")
         .navigationBarTitleDisplayMode(.inline)
         .task { if model.state == .idle { await model.load() } }
@@ -83,9 +84,11 @@ private struct SectorsContent: View {
                 SectorRow(sector: sector, isFavorite: model.favoriteIDs.contains(sector.id)) {
                     Task { await model.toggleFavorite(sector) }
                 }
+                .listRowBackground(Theme.panel)
             }
         }
         .listStyle(.plain)
+        .themedScroll()
         .refreshable { await model.load() }
     }
 

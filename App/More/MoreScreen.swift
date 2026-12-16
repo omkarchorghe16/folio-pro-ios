@@ -36,6 +36,7 @@ struct MoreScreen: View {
                         .foregroundStyle(Theme.muted)
                 }
             }
+            .themedScroll()
             .navigationTitle("More")
         }
     }

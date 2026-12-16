@@ -12,6 +12,7 @@ struct ComingSoonScreen: View {
         } description: {
             Text("\(detail)\nPlanned for \(phase).")
         }
+        .background(Theme.background)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -12,6 +12,7 @@ screens are listed in [docs/screens.md](docs/screens.md) with their phase.
 | I want to | Command or step | Details |
 |---|---|---|
 | Run the package tests | `swift test` | No simulator needed; 36 tests, coverage gate with `bash scripts/check-coverage.sh` |
+| Run the UI tests | `xcodegen && xcodebuild test -project FolioPro.xcodeproj -scheme FolioPro -destination 'platform=iOS Simulator,name=iPhone 16 Pro Max'` | Needs the iOS platform in Xcode; uses demo data |
 | Check the app compiles for iOS | `bash scripts/check-ios-compile.sh` | Needs only Xcode's iOS SDK |
 | Generate the Xcode project | `xcodegen` | Creates `FolioPro.xcodeproj` from `project.yml` (not committed) |
 | Run on my iPhone | open `FolioPro.xcodeproj`, pick the phone, press Run | One-time setup: [docs/setup-and-run.md](docs/setup-and-run.md) |
@@ -36,6 +37,6 @@ Open the one file that answers your question; `docs/INDEX.md` says which.
 
 - There is no login. Every call acts as user 1, as in the web app, and both backends are development-only.
 - Production is configured in the app but unused: there is no hosted backend yet.
-- The app has been compiled and unit tested, but not yet run on a simulator or a phone: see
-  [docs/setup-and-run.md](docs/setup-and-run.md) for what the Mac needs first.
-- No UI tests yet; they need the iOS simulator platform.
+- The app runs on the iPhone 16 Pro Max simulator (iOS 18.6) and its UI tests pass; it has not been run on a physical
+  phone yet (see [docs/setup-and-run.md](docs/setup-and-run.md)).
+- UI tests cover Sectors and the More and Environment screens with demo data only.

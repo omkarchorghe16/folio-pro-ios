@@ -74,6 +74,7 @@ struct EnvironmentScreen: View {
                 }
             }
         }
+        .themedScroll()
         .navigationTitle("Environment")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: environment.revision) { check = .idle }

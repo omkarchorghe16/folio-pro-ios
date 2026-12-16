@@ -1,0 +1,50 @@
+import XCTest
+
+/// Taps through the Research tab to Sectors with demo data (no backend) and checks the list and the star.
+final class SectorsFlowTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor func testSectorsListShowsFavoritesFirstAndStarToggles() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+
+        app.tabBars.buttons["Research"].tap()
+        app.buttons["Sectors"].tap()
+
+        // Demo favorites are ids 1 and 3, saved order [3, 1, 2, 4]: so Artificial Intelligence, Aerospace, Agriculture, Banks.
+        let ai = app.staticTexts["Artificial Intelligence"]
+        XCTAssertTrue(ai.waitForExistence(timeout: 5))
+        let names = ["Artificial Intelligence", "Aerospace & Defence", "Agriculture & Fertilizers", "Banks"]
+        let ys = names.map { app.staticTexts[$0].frame.minY }
+        XCTAssertEqual(ys, ys.sorted(), "sectors are not in the expected order")
+        attach(app, "sectors")
+
+        let star = app.buttons["Add Banks to favorites"]
+        XCTAssertTrue(star.exists)
+        star.tap()
+        XCTAssertTrue(app.buttons["Remove Banks from favorites"].waitForExistence(timeout: 3))
+        attach(app, "sectors-starred")
+    }
+
+    @MainActor func testEnvironmentScreenAndMoreTab() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["More"].tap()
+        XCTAssertTrue(app.buttons["Admin"].exists)
+        attach(app, "more")
+        app.staticTexts["Environment"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Environment"].waitForExistence(timeout: 3))
+        attach(app, "environment")
+    }
+
+    @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
