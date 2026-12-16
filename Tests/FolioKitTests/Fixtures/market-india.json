@@ -1,0 +1,35 @@
+{
+ "rows": [
+  {
+   "symbol": "RELIANCE",
+   "price": {
+    "value": 1288.6,
+    "source": "Upstox",
+    "asOf": "2026-12-14T04:06:16.970Z"
+   },
+   "change": {
+    "value": 3.9,
+    "source": "Upstox",
+    "asOf": "2026-12-14T04:06:16.970Z"
+   },
+   "changePercentage": {
+    "value": 0.3035728185568615,
+    "source": "Upstox",
+    "asOf": "2026-12-14T04:06:16.970Z"
+   },
+   "previousClose": {
+    "value": 1284.7,
+    "source": "Upstox",
+    "asOf": "2026-12-14T04:06:16.970Z"
+   },
+   "companyName": {
+    "value": "Reliance Industries Ltd",
+    "source": "Tapetide",
+    "asOf": "2026-11-14T19:33:46.865413Z"
+   }
+  }
+ ],
+ "refreshing": [
+  "RELIANCE"
+ ]
+}

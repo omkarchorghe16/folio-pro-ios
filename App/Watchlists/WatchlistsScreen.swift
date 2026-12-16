@@ -7,8 +7,8 @@ struct WatchlistsScreen: View {
 
     var body: some View {
         NavigationStack {
-            if let service = environment.makeWatchlistsService() {
-                WatchlistsContent(service: service)
+            if let service = environment.makeWatchlistsService(), let marketData = environment.makeMarketDataService() {
+                WatchlistsContent(service: service, marketData: marketData)
                     .id(environment.revision)
             } else {
                 ContentUnavailableView {
@@ -25,8 +25,8 @@ struct WatchlistsScreen: View {
 private struct WatchlistsContent: View {
     @State private var model: WatchlistsViewModel
 
-    init(service: any WatchlistsServicing) {
-        _model = State(initialValue: WatchlistsViewModel(service: service))
+    init(service: any WatchlistsServicing, marketData: any MarketDataServicing) {
+        _model = State(initialValue: WatchlistsViewModel(service: service, marketData: marketData))
     }
 
     var body: some View {
@@ -74,22 +74,15 @@ private struct WatchlistsContent: View {
         List {
             Section {
                 ForEach(list.sortedItems) { item in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.symbol).font(.headline)
-                            if item.name != item.symbol {
-                                Text(item.name).font(.subheadline).foregroundStyle(Theme.muted)
-                            }
-                        }
-                        Spacer()
-                        if item.isFavorite {
-                            Image(systemName: "star.fill").foregroundStyle(Theme.accent).accessibilityLabel("Favorite")
-                        }
-                    }
-                    .listRowBackground(Theme.panel)
+                    WatchlistRow(item: item, quote: model.quote(for: item), currency: list.currency, isLoading: model.isUpdatingPrices)
+                        .listRowBackground(Theme.panel)
                 }
             } header: {
                 Text("\(list.name) · \(list.items.count) stocks · \(list.currency)")
+            } footer: {
+                if let error = model.priceError {
+                    Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
+                }
             }
         }
         .listStyle(.plain)

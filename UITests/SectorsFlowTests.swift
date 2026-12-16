@@ -47,6 +47,7 @@ final class SectorsFlowTests: XCTestCase {
         app.launch()
         app.tabBars.buttons["Watchlists"].tap()
         XCTAssertTrue(app.staticTexts["MSFT"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["$100.00"].waitForExistence(timeout: 5), "demo price of the first stock")
         XCTAssertFalse(app.staticTexts["AAPL"].exists, "the Favorites list holds only MSFT")
         app.buttons["Choose watchlist"].tap()
         app.buttons["Core"].tap()

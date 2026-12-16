@@ -14,23 +14,45 @@ public final class WatchlistsViewModel {
     /// The list being shown; the first one until the user picks another.
     public private(set) var selectedID: Int?
 
-    private var loadCount = 0
-    private let service: any WatchlistsServicing
+    /// Prices by upper-case symbol, for the list being shown.
+    public private(set) var quotes: [String: Quote] = [:]
+    /// A price update is running or the backend is still refreshing some symbols.
+    public private(set) var isUpdatingPrices = false
+    /// Set when prices could not be loaded; the stocks stay visible without prices.
+    public private(set) var priceError: String?
 
-    public init(service: any WatchlistsServicing, market: WatchlistMarket = .us) {
+    private var loadCount = 0
+    private var priceTask: Task<Void, Never>?
+    private let service: any WatchlistsServicing
+    private let marketData: any MarketDataServicing
+    private let repollDelay: Duration
+    private let maxRepolls = 3
+
+    public init(service: any WatchlistsServicing, marketData: any MarketDataServicing = DemoMarketDataService(),
+                market: WatchlistMarket = .us, repollDelay: Duration = .seconds(3)) {
         self.service = service
+        self.marketData = marketData
         self.market = market
+        self.repollDelay = repollDelay
     }
+
+    public func quote(for item: WatchlistItem) -> Quote? { quotes[item.symbol.uppercased()] }
 
     public var selected: Watchlist? { lists.first { $0.id == selectedID } ?? lists.first }
     public var isEmpty: Bool { state == .loaded && lists.isEmpty }
 
-    public func select(list: Watchlist) { selectedID = list.id }
+    public func select(list: Watchlist) {
+        guard list.id != selectedID else { return }
+        selectedID = list.id
+        refreshPrices()
+    }
 
     public func select(market newMarket: WatchlistMarket) async {
         guard newMarket != market else { return }
         market = newMarket
+        priceTask?.cancel()
         lists = []
+        quotes = [:]
         selectedID = nil
         await load()
     }
@@ -45,11 +67,52 @@ public final class WatchlistsViewModel {
             lists = loaded
             if !loaded.contains(where: { $0.id == selectedID }) { selectedID = loaded.first?.id }
             state = .loaded
+            refreshPrices()
         } catch is CancellationError {
             if thisLoad == loadCount { state = lists.isEmpty ? .idle : .loaded }
         } catch {
             guard thisLoad == loadCount else { return }
             state = .failed((error as? APIError)?.userMessage ?? error.localizedDescription)
         }
+    }
+
+    /// Loads prices for the shown list; asks again a few times while the backend reports symbols as refreshing.
+    public func refreshPrices() {
+        priceTask?.cancel()
+        guard let list = selected, !list.items.isEmpty else {
+            isUpdatingPrices = false
+            return
+        }
+        let market = market
+        let symbols = list.items.map(\.symbol)
+        isUpdatingPrices = true
+        priceError = nil
+        priceTask = Task { [weak self] in
+            guard let self else { return }
+            await self.pollPrices(market: market, symbols: symbols)
+        }
+    }
+
+    /// Waits for the current price update to end (used by tests and pull to refresh).
+    public func waitForPrices() async { await priceTask?.value }
+
+    private func pollPrices(market: WatchlistMarket, symbols: [String]) async {
+        var attempt = 0
+        while !Task.isCancelled {
+            do {
+                let batch = try await marketData.quotes(market: market, symbols: symbols)
+                guard !Task.isCancelled, market == self.market else { return }
+                for quote in batch.quotes { quotes[quote.symbol.uppercased()] = quote }
+                if batch.refreshing.isEmpty || attempt >= maxRepolls { break }
+                attempt += 1
+                try await Task.sleep(for: repollDelay)
+            } catch is CancellationError {
+                return
+            } catch {
+                priceError = "Prices could not be loaded. " + ((error as? APIError)?.userMessage ?? error.localizedDescription)
+                break
+            }
+        }
+        if !Task.isCancelled { isUpdatingPrices = false }
     }
 }

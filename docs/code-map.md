@@ -9,7 +9,7 @@ folio-portfolio-api, every other `/api/...` is folio-market-feed-svc. Contracts:
 | Screen | View model | Services | Endpoints |
 |---|---|---|---|
 | `SectorsScreen` (Research, Sectors) with `SectorRow` | `SectorsViewModel` (state, favorites first, optimistic star) | `SectorsService` (`DemoSectorsService` for demo data) | GET `/api/research/sectors?market=US\|INDIA`; GET `/api/v1/users/1/favorite-sectors/{us\|india}`; PUT `/api/v1/users/1/favorite-sectors/{us\|india}/{id}`; GET `/api/v1/users/1/sector-order/{us\|india}` |
-| `WatchlistsScreen` (Watchlists tab) | `WatchlistsViewModel` | `WatchlistsService` (`DemoWatchlistsService`) | GET `/api/v1/watchlists?market=US\|INDIA` (read only; prices and editing next) |
+| `WatchlistsScreen` (Watchlists tab) with `WatchlistRow` | `WatchlistsViewModel` (list choice, prices, re-poll while refreshing) | `WatchlistsService`, `MarketDataService` (demo versions for demo data) | GET `/api/v1/watchlists?market=US\|INDIA`; POST `/api/market/us` and `/api/market/india` `{symbols, details:false}` answering `{rows, refreshing}` (read only; adding and removing stocks next) |
 | `EnvironmentScreen` (More, Environment) | `AppEnvironmentModel` | none (settings store) | GET `/healthz` (connection test) |
 | `MoreScreen`, `ResearchScreen`, `RootTabView`, `ComingSoonScreen` | none (navigation only) | none | none |
 

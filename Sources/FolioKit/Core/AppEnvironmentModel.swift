@@ -44,6 +44,11 @@ public final class AppEnvironmentModel {
         return client.map { WatchlistsService(client: $0) }
     }
 
+    public func makeMarketDataService() -> (any MarketDataServicing)? {
+        if settings.useDemoData { return DemoMarketDataService() }
+        return client.map { MarketDataService(client: $0) }
+    }
+
     /// Asks the backend's health check; returns "ok" or throws the reason.
     public func checkConnection() async throws -> String {
         guard let client else { throw APIError.invalidURL(settings.selected.title) }

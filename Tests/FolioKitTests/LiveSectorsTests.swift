@@ -23,6 +23,10 @@ struct LiveSectorsTests {
             let lists = try await WatchlistsService(client: client)
                 .watchlists(market: market == .us ? .us : .india)
             #expect(!lists.isEmpty)
+            // One symbol, read only: the quote call changes nothing of the user's.
+            let symbol = market == .us ? "AAPL" : "RELIANCE"
+            let batch = try await MarketDataService(client: client).quotes(market: lists[0].market, symbols: [symbol])
+            #expect(batch.quotes.first?.price != nil)
         }
     }
 }

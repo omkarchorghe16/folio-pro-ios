@@ -1,0 +1,35 @@
+{
+ "rows": [
+  {
+   "symbol": "AAPL",
+   "price": {
+    "value": 338.65,
+    "source": "Finnhub",
+    "asOf": "2026-12-14T01:18:48.195655Z"
+   },
+   "change": {
+    "value": -2.78,
+    "source": "Finnhub",
+    "asOf": "2026-12-14T01:18:48.195655Z"
+   },
+   "changePercentage": {
+    "value": -0.8142,
+    "source": "Finnhub",
+    "asOf": "2026-12-14T01:18:48.195655Z"
+   },
+   "previousClose": {
+    "value": 341.43,
+    "source": "Finnhub",
+    "asOf": "2026-12-14T01:18:48.195655Z"
+   },
+   "companyName": {
+    "value": "Apple Inc.",
+    "source": "FMP",
+    "asOf": "2026-11-29T06:18:14.234130Z"
+   }
+  }
+ ],
+ "refreshing": [
+  "AAPL"
+ ]
+}

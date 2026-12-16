@@ -1,0 +1,109 @@
+import Foundation
+import Testing
+@testable import FolioKit
+
+struct MarketTests {
+    private let base = URL(string: "http://mac.local:8090")!
+
+    @Test(arguments: [("us", WatchlistMarket.us, "/api/market/us", "Apple Inc."), ("india", .india, "/api/market/india", "Reliance Industries Ltd")])
+    func decodesRealAnswersAndPostsTheSymbols(file: String, market: WatchlistMarket, path: String, name: String) async throws {
+        let transport = StubTransport([.init(body: try Fixture.data("market-\(file)"))])
+        let service = MarketDataService(client: APIClient(baseURL: base, transport: transport))
+        let batch = try await service.quotes(market: market, symbols: ["X", "Y"])
+
+        let quote = try #require(batch.quotes.first)
+        #expect(quote.companyName == name)
+        #expect(quote.price != nil && quote.change != nil && quote.changePercent != nil)
+        #expect(quote.asOf != nil)
+        let request = try #require(transport.requests.first)
+        #expect(request.httpMethod == "POST")
+        #expect(request.url?.path == path)
+        #expect(String(decoding: request.httpBody ?? Data(), as: UTF8.self) == #"{"details":false,"symbols":["X","Y"]}"#
+                || String(decoding: request.httpBody ?? Data(), as: UTF8.self) == #"{"symbols":["X","Y"],"details":false}"#)
+    }
+
+    @Test func noSymbolsMakeNoCall() async throws {
+        let transport = StubTransport([])
+        let batch = try await MarketDataService(client: APIClient(baseURL: base, transport: transport)).quotes(market: .us, symbols: [])
+        #expect(batch.quotes.isEmpty)
+        #expect(transport.requests.isEmpty)
+    }
+
+    @Test func aRowWithMissingFieldsStillDecodes() throws {
+        let quote = try JSONDecoder().decode(Quote.self, from: Data(#"{"symbol":"ZZ"}"#.utf8))
+        #expect(quote.price == nil && quote.direction == .flat)
+    }
+
+    @Test func directionFollowsTheChange() {
+        #expect(Quote(symbol: "A", change: 1).direction == .up)
+        #expect(Quote(symbol: "A", change: -1).direction == .down)
+        #expect(Quote(symbol: "A", change: 0).direction == .flat)
+    }
+
+    @Test func formatting() {
+        #expect(PriceFormat.price(338.65, currency: "USD") == "$338.65")
+        #expect(PriceFormat.price(1288.6, currency: "INR") == "₹1,288.60")
+        #expect(PriceFormat.price(nil, currency: "USD") == "—")
+        #expect(PriceFormat.change(-2.78) == "-2.78")
+        #expect(PriceFormat.change(3.9) == "+3.90")
+        #expect(PriceFormat.change(0) == "0.00")
+        #expect(PriceFormat.percent(-0.8142) == "-0.81%")
+        #expect(PriceFormat.percent(nil) == "—")
+    }
+}
+
+private final class ScriptedMarketData: MarketDataServicing, @unchecked Sendable {
+    private let lock = NSLock()
+    var batches: [Result<QuoteBatch, APIError>]
+    private(set) var calls = 0
+
+    init(_ batches: [Result<QuoteBatch, APIError>]) { self.batches = batches }
+
+    func quotes(market: WatchlistMarket, symbols: [String]) async throws -> QuoteBatch {
+        try lock.withLock {
+            calls += 1
+            return try (batches.count > 1 ? batches.removeFirst() : batches[0]).get()
+        }
+    }
+}
+
+@MainActor
+struct WatchlistPricesTests {
+    private func model(_ market: ScriptedMarketData) async -> WatchlistsViewModel {
+        let model = WatchlistsViewModel(service: DemoWatchlistsService(), marketData: market, repollDelay: .zero)
+        await model.load()
+        await model.waitForPrices()
+        return model
+    }
+
+    @Test func loadsPricesForTheShownList() async {
+        let data = ScriptedMarketData([.success(QuoteBatch(quotes: [Quote(symbol: "msft", price: 400)], refreshing: []))])
+        let model = await model(data)
+        #expect(model.quote(for: WatchlistItem(id: 1, symbol: "MSFT", name: "m"))?.price == 400)
+        #expect(!model.isUpdatingPrices)
+        #expect(data.calls == 1)
+    }
+
+    @Test func asksAgainWhileSymbolsAreRefreshingButNotForever() async {
+        let refreshing = QuoteBatch(quotes: [Quote(symbol: "MSFT", price: 1)], refreshing: ["MSFT"])
+        let data = ScriptedMarketData([.success(refreshing)])
+        let model = await model(data)
+        #expect(data.calls == 4) // the first call and three more
+        #expect(!model.isUpdatingPrices)
+    }
+
+    @Test func aPriceFailureKeepsTheStocksAndExplains() async {
+        let model = await model(ScriptedMarketData([.failure(.network("offline"))]))
+        #expect(model.selected != nil)
+        #expect(model.priceError?.hasPrefix("Prices could not be loaded.") == true)
+        #expect(!model.isUpdatingPrices)
+    }
+
+    @Test func choosingAnotherListLoadsItsPrices() async {
+        let data = ScriptedMarketData([.success(QuoteBatch(quotes: [], refreshing: []))])
+        let model = await model(data)
+        model.select(list: model.lists[1])
+        await model.waitForPrices()
+        #expect(data.calls == 2)
+    }
+}
