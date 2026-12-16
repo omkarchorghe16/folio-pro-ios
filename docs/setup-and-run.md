@@ -13,7 +13,7 @@ The app is installed from Xcode onto your own iPhone. This needs no paid Apple a
 4. `brew install xcodegen`.
 5. Sign in to Xcode with your Apple ID (Settings, Accounts). A free Apple ID is enough.
 6. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`; set `FOLIO_DEV_HOST` to your Mac's name and port
-   (`Omkars-MacBook-Pro.local:8090`) and `FOLIO_TEAM_ID` to your team id (Xcode, Settings, Accounts, your team).
+   (`my-mac.local:8090`) and `FOLIO_TEAM_ID` to your team id (Xcode, Settings, Accounts, your team).
 
 ## One-time phone setup
 

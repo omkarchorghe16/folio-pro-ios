@@ -4,8 +4,8 @@ import Testing
 
 struct EnvironmentSettingsTests {
     @Test(arguments: [
-        ("Omkars-MacBook-Pro.local:8090", "http://Omkars-MacBook-Pro.local:8090"),
-        ("192.168.1.69:8090", "http://192.168.1.69:8090"),
+        ("my-mac.local:8090", "http://my-mac.local:8090"),
+        ("192.168.0.10:8090", "http://192.168.0.10:8090"),
         ("  http://localhost:8090/ ", "http://localhost:8090"),
         ("https://folio.example.com//", "https://folio.example.com"),
     ])
