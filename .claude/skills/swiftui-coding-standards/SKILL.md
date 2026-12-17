@@ -40,4 +40,5 @@ Open the closest existing screen or service and match its style.
 - [ ] Labels for VoiceOver, Dynamic Type survives the largest size, targets are 44 points.
 - [ ] `swift test` passes and the app target builds (`xcodegen && xcodebuild ... generic/platform=iOS`).
 - [ ] `docs/code-map.md` and other docs updated; `bash scripts/check-docs.sh` passes.
+- [ ] Metrics and dashboard panels added or updated (`observability.instructions.md`), or the reason none were needed stated.
 - [ ] Shared files (marked `Managed by dev-standards`) were not edited here.

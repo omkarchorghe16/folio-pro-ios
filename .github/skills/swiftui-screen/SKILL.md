@@ -30,3 +30,8 @@ first. Copy the closest existing screen.
 - [ ] `swift test` passes and the app target builds for iOS.
 - [ ] No URL, `URLSession` or color literal in a screen.
 - [ ] VoiceOver labels and Dynamic Type checked in a preview.
+
+## Observability
+
+Follow `observability.instructions.md`: decide how this would fail, and add or update the metric and dashboard panel that
+shows it, or state why none is needed.
