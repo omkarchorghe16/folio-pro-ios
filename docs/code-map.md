@@ -20,8 +20,9 @@ folio-portfolio-api, every other `/api/...` is folio-market-feed-svc. Contracts:
 | `CryptoScreen` (Research, Crypto) with its group screen | `CryptoViewModel` (groups, filter, favorites) | `CryptoCatalogService` (demo version for demo data) | GET `/api/v1/crypto-catalog`; PUT `…/coin-favorites/{id}`, `…/category-favorites/{id}`; analyses `/api/crypto/analysis` |
 | `MutualFundsScreen` (Research, Mutual Funds) with category and fund screens | `MutualFundsViewModel`, `FundListViewModel` (paging, sort); `FundDetail.sections` | `MutualFundService` (demo version for demo data) | GET `/api/mutual-funds/groups`, `…/funds`, `…/funds/{code}`; GET `/api/v1/users/1/mutual-fund-preferences`; PUT `…/favorite-mutual-funds/{code}`, `…/favorite-mutual-fund-categories/{key}`; analyses `/api/mutual-funds/analysis` |
 | `IpoScreen` (Research, IPO) with its detail screen | `IpoViewModel` (statuses, favorites, filters); `IpoView` (wording, order, facts, links) | `IpoService` (demo version for demo data) | GET `/api/ipo/us[/{symbol}]`, `/api/ipo/india[/{id}]`; GET `/api/v1/users/1/favorite-ipos/{market}`, `…/ipo-order/{market}`; PUT `…/favorite-ipos/{market}/{id}`; analyses `/api/ipo/{market}/{id}/analysis` |
+| `AdminScreen` (More, Admin) with `PromptEditorSheet`, `PlainTextEditor` | `AdminViewModel`, `PromptEditorViewModel`; `AdminAction.all` (mirrors the web list) | `AdminService` (demo version for demo data) | GET, PUT and DELETE `/api/prompts[/{key}]`; POST `/api/digest/run`, `/api/india/nse/sync`, `/api/us/nasdaq/sync`, `/api/mutual-funds/sync`; GET checks |
 | `EnvironmentScreen` (More, Environment) | `AppEnvironmentModel` | none (settings store) | GET `/healthz` (connection test) |
-| `MoreScreen`, `ResearchScreen`, `RootTabView`, `ComingSoonScreen` | none (navigation only) | none | none |
+| `MoreScreen`, `ResearchScreen`, `RootTabView` | none (navigation only) | none | none |
 
 ## Shared code
 

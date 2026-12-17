@@ -29,11 +29,12 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Crypto: groups and coins with favorites and AI analyses.
 - Mutual Funds: categories, favorites, search, fund pages and AI analyses.
 - IPO: US calendar and India lists, favorites, details, links and AI analyses.
+- Admin: jobs, checks and the AI prompt editor. Jobs and saving are tested with fakes only.
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
 
 ## Next, in this order
 
-1. Admin under More (prompts and jobs), then polish: offline cache, accessibility pass, app icon.
+1. Polish: offline cache, accessibility pass, app icon.
 
 ## Known gaps and ideas
 
@@ -48,4 +49,5 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - ETFs, web only: adding types and ETFs, reordering, CSV import and export, notes.
 - Crypto, web only: adding groups and coins, reordering, notes.
 - Mutual Funds, web only: reordering, the fund house filter, top funds, fund houses, running the sync.
+- Admin: no links to the log dashboard or Swagger.
 - Analyses: no charts, PDF, reading speed, industry analyses or "not listed" ticker warnings.

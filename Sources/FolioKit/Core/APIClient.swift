@@ -79,6 +79,18 @@ public struct APIClient: Sendable {
         return try decode(type, from: data, path: path)
     }
 
+    public func delete<Answer: Decodable & Sendable>(_ type: Answer.Type, path: String) async throws -> Answer {
+        let data = try await perform(method: "DELETE", path: path, query: [:], body: nil as EmptyBody?)
+        return try decode(type, from: data, path: path)
+    }
+
+    /// A call without a body whose answer is shown as it is, such as an Admin job; waits longer than a read.
+    public func run(method: String, path: String, query: [String: String]) async throws -> Data {
+        var request = try makeRequest(method: method, path: path, query: query, body: nil as EmptyBody?)
+        request.timeoutInterval = 120
+        return try await send(request)
+    }
+
     /// Plain text answer, such as the health check.
     public func getText(path: String) async throws -> String {
         let data = try await perform(method: "GET", path: path, query: [:], body: nil as EmptyBody?)

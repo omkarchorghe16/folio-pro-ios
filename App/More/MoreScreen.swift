@@ -10,10 +10,7 @@ struct MoreScreen: View {
             List {
                 Section("Tools") {
                     NavigationLink {
-                        ComingSoonScreen(
-                            title: "Admin",
-                            detail: "Edit the AI prompts and run backend jobs. Later only for admin users.",
-                            phase: "Phase 4")
+                        AdminScreen()
                     } label: {
                         Label("Admin", systemImage: "wrench.and.screwdriver")
                     }

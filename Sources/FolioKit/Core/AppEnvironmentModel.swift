@@ -79,6 +79,11 @@ public final class AppEnvironmentModel {
         return client.map { IpoService(client: $0) }
     }
 
+    public func makeAdminService() -> (any AdminServicing)? {
+        if settings.useDemoData { return DemoAdminService() }
+        return client.map { AdminService(client: $0) }
+    }
+
     public func makeStockDataService() -> (any StockDataServicing)? {
         if settings.useDemoData { return DemoStockDataService() }
         return client.map { StockDataService(client: $0) }

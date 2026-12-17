@@ -1,0 +1,74 @@
+import FolioKit
+import SwiftUI
+
+struct PromptEditorSheet: View {
+    @State private var model: PromptEditorViewModel
+    @State private var confirmsSave = false
+    @State private var confirmsDelete = false
+    @State private var confirmsClose = false
+    @Environment(\.dismiss) private var dismiss
+
+    init(summary: PromptSummary, service: any AdminServicing) {
+        _model = State(initialValue: PromptEditorViewModel(summary: summary, service: service))
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 8) {
+                if let detail = model.detail {
+                    Text(status(detail)).font(.caption).foregroundStyle(Theme.muted)
+                    PlainTextEditor(text: $model.text).background(Theme.panel)
+                    Text("\(model.text.count) characters. Placeholders: \((detail.placeholders ?? []).joined(separator: " "))")
+                        .font(.caption).foregroundStyle(Theme.muted)
+                    if model.isTooLongForGroq {
+                        Text("Too long for Groq: it gets only the fixed rules. Gemini gets the whole prompt.")
+                            .font(.caption).foregroundStyle(Theme.muted)
+                    }
+                    if detail.saved {
+                        Button("Delete saved prompt", role: .destructive) { confirmsDelete = true }.disabled(model.isBusy)
+                    }
+                } else if model.errorText == nil {
+                    ProgressView("Loading the prompt…").frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    Button("Retry") { Task { await model.load() } }.buttonStyle(.borderedProminent)
+                }
+                if let error = model.errorText { Text(error).font(.caption).foregroundStyle(Theme.negative) }
+                if let note = model.note { Text(note).font(.caption) }
+            }
+            .padding()
+            .background(Theme.background)
+            .navigationTitle(model.summary.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { if model.isEdited { confirmsClose = true } else { dismiss() } }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { confirmsSave = true }.disabled(!model.canSave)
+                }
+            }
+            .confirmationDialog("Save this prompt? New analyses on the backend use it.", isPresented: $confirmsSave,
+                                titleVisibility: .visible) {
+                Button("Save prompt") { Task { await model.save() } }
+            }
+            .confirmationDialog("Delete the saved prompt? This cannot be undone.", isPresented: $confirmsDelete,
+                                titleVisibility: .visible) {
+                Button("Delete saved prompt", role: .destructive) { Task { await model.deleteSaved() } }
+            }
+            .confirmationDialog("Discard your changes?", isPresented: $confirmsClose, titleVisibility: .visible) {
+                Button("Discard changes", role: .destructive) { dismiss() }
+            }
+            .task { if model.detail == nil { await model.load() } }
+        }
+        .interactiveDismissDisabled(model.isEdited || model.isBusy)
+    }
+
+    private func status(_ detail: PromptDetail) -> String {
+        let source = detail.saved ? "Saved in the database." : "This is the text of the prompt file."
+        return switch detail.fileStatus {
+        case "IN_SYNC": "\(source) The file \(detail.fileName ?? "") holds the same text."
+        case "DIFFERENT": "\(source) The file \(detail.fileName ?? "") differs; analyses use the text below."
+        default: source
+        }
+    }
+}

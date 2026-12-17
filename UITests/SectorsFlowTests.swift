@@ -245,6 +245,26 @@ final class SectorsFlowTests: XCTestCase {
         attach(app, "ipo")
     }
 
+    @MainActor func testAdminAsksBeforeAJobAndOpensAPrompt() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["More"].tap()
+        app.buttons["Admin"].tap()
+        app.buttons["Run Daily news digest"].tap()
+        XCTAssertTrue(app.sheets.buttons["Run Daily news digest"].waitForExistence(timeout: 5), "asks first")
+        attach(app, "admin-confirm")
+        app.sheets.buttons["Run Daily news digest"].tap()
+        XCTAssertTrue(app.staticTexts["Demo data: nothing was run."].waitForExistence(timeout: 5))
+        attach(app, "admin")
+        let prompt = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Stock analysis")).firstMatch
+        for _ in 0..<8 where !prompt.isHittable { app.swipeUp() }
+        prompt.tap()
+        XCTAssertTrue(app.textViews["Prompt"].waitForExistence(timeout: 5))
+        attach(app, "admin-prompt")
+        app.buttons["Close"].tap()
+    }
+
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name

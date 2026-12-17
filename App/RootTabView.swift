@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The five main areas. Screens still to come show a short note instead of an empty page.
+/// The five main areas.
 struct RootTabView: View {
     var body: some View {
         TabView {
