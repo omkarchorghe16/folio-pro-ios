@@ -22,15 +22,15 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
   prices; read only.
 - Portfolio editing: this month's entries, hide asset types, add/edit/delete holdings; Stocks and ETFs valued from
   holdings unless the typed amount is chosen; hide amounts. Writes are tested with fakes only.
+- Search tab and stock page: US and India search, price, ranges, figures, watchlists, research links (the AI analysis
+  comes with Research).
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
 
 ## Next, in this order
 
-1. Stock search (Search tab; `SymbolSearchService` exists) and the stock page: symbol lists `/api/us/nasdaq/symbols` and `/api/india/nse/symbols`, stock
-   data under `/api/stocks/{market}/...` and `/api/market/...`.
-2. Watchlist editing: add and remove stocks, favorite a stock or a list, column preferences, CSV import and export.
-3. Research: IPO, ETFs, Crypto, Mutual Funds, and the AI analyses with Listen (system speech).
-4. Admin under More (prompts and jobs), then polish: offline cache, accessibility pass, app icon.
+1. Watchlist editing: add and remove stocks, favorite a stock or a list, column preferences, CSV import and export.
+2. Research: IPO, ETFs, Crypto, Mutual Funds, and the AI analyses with Listen (system speech).
+3. Admin under More (prompts and jobs), then polish: offline cache, accessibility pass, app icon.
 
 ## Known gaps and ideas
 

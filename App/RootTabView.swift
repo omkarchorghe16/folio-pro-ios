@@ -14,9 +14,7 @@ struct RootTabView: View {
                 ResearchScreen()
             }
             Tab("Search", systemImage: "magnifyingglass") {
-                NavigationStack {
-                    ComingSoonScreen(title: "Search", detail: "Find a US or India stock and open its full analysis.", phase: "Phase 2")
-                }
+                SearchScreen()
             }
             Tab("More", systemImage: "ellipsis") {
                 MoreScreen()

@@ -10,7 +10,7 @@ The web app is `../folio-pro-ui`. Phases: 1 shell and Sectors, 2 portfolio and m
 | Dashboard | Portfolio tab, Overview | Both markets: value, profit and allocation bars | 2 |
 | Portfolio (entries, holdings, CSV import) | Portfolio tab | Working: totals (Stocks and ETFs valued from holdings, or the typed amount), growth chart, allocation, sector allocation, holdings (add, edit, delete), this month's entries, hide amounts. Web only so far: CSV import, sub asset types (add), rename and delete asset types, sector suggestion for a new holding | 2 |
 | US and India watchlists | Watchlists tab | Lists, stocks and live prices, read only; add/remove and columns next | 2 |
-| Stock search and stock page | Search tab | Planned | 2 |
+| Stock search and stock page | Search tab | Working: US and India search, price, ranges, figures, watchlists holding it, company text, research links. The AI analysis comes with phase 3 | 2 |
 | IPO | Research | Planned | 3 |
 | ETFs | Research | Planned | 3 |
 | Crypto | Research | Planned | 3 |

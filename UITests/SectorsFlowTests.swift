@@ -113,6 +113,28 @@ final class SectorsFlowTests: XCTestCase {
         XCTAssertFalse(app.navigationBars["Add holding"].waitForExistence(timeout: 2))
     }
 
+    @MainActor func testSearchOpensTheStockPage() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Search"].tap()
+        let field = app.searchFields["Ticker or company"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("ccc")
+        let match = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Gamma Ltd")).firstMatch
+        XCTAssertTrue(match.waitForExistence(timeout: 5))
+        attach(app, "search")
+        match.tap()
+        XCTAssertTrue(app.navigationBars["CCC"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "$100.00")).firstMatch
+            .waitForExistence(timeout: 5), "demo price")
+        attach(app, "stock")
+        for _ in 0..<6 where !app.buttons["Finviz"].exists { app.swipeUp() }
+        XCTAssertTrue(app.buttons["Finviz"].exists, "research links")
+        attach(app, "stock-links")
+    }
+
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name

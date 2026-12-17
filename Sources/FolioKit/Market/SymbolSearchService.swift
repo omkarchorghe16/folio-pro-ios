@@ -16,7 +16,14 @@ public struct SymbolMatch: Equatable, Hashable, Identifiable, Sendable {
 }
 
 public protocol SymbolSearchServicing: Sendable {
-    func search(market: WatchlistMarket, query: String) async throws -> [SymbolMatch]
+    /// `type` is `EQUITY` or `ETF`; nil for both.
+    func search(market: WatchlistMarket, query: String, type: String?) async throws -> [SymbolMatch]
+}
+
+extension SymbolSearchServicing {
+    public func search(market: WatchlistMarket, query: String) async throws -> [SymbolMatch] {
+        try await search(market: market, query: query, type: nil)
+    }
 }
 
 /// Type-ahead search over the US and NSE symbol lists of folio-market-feed-svc.
@@ -27,9 +34,11 @@ public struct SymbolSearchService: SymbolSearchServicing {
         self.client = client
     }
 
-    public func search(market: WatchlistMarket, query: String) async throws -> [SymbolMatch] {
+    public func search(market: WatchlistMarket, query: String, type: String?) async throws -> [SymbolMatch] {
         let path = market == .us ? "/api/us/nasdaq/symbols" : "/api/india/nse/symbols"
-        let found = try await client.get([Listed].self, path: path, query: ["query": query, "limit": "8"])
+        var parameters = ["query": query, "limit": "8"]
+        parameters["type"] = type
+        let found = try await client.get([Listed].self, path: path, query: parameters)
         return found
             // US symbols the price provider cannot quote, such as preferred shares (ABR$D), are left out.
             .filter { market == .india || $0.symbol.wholeMatch(of: /[A-Z0-9][A-Z0-9.\-]{0,19}/) != nil }
@@ -43,7 +52,7 @@ public struct SymbolSearchService: SymbolSearchServicing {
 public struct DemoSymbolSearchService: SymbolSearchServicing {
     public init() {}
 
-    public func search(market: WatchlistMarket, query: String) async throws -> [SymbolMatch] {
+    public func search(market: WatchlistMarket, query: String, type: String?) async throws -> [SymbolMatch] {
         [SymbolMatch(symbol: "CCC", name: "Gamma Ltd")].filter { $0.symbol.localizedCaseInsensitiveContains(query) }
     }
 }

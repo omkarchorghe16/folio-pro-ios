@@ -1,0 +1,87 @@
+import Foundation
+import Observation
+
+/// One stock: its market values and the watchlists that hold it. The values are asked again while the backend
+/// refreshes them.
+@MainActor @Observable
+public final class StockPageViewModel {
+    public enum State: Equatable, Sendable {
+        case loading, loaded
+        case failed(String)
+    }
+
+    public private(set) var state: State = .loading
+    public private(set) var data: StockMarketData?
+    /// Names of the lists holding the stock; nil when the lists could not be loaded.
+    public private(set) var watchlistNames: [String]?
+    public private(set) var isRefreshing = false
+    private var savedName: String?
+
+    public let stock: StockRef
+    private let stockData: any StockDataServicing
+    private let watchlists: any WatchlistsServicing
+    private let repollDelay: Duration
+
+    public init(stock: StockRef, stockData: any StockDataServicing, watchlists: any WatchlistsServicing,
+                repollDelay: Duration = .seconds(3)) {
+        self.stock = stock
+        self.stockData = stockData
+        self.watchlists = watchlists
+        self.repollDelay = repollDelay
+    }
+
+    public var name: String {
+        let feed = data?.text("companyName")
+        // In India only a Tapetide name replaces a saved one, as in the web app.
+        if let feed, stock.market == .us || data?.nameSource == "Tapetide" || savedName == nil { return feed }
+        return savedName ?? (stock.name.isEmpty ? stock.symbol : stock.name)
+    }
+
+    public var currency: String { stock.market == .us ? "USD" : "INR" }
+    public var figureGroups: [StockFigureGroup] { data.map { StockFigures.groups($0, market: stock.market) } ?? [] }
+    public var ranges: [PriceRange] { data.map(StockFigures.ranges) ?? [] }
+    public var researchLinks: [ResearchLink] {
+        ResearchLinks.links(market: stock.market, symbol: stock.symbol, name: name, exchange: data?.text("exchange"))
+    }
+
+    public func load() async {
+        if data == nil { state = .loading }
+        async let lists: Void = loadWatchlists()
+        await loadData()
+        await lists
+    }
+
+    private func loadData() async {
+        do {
+            for attempt in 0...3 {
+                let answer = try await stockData.data(market: stock.market, symbol: stock.symbol)
+                try Task.checkCancellation()
+                if let fresh = answer.data { data = fresh }
+                state = .loaded
+                isRefreshing = answer.isRefreshing && attempt < 3
+                if !isRefreshing { break }
+                try await Task.sleep(for: repollDelay)
+            }
+        } catch is CancellationError {
+            isRefreshing = false
+        } catch {
+            isRefreshing = false
+            if data == nil { state = .failed((error as? APIError)?.userMessage ?? error.localizedDescription) }
+        }
+    }
+
+    private func loadWatchlists() async {
+        guard let lists = try? await watchlists.watchlists(market: stock.market) else {
+            watchlistNames = nil
+            return
+        }
+        func isSame(_ saved: String) -> Bool {
+            var symbol = saved.trimmingCharacters(in: .whitespaces).uppercased()
+            if stock.market == .india, symbol.hasSuffix(".NS") || symbol.hasSuffix(".BO") { symbol.removeLast(3) }
+            return symbol == stock.symbol
+        }
+        let holding = Watchlist.arranged(lists).filter { $0.items.contains { isSame($0.symbol) } }
+        watchlistNames = holding.map(\.name)
+        savedName = holding.first?.items.first { isSame($0.symbol) }?.name
+    }
+}
