@@ -1,0 +1,89 @@
+import Foundation
+import Testing
+@testable import FolioKit
+
+private func json(_ text: String) throws -> JSONValue {
+    try JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))
+}
+
+private func reply(_ text: String, status: Int = 200) -> StubTransport.Reply { .init(status: status, body: Data(text.utf8)) }
+
+private func service(_ transport: StubTransport) -> AnalysisService {
+    AnalysisService(client: APIClient(baseURL: URL(string: "http://mac.local:8090")!, transport: transport))
+}
+
+private let written = """
+{"analyses":[{"provider":"GEMINI","model":"m","generatedAt":"2026-12-16T03:30:19.852810Z","content":{"summary":"Short."}}],
+ "pending":[],"failures":[]}
+"""
+private let stock = AnalysisSubject.stock(StockRef(market: .india, symbol: "AAA", name: "Alpha"))
+private let sector = AnalysisSubject.sector(id: 3, name: "Energy", market: .us)
+
+struct AnalysisReportTests {
+    @Test func stockPartsBecomeSectionsAndMissingOnesAreLeftOut() throws {
+        let sections = AnalysisReport.stock(try json("""
+        {"summary":"Short.","business":null,"verdict":{"riskLevel":"VERY_HIGH","watch":["Margins"]},
+         "segments":[{"name":"Cloud","percent":40}],"peers":[{"name":"Beta","symbol":"NSE:BBB.NS","comparison":"Larger"}]}
+        """))
+        #expect(sections.map(\.title) == ["Summary", "Verdict", "Watch", "Revenue split", "Peers"])
+        #expect(sections[1].lines[0].text == "Very high" && sections[3].lines[0].text == "40%")
+        #expect(sections[4].lines[0].symbol == "BBB")
+        #expect(Set(sections.flatMap(\.lines).map(\.id)).count == 5)
+    }
+
+    @Test func sectorPartsAndNarration() throws {
+        let sections = AnalysisReport.sector(try json("""
+        {"summary":"Big.","marketSize":{"unit":"USD bn","points":[{"year":2027,"value":12,"forecast":true}]},
+         "swot":{"strengths":["Scale","Data"]},"companies":[{"name":"Alpha","symbol":"NYSE:AAA"}],
+         "competition":{"fiveForces":[{"force":"RIVALRY","rating":"HIGH"}]},
+         "outlook":{"verdict":{"attractiveness":"LOW","biggestRisk":"Price"}}}
+        """))
+        #expect(sections.map(\.title) == ["Overview", "Market size", "Leading companies", "SWOT", "Five forces", "Verdict"])
+        #expect(sections[1].lines[0].title == "2027 (forecast)")
+        #expect(sections[4].lines[0].title == "Rivalry" && sections[4].lines[0].text == "High")
+        let narration = AnalysisReport.narration(subject: "Energy", sections: sections)
+        #expect(narration[0].text.hasPrefix("Energy analysis. These are AI-generated"))
+        #expect(narration[1].text == "Overview." && narration[2].text == "Big.")
+    }
+}
+
+@MainActor
+struct AnalysisViewModelTests {
+    @Test func savedOnesAreReadWithoutAskingAProvider() async {
+        let transport = StubTransport(json: written)
+        let model = AnalysisViewModel(subject: stock, service: service(transport))
+        await model.load()
+        #expect(model.state == .loaded && model.sections.map(\.title) == ["Summary"])
+        #expect(model.shown?.generatedAt != nil)
+        #expect(transport.requests.map { $0.httpMethod } == ["GET"])
+        #expect(transport.requests[0].url?.absoluteString == "http://mac.local:8090/api/stocks/india/analysis?symbol=AAA")
+    }
+
+    @Test func generatingAsksAgainUntilWritten() async {
+        let transport = StubTransport([reply(#"{"analyses":[],"pending":["GEMINI"]}"#), reply(written)])
+        let model = AnalysisViewModel(subject: sector, service: service(transport), pollDelay: .zero)
+        await model.generate(.gemini)
+        #expect(!model.isWriting && model.analyses.count == 1)
+        #expect(transport.requests.map { $0.httpMethod } == ["POST", "GET"])
+        #expect(transport.requests[0].url?.path == "/api/research/sectors/3/analyses")
+        #expect(transport.requests[0].url?.query?.contains("provider=GEMINI") == true)
+    }
+
+    @Test func failuresAreExplained() async {
+        let quota = AnalysisViewModel(subject: stock, service: service(StubTransport(json:
+            #"{"analyses":[],"pending":[],"failures":[{"provider":"GEMINI","message":"Quota used up."}]}"#)))
+        await quota.generate(.auto)
+        #expect(quota.message == "Quota used up." && quota.shown == nil)
+
+        let down = AnalysisViewModel(subject: sector, service: service(StubTransport(json: "{}", status: 500)))
+        await down.load()
+        guard case .failed = down.state else { Issue.record("expected failure"); return }
+    }
+
+    @Test func demoDataHasAnAnalysis() async {
+        let model = AnalysisViewModel(subject: sector, service: DemoAnalysisService())
+        await model.load()
+        #expect(model.sections.contains { $0.title == "Leading companies" })
+        #expect(sector.market == .us && sector.title == "Energy" && stock.title == "Alpha")
+    }
+}

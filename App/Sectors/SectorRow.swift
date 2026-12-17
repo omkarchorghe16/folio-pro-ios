@@ -6,20 +6,13 @@ struct SectorRow: View {
     let sector: ResearchSector
     let isFavorite: Bool
     let toggleFavorite: () -> Void
+    let open: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: Theme.spacing) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(sector.name)
-                    .font(.headline)
-                if let description = sector.description, !description.isEmpty {
-                    Text(description)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.muted)
-                        .lineLimit(2)
-                }
-                analysisLine
-            }
+            Button(action: open) { details }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens the analysis")
             Spacer(minLength: 0)
             Button(action: toggleFavorite) {
                 Image(systemName: isFavorite ? "star.fill" : "star")
@@ -30,6 +23,21 @@ struct SectorRow: View {
             .accessibilityLabel(isFavorite ? "Remove \(sector.name) from favorites" : "Add \(sector.name) to favorites")
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(sector.name)
+                .font(.headline)
+            if let description = sector.description, !description.isEmpty {
+                Text(description)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(2)
+            }
+            analysisLine
+        }
+        .contentShape(Rectangle())
     }
 
     @ViewBuilder private var analysisLine: some View {
@@ -52,8 +60,8 @@ struct SectorRow: View {
 
 #Preview {
     List {
-        SectorRow(sector: DemoSectorsService.sectors[0], isFavorite: true) {}
-        SectorRow(sector: DemoSectorsService.sectors[1], isFavorite: false) {}
+        SectorRow(sector: DemoSectorsService.sectors[0], isFavorite: true) {} open: {}
+        SectorRow(sector: DemoSectorsService.sectors[1], isFavorite: false) {} open: {}
     }
     .preferredColorScheme(.dark)
 }

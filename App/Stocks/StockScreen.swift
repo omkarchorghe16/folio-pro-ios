@@ -62,6 +62,14 @@ private struct StockContent: View {
                     }
                 }
             }
+            Section {
+                NavigationLink {
+                    AnalysisScreen(subject: .stock(StockRef(market: model.stock.market, symbol: model.stock.symbol, name: model.name)))
+                } label: {
+                    Label("AI analysis", systemImage: "sparkles")
+                }
+                .listRowBackground(Theme.panel)
+            }
             if let about = model.data?.text("description") {
                 Section("About the company") { Text(about).listRowBackground(Theme.panel) }
             }

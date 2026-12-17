@@ -15,6 +15,7 @@ folio-portfolio-api, every other `/api/...` is folio-market-feed-svc. Contracts:
 | `HoldingEditorSheet` (add or edit a holding) | `HoldingFormModel` | `PortfolioService`, `SymbolSearchService`, `SectorsService` (demo versions for demo data) | POST, PUT and DELETE `/api/v1/users/1/stock-holdings/{US\|India}[/{id}]`; GET `/api/us/nasdaq/symbols`, `/api/india/nse/symbols`, `/api/research/sectors` |
 | `SearchScreen` (Search tab) | `StockSearchViewModel` (both markets, ranking; `StockRef`) | `SymbolSearchService` (demo version for demo data) | GET `/api/us/nasdaq/symbols`, `/api/india/nse/symbols` with `type=EQUITY` |
 | `StockScreen` (one stock) | `StockPageViewModel` (values, watchlists holding it; `StockMarketData`, `StockFigures`, `ResearchLinks`) | `StockDataService`, `WatchlistsService` (demo versions for demo data) | POST `/api/market/us\|india` with `details: true` (read only); GET `/api/v1/watchlists?market=`; POST `…/{us\|india}/{id}/items` |
+| `AnalysisScreen` (from a sector or the stock page) with `SpeechReader` | `AnalysisViewModel` (saved, generate, re-ask while writing), `AnalysisReport` (sections and narration from `JSONValue`) | `AnalysisService` (demo version for demo data) | GET and POST `/api/research/sectors/{id}/analyses`, `/api/stocks/us\|india/analysis` (POST uses AI quota) |
 | `EnvironmentScreen` (More, Environment) | `AppEnvironmentModel` | none (settings store) | GET `/healthz` (connection test) |
 | `MoreScreen`, `ResearchScreen`, `RootTabView`, `ComingSoonScreen` | none (navigation only) | none | none |
 

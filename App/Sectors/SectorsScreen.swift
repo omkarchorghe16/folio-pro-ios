@@ -1,7 +1,7 @@
 import FolioKit
 import SwiftUI
 
-/// Sector research: the US or India list with the user's favorites first. Opening a sector's analysis comes in phase 3.
+/// Sector research: the US or India list with the user's favorites first. A sector opens its AI analyses.
 struct SectorsScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
@@ -23,6 +23,7 @@ struct SectorsScreen: View {
 
 private struct SectorsContent: View {
     @State private var model: SectorsViewModel
+    @State private var opened: AnalysisSubject?
 
     init(service: any SectorsServicing) {
         _model = State(initialValue: SectorsViewModel(service: service))
@@ -44,6 +45,7 @@ private struct SectorsContent: View {
         .background(Theme.background)
         .navigationTitle("Sectors")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }
         .task { if model.state == .idle { await model.load() } }
         .alert("Could not save", isPresented: actionErrorBinding) {
             Button("OK") { model.clearActionError() }
@@ -83,6 +85,8 @@ private struct SectorsContent: View {
             ForEach(model.arranged) { sector in
                 SectorRow(sector: sector, isFavorite: model.favoriteIDs.contains(sector.id)) {
                     Task { await model.toggleFavorite(sector) }
+                } open: {
+                    opened = .sector(id: sector.id, name: sector.name, market: model.market)
                 }
                 .listRowBackground(Theme.panel)
             }

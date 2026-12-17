@@ -162,6 +162,24 @@ final class SectorsFlowTests: XCTestCase {
         attach(app, "stock-from-list")
     }
 
+    @MainActor func testSectorAnalysisCanBeReadAndHeardAndOpensAStock() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Research"].tap()
+        app.buttons["Sectors"].tap()
+        let sector = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Semiconductors")).firstMatch
+        let first = sector.waitForExistence(timeout: 5) ? sector : app.cells.firstMatch.buttons.firstMatch
+        first.tap()
+        XCTAssertTrue(app.staticTexts["A made-up analysis for demos."].waitForExistence(timeout: 5))
+        app.buttons["Listen"].tap()
+        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 5))
+        attach(app, "analysis")
+        app.buttons["Stop"].tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Gamma Ltd")).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["CCC"].waitForExistence(timeout: 5))
+    }
+
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name
