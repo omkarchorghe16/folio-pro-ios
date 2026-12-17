@@ -64,6 +64,11 @@ public final class AppEnvironmentModel {
         return client.map { EtfCatalogService(client: $0) }
     }
 
+    public func makeCryptoCatalogService() -> (any CryptoCatalogServicing)? {
+        if settings.useDemoData { return DemoCryptoCatalogService() }
+        return client.map { CryptoCatalogService(client: $0) }
+    }
+
     public func makeStockDataService() -> (any StockDataServicing)? {
         if settings.useDemoData { return DemoStockDataService() }
         return client.map { StockDataService(client: $0) }

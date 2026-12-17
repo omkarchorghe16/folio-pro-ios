@@ -85,20 +85,9 @@ private struct EtfContent: View {
 
     private func rows(_ types: [EtfGroup]) -> some View {
         ForEach(types) { type in
-            HStack {
-                Button { opened = type.id } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(type.name).font(.headline)
-                        let count = model.etfs(in: type).count
-                        Text("\(count) \(count == 1 ? "ETF" : "ETFs")").font(.caption).foregroundStyle(Theme.muted)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                StarButton(isOn: type.favorite, name: type.name) { Task { await model.toggleFavorite(type: type) } }
-            }
-            .listRowBackground(Theme.panel)
+            let count = model.etfs(in: type).count
+            StarredRow(title: type.name, detail: "\(count) \(count == 1 ? "ETF" : "ETFs")", isOn: type.favorite,
+                       open: { opened = type.id }, toggle: { Task { await model.toggleFavorite(type: type) } })
         }
     }
 }
@@ -150,22 +139,6 @@ private struct EtfTypeScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }
         .task { if let type = model.type(typeID) { await model.loadPrices(of: type) } }
-    }
-}
-
-private struct StarButton: View {
-    let isOn: Bool
-    let name: String
-    let toggle: () -> Void
-
-    var body: some View {
-        Button(action: toggle) {
-            Image(systemName: isOn ? "star.fill" : "star")
-                .foregroundStyle(isOn ? Theme.accent : Theme.muted)
-                .frame(minWidth: 44, minHeight: 44)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(isOn ? "Remove \(name) from favorites" : "Add \(name) to favorites")
     }
 }
 

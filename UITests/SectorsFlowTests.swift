@@ -199,6 +199,21 @@ final class SectorsFlowTests: XCTestCase {
         attach(app, "etf-analysis")
     }
 
+    @MainActor func testCryptoGroupOpensACoinsAnalysis() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Research"].tap()
+        app.buttons["Crypto"].tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Layer 1, 2 coins")).firstMatch.tap()
+        let coin = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Alpha Coin")).firstMatch
+        XCTAssertTrue(coin.waitForExistence(timeout: 5))
+        attach(app, "crypto-group")
+        coin.tap()
+        XCTAssertTrue(app.navigationBars["Alpha Coin"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["A made-up analysis for demos."].waitForExistence(timeout: 5))
+    }
+
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name

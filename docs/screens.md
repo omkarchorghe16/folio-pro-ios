@@ -13,9 +13,9 @@ The web app is `../folio-pro-ui`. Phases: 1 shell and Sectors, 2 portfolio and m
 | Stock search and stock page | Search tab | Working: US and India search, price, ranges, figures, watchlists holding it, company text, research links. Includes the AI analysis | 2 |
 | IPO | Research | Planned | 3 |
 | ETFs | Research, ETFs | Working: US/India types, favorite types first, filter, prices, star a type or ETF, AI analysis of a type and of an ETF. Web only: add types and ETFs, reorder, CSV import and export, notes, research links per ETF | 3 |
-| Crypto | Research | Planned | 3 |
+| Crypto | Research, Crypto | Working: your groups of coins, favorite groups first, filter, star a group or coin, AI analysis of each. No prices, as on the web. Web only: add groups and coins, reorder, notes | 3 |
 | Mutual Funds | Research | Planned | 3 |
 | Sector and stock AI analyses, with Listen | Research, Sectors (tap a sector); stock page | Working: saved analyses, generate, Listen with pause, open a named stock. Charts are shown as text. Web only: industries' own analyses, adding sectors, PDF, reading speed, ticker checks | 3 |
-| Crypto and mutual fund analyses | Research | Planned, with their screens | 3 |
+| Mutual fund analyses | Research | Planned, with the screen | 3 |
 | Admin (prompts, jobs) | More, Admin | Planned; admin-only once login exists | 4 |
 | Stock screener, Profile, Settings | none | Out of scope: mock data in the web app | none |

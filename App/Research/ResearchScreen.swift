@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The research areas of the web app. Sectors and ETFs work; the rest are planned.
+/// The research areas of the web app. Sectors, ETFs and Crypto work; the rest are planned.
 struct ResearchScreen: View {
     var body: some View {
         NavigationStack {
@@ -16,7 +16,11 @@ struct ResearchScreen: View {
                 } label: {
                     Label("ETFs", systemImage: "chart.bar")
                 }
-                planned("Crypto", "bitcoinsign.circle", "Your coins and groups with AI analysis.")
+                NavigationLink {
+                    CryptoScreen()
+                } label: {
+                    Label("Crypto", systemImage: "bitcoinsign.circle")
+                }
                 planned("Mutual Funds", "banknote", "Every fund by type and category.")
             }
             .themedScroll()

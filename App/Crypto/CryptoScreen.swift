@@ -1,0 +1,125 @@
+import FolioKit
+import SwiftUI
+
+/// The user's groups of coins, favorite groups first; a coin or group opens its AI analysis.
+struct CryptoScreen: View {
+    @Environment(AppEnvironmentModel.self) private var environment
+
+    var body: some View {
+        if let service = environment.makeCryptoCatalogService() {
+            CryptoContent(service: service).id(environment.revision)
+        } else {
+            ContentUnavailableView("No backend address", systemImage: "network.slash")
+        }
+    }
+}
+
+private struct CryptoContent: View {
+    @State private var model: CryptoViewModel
+    @State private var opened: Int?
+
+    init(service: any CryptoCatalogServicing) {
+        _model = State(initialValue: CryptoViewModel(service: service))
+    }
+
+    var body: some View {
+        content
+            .background(Theme.background)
+            .navigationTitle("Crypto")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Group or coin")
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .navigationDestination(item: $opened) { CryptoGroupScreen(model: model, groupID: $0) }
+            .task { if model.state == .idle { await model.load() } }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.state {
+        case .idle, .loading:
+            ProgressView("Loading coins…").frame(maxWidth: .infinity, maxHeight: .infinity)
+        case let .failed(message) where model.catalog.categories.isEmpty:
+            ContentUnavailableView {
+                Label("Crypto unavailable", systemImage: "wifi.exclamationmark")
+            } description: {
+                Text(message)
+            } actions: {
+                Button("Retry") { Task { await model.load() } }.buttonStyle(.borderedProminent)
+            }
+        default:
+            list
+        }
+    }
+
+    private var list: some View {
+        List {
+            if let message = model.message {
+                Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
+            }
+            if !model.favoriteGroups.isEmpty {
+                Section("Favorite groups") { rows(model.favoriteGroups) }
+            }
+            if !model.otherGroups.isEmpty {
+                Section("Groups") { rows(model.otherGroups) }
+            }
+            if model.shownGroups.isEmpty {
+                Text(model.query.isEmpty ? "You have no groups of coins yet." : "Nothing matches.")
+                    .foregroundStyle(Theme.muted)
+            }
+        }
+        .listStyle(.plain)
+        .themedScroll()
+        .refreshable { await model.load() }
+    }
+
+    private func rows(_ groups: [CryptoGroup]) -> some View {
+        ForEach(groups) { group in
+            let count = model.coins(in: group).count
+            StarredRow(title: group.name, detail: "\(count) \(count == 1 ? "coin" : "coins")", isOn: group.favorite,
+                       open: { opened = group.id }, toggle: { Task { await model.toggleFavorite(group: group) } })
+        }
+    }
+}
+
+private struct CryptoGroupScreen: View {
+    let model: CryptoViewModel
+    let groupID: Int
+    @State private var opened: AnalysisSubject?
+
+    var body: some View {
+        List {
+            if let group = model.group(groupID) {
+                Section {
+                    Button {
+                        opened = .coinGroup(name: group.name, symbols: model.coins(in: group).map(\.symbol))
+                    } label: {
+                        Label("AI analysis of this group", systemImage: "sparkles")
+                    }
+                    .listRowBackground(Theme.panel)
+                }
+                Section {
+                    ForEach(model.coins(in: group)) { coin in
+                        StarredRow(title: coin.symbol, detail: coin.title, isOn: coin.favorite,
+                                   open: { opened = .coin(name: coin.title, symbol: coin.symbol) },
+                                   toggle: { Task { await model.toggleFavorite(coin: coin) } })
+                    }
+                    if group.coinIds.isEmpty {
+                        Text("No coin here yet.").foregroundStyle(Theme.muted)
+                    }
+                } footer: {
+                    if let message = model.message { Text(message) }
+                }
+            }
+        }
+        .themedScroll()
+        .navigationTitle(model.group(groupID)?.name ?? "Group")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }
+    }
+}
+
+#Preview {
+    NavigationStack { CryptoScreen() }
+        .environment(AppEnvironmentModel(store: DemoSettingsStore()))
+        .preferredColorScheme(.dark)
+}

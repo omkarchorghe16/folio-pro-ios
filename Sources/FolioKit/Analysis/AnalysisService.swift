@@ -5,6 +5,8 @@ public enum AnalysisSubject: Hashable, Sendable {
     case sector(id: Int, name: String, market: ResearchMarket)
     case etf(StockRef, types: [String])
     case etfType(name: String, market: WatchlistMarket, symbols: [String])
+    case coin(name: String, symbol: String)
+    case coinGroup(name: String, symbols: [String])
 
     public var title: String {
         switch self {
@@ -12,6 +14,8 @@ public enum AnalysisSubject: Hashable, Sendable {
         case let .sector(_, name, _): name
         case let .etf(etf, _): etf.symbol
         case let .etfType(name, _, _): name
+        case let .coin(name, _): name
+        case let .coinGroup(name, _): name
         }
     }
 
@@ -22,6 +26,8 @@ public enum AnalysisSubject: Hashable, Sendable {
         case let .sector(_, _, market): market == .us ? .us : .india
         case let .etf(etf, _): etf.market
         case let .etfType(_, market, _): market
+        // Coins have no stock market; their reports open no stock.
+        case .coin, .coinGroup: .us
         }
     }
 }
@@ -85,6 +91,8 @@ public struct AnalysisService: AnalysisServicing {
         case let .sector(_, _, market): query["market"] = market.rawValue
         case let .etf(etf, _): query["symbol"] = etf.symbol
         case let .etfType(name, _, _): query["name"] = name
+        case let .coin(name, symbol): query = ["kind": "COIN", "name": name, "symbol": symbol]
+        case let .coinGroup(name, _): query = ["kind": "GROUP", "name": name]
         }
         return try await client.get(AnalysisState.self, path: path(subject), query: query)
     }
@@ -97,6 +105,8 @@ public struct AnalysisService: AnalysisServicing {
         case let .sector(_, _, market): query["market"] = market.rawValue
         case let .etf(etf, types): body = Request(symbol: etf.symbol, name: etf.name, types: types)
         case let .etfType(name, _, symbols): body = Request(name: name, symbols: symbols)
+        case let .coin(name, symbol): body = Request(symbol: symbol, name: name, symbols: [], kind: "COIN")
+        case let .coinGroup(name, symbols): body = Request(name: name, symbols: symbols, kind: "GROUP")
         }
         return try await client.post(AnalysisState.self, path: path(subject), query: query, body: body)
     }
@@ -107,6 +117,7 @@ public struct AnalysisService: AnalysisServicing {
         var name: String?
         var types: [String]?
         var symbols: [String]?
+        var kind: String?
     }
 
     private func path(_ subject: AnalysisSubject) -> String {
@@ -115,6 +126,7 @@ public struct AnalysisService: AnalysisServicing {
         case let .sector(id, _, _): "/api/research/sectors/\(id)/analyses"
         case let .etf(etf, _): "/api/etfs/\(etf.market == .us ? "us" : "india")/analysis"
         case let .etfType(_, market, _): "/api/etf-types/\(market == .us ? "us" : "india")/analysis"
+        case .coin, .coinGroup: "/api/crypto/analysis"
         }
     }
 }
