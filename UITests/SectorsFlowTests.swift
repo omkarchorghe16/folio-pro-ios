@@ -230,6 +230,21 @@ final class SectorsFlowTests: XCTestCase {
         attach(app, "fund")
     }
 
+    @MainActor func testIpoOpensItsDetails() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Research"].tap()
+        app.buttons["IPO"].tap()
+        let ipo = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Demo Robotics, ")).firstMatch
+        XCTAssertTrue(ipo.waitForExistence(timeout: 5))
+        attach(app, "ipos")
+        ipo.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "$14.00")).firstMatch
+            .waitForExistence(timeout: 5))
+        attach(app, "ipo")
+    }
+
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name

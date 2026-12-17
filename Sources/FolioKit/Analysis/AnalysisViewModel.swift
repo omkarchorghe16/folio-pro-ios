@@ -40,6 +40,7 @@ public final class AnalysisViewModel {
         case .etfType: AnalysisReport.etfType(shown.content)
         case .coin, .coinGroup: AnalysisReport.crypto(shown.content)
         case .fund, .fundCategory: AnalysisReport.mutualFund(shown.content)
+        case .ipo: AnalysisReport.ipo(shown.content)
         }
     }
 

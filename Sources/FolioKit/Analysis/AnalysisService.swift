@@ -9,6 +9,7 @@ public enum AnalysisSubject: Hashable, Sendable {
     case coinGroup(name: String, symbols: [String])
     case fund(code: String, name: String)
     case fundCategory(key: String, name: String)
+    case ipo(market: WatchlistMarket, id: String, name: String)
 
     public var title: String {
         switch self {
@@ -20,6 +21,7 @@ public enum AnalysisSubject: Hashable, Sendable {
         case let .coinGroup(name, _): name
         case let .fund(_, name): name
         case let .fundCategory(_, name): name
+        case let .ipo(_, _, name): name
         }
     }
 
@@ -33,6 +35,7 @@ public enum AnalysisSubject: Hashable, Sendable {
         // Coins have no stock market; their reports open no stock.
         case .coin, .coinGroup: .us
         case .fund, .fundCategory: .india
+        case let .ipo(market, _, _): market
         }
     }
 }
@@ -100,6 +103,7 @@ public struct AnalysisService: AnalysisServicing {
         case let .coinGroup(name, _): query = ["kind": "GROUP", "name": name]
         case let .fund(code, _): query = ["kind": "FUND", "key": code]
         case let .fundCategory(key, _): query = ["kind": "CATEGORY", "key": key]
+        case .ipo: break // The IPO is named in the path.
         }
         return try await client.get(AnalysisState.self, path: path(subject), query: query)
     }
@@ -117,6 +121,7 @@ public struct AnalysisService: AnalysisServicing {
         // Mutual funds are named in the query; the body stays empty.
         case let .fund(code, _): query.merge(["kind": "FUND", "key": code]) { _, new in new }
         case let .fundCategory(key, _): query.merge(["kind": "CATEGORY", "key": key]) { _, new in new }
+        case .ipo: break
         }
         return try await client.post(AnalysisState.self, path: path(subject), query: query, body: body)
     }
@@ -138,6 +143,7 @@ public struct AnalysisService: AnalysisServicing {
         case let .etfType(_, market, _): "/api/etf-types/\(market == .us ? "us" : "india")/analysis"
         case .coin, .coinGroup: "/api/crypto/analysis"
         case .fund, .fundCategory: "/api/mutual-funds/analysis"
+        case let .ipo(market, id, _): "/api/ipo/\(market == .us ? "us" : "india")/\(id)/analysis"
         }
     }
 }

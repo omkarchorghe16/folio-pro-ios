@@ -1,0 +1,136 @@
+import Foundation
+import Observation
+
+public enum IssueFilter: String, CaseIterable, Identifiable, Sendable {
+    case all, regular, sme
+    public var id: String { rawValue }
+    public var title: String { self == .all ? "All issues" : self == .regular ? "Mainboard" : "SME" }
+}
+
+/// The IPOs of a market by status, with favorites on top.
+@MainActor @Observable
+public final class IpoViewModel {
+    public private(set) var market: WatchlistMarket = .us
+    public private(set) var status = "expected"
+    public private(set) var isLoading = false
+    /// Why some or all lists could not be loaded.
+    public private(set) var failures: [String] = []
+    public private(set) var favoriteIDs: Set<String> = []
+    public private(set) var message: String?
+    public var query = ""
+    public var issue: IssueFilter = .all
+
+    private var lists: [String: [IpoListing]] = [:]
+    private var order: [String] = []
+    private var saving: Set<String> = []
+    private var request = 0
+    public let service: any IpoServicing
+
+    public init(service: any IpoServicing) {
+        self.service = service
+    }
+
+    public var hasLoaded: Bool { !lists.isEmpty }
+    public func count(_ status: String) -> Int { lists[status]?.count ?? 0 }
+
+    private var shown: [IpoListing] {
+        let text = query.trimmingCharacters(in: .whitespaces).lowercased()
+        let rows = (lists[status] ?? []).filter { ipo in
+            (issue == .all || ipo.issueType == issue.rawValue)
+                && (text.isEmpty || [ipo.name, ipo.symbol, ipo.industry].contains { $0?.lowercased().contains(text) == true })
+        }
+        return IpoView.arranged(rows, status: status, order: order)
+    }
+
+    public var favorites: [IpoListing] { shown.filter { favoriteIDs.contains($0.id) } }
+    public var others: [IpoListing] { shown.filter { !favoriteIDs.contains($0.id) } }
+
+    public func select(market newMarket: WatchlistMarket) async {
+        guard newMarket != market else { return }
+        market = newMarket
+        status = IpoView.statuses(newMarket)[0].status
+        lists = [:]
+        order = []
+        favoriteIDs = []
+        query = ""
+        issue = .all
+        await load()
+    }
+
+    public func select(status newStatus: String) { status = newStatus }
+
+    public func load() async {
+        request += 1
+        let mine = request
+        let market = market
+        isLoading = true
+        failures = []
+        message = nil
+
+        var loaded: [String: [IpoListing]] = [:]
+        var failed: [String] = []
+        let statuses = IpoView.statuses(market)
+        if market == .us {
+            do {
+                let rows = try await service.listings(market: .us, status: "")
+                for item in statuses { loaded[item.status] = rows.filter { $0.status == item.status } }
+            } catch {
+                failed = ["The US IPOs could not be loaded. " + Self.message(error)]
+            }
+        } else {
+            // Each status is its own request and can fail on its own.
+            for item in statuses {
+                do {
+                    loaded[item.status] = try await service.listings(market: .india, status: item.status)
+                } catch {
+                    failed.append("The \(item.label.lowercased()) IPOs could not be loaded.")
+                }
+            }
+        }
+        var favorites: [String] = []
+        var saved: [String] = []
+        var preferenceFailure: String?
+        do {
+            favorites = try await service.favorites(market: market)
+            saved = try await service.order(market: market)
+        } catch {
+            preferenceFailure = "Your favorites could not be loaded. " + Self.message(error)
+        }
+        guard mine == request, !Task.isCancelled else {
+            if mine == request { isLoading = false }
+            return
+        }
+        lists = loaded
+        failures = failed
+        favoriteIDs = Set(favorites)
+        order = saved
+        message = preferenceFailure
+        isLoading = false
+        // Open on a status that has IPOs.
+        if count(status) == 0, let first = statuses.first(where: { count($0.status) > 0 }) { status = first.status }
+    }
+
+    /// The star shows at once and is put back if saving fails.
+    public func toggleFavorite(_ ipo: IpoListing) async {
+        guard saving.insert(ipo.id).inserted else { return }
+        defer { saving.remove(ipo.id) }
+        message = nil
+        let asked = market
+        let wanted = !favoriteIDs.contains(ipo.id)
+        mark(ipo.id, wanted)
+        do {
+            try await service.setFavorite(market: asked, id: ipo.id, isFavorite: wanted)
+        } catch {
+            if asked == market { mark(ipo.id, !wanted) }
+            message = "The favorite was not saved. " + Self.message(error)
+        }
+    }
+
+    private func mark(_ id: String, _ favorite: Bool) {
+        if favorite { favoriteIDs.insert(id) } else { favoriteIDs.remove(id) }
+    }
+
+    private static func message(_ error: any Error) -> String {
+        (error as? APIError)?.userMessage ?? error.localizedDescription
+    }
+}

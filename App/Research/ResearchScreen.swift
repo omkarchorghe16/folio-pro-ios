@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The research areas of the web app. IPO is still planned.
+/// The research areas of the web app.
 struct ResearchScreen: View {
     var body: some View {
         NavigationStack {
@@ -10,7 +10,11 @@ struct ResearchScreen: View {
                 } label: {
                     Label("Sectors", systemImage: "square.grid.2x2")
                 }
-                planned("IPO", "calendar.badge.clock", "Upcoming and recent IPOs with AI analysis.")
+                NavigationLink {
+                    IpoScreen()
+                } label: {
+                    Label("IPO", systemImage: "calendar.badge.clock")
+                }
                 NavigationLink {
                     EtfScreen()
                 } label: {
@@ -29,14 +33,6 @@ struct ResearchScreen: View {
             }
             .themedScroll()
             .navigationTitle("Research")
-        }
-    }
-
-    private func planned(_ title: String, _ symbol: String, _ detail: String) -> some View {
-        NavigationLink {
-            ComingSoonScreen(title: title, detail: detail, phase: "Phase 3")
-        } label: {
-            Label(title, systemImage: symbol)
         }
     }
 }

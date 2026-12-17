@@ -28,12 +28,12 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - ETFs: types with favorites and prices, AI analysis of a type and of an ETF.
 - Crypto: groups and coins with favorites and AI analyses.
 - Mutual Funds: categories, favorites, search, fund pages and AI analyses.
+- IPO: US calendar and India lists, favorites, details, links and AI analyses.
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
 
 ## Next, in this order
 
-1. Research: IPO with its AI analysis (reuse `AnalysisScreen`).
-2. Admin under More (prompts and jobs), then polish: offline cache, accessibility pass, app icon.
+1. Admin under More (prompts and jobs), then polish: offline cache, accessibility pass, app icon.
 
 ## Known gaps and ideas
 

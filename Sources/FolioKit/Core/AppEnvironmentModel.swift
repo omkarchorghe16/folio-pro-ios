@@ -74,6 +74,11 @@ public final class AppEnvironmentModel {
         return client.map { MutualFundService(client: $0) }
     }
 
+    public func makeIpoService() -> (any IpoServicing)? {
+        if settings.useDemoData { return DemoIpoService() }
+        return client.map { IpoService(client: $0) }
+    }
+
     public func makeStockDataService() -> (any StockDataServicing)? {
         if settings.useDemoData { return DemoStockDataService() }
         return client.map { StockDataService(client: $0) }

@@ -32,6 +32,11 @@ public enum AnalysisReport {
             count += 1
         }
 
+        /// A rating that is left out when the provider did not give it.
+        mutating func line(_ title: String, _ text: String?, ifKnown: Bool) {
+            if text != nil { line(title, text) }
+        }
+
         /// Closes the section made of the lines added since the last one.
         mutating func section(_ title: String) {
             if !lines.isEmpty { sections.append(ReportSection(title: title, lines: lines)) }

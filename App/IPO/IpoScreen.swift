@@ -1,0 +1,161 @@
+import FolioKit
+import SwiftUI
+
+/// The US IPO calendar and the India IPO lists by status, favorites first.
+struct IpoScreen: View {
+    @Environment(AppEnvironmentModel.self) private var environment
+
+    var body: some View {
+        if let service = environment.makeIpoService() {
+            IpoContent(service: service).id(environment.revision)
+        } else {
+            ContentUnavailableView("No backend address", systemImage: "network.slash")
+        }
+    }
+}
+
+private struct IpoContent: View {
+    @State private var model: IpoViewModel
+    @State private var opened: IpoListing?
+
+    init(service: any IpoServicing) {
+        _model = State(initialValue: IpoViewModel(service: service))
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Market", selection: Binding(get: { model.market }, set: { market in
+                Task { await model.select(market: market) }
+            })) {
+                ForEach(WatchlistMarket.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .padding([.horizontal, .top])
+            .padding(.bottom, 8)
+
+            list
+        }
+        .background(Theme.background)
+        .navigationTitle("IPO")
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Company or symbol")
+        .autocorrectionDisabled()
+        .navigationDestination(item: $opened) { IpoDetailScreen(model: model, ipo: $0) }
+        .task { if !model.hasLoaded { await model.load() } }
+    }
+
+    private var list: some View {
+        List {
+            Picker("Status", selection: Binding(get: { model.status }, set: { model.select(status: $0) })) {
+                ForEach(IpoView.statuses(model.market)) { Text("\($0.label) (\(model.count($0.status)))").tag($0.status) }
+            }
+            .listRowBackground(Theme.panel)
+            if model.market == .india {
+                Picker("Issue", selection: $model.issue) {
+                    ForEach(IssueFilter.allCases) { Text($0.title).tag($0) }
+                }
+                .listRowBackground(Theme.panel)
+            }
+            ForEach(model.failures, id: \.self) { failure in
+                Label(failure, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
+            }
+            if !model.failures.isEmpty {
+                Button("Retry") { Task { await model.load() } }
+            }
+            if let message = model.message {
+                Text(message).foregroundStyle(Theme.negative)
+            }
+            if !model.favorites.isEmpty {
+                Section("Favorites") { rows(model.favorites) }
+            }
+            if model.isLoading {
+                ProgressView("Loading IPOs…").frame(maxWidth: .infinity)
+            } else if model.others.isEmpty && model.favorites.isEmpty && model.failures.isEmpty {
+                Text("No IPOs here.").foregroundStyle(Theme.muted)
+            } else {
+                rows(model.others)
+            }
+        }
+        .listStyle(.plain)
+        .themedScroll()
+        .refreshable { await model.load() }
+    }
+
+    private func rows(_ items: [IpoListing]) -> some View {
+        ForEach(items) { ipo in
+            let price = IpoView.priceRange(ipo, market: model.market)
+            let size = IpoView.size(ipo.offerSize, market: model.market)
+            StarredRow(title: ipo.name,
+                       detail: [IpoView.timing(ipo), price, size].filter { $0 != PriceFormat.missing }.joined(separator: " · "),
+                       isOn: model.favoriteIDs.contains(ipo.id),
+                       open: { opened = ipo }, toggle: { Task { await model.toggleFavorite(ipo) } })
+        }
+    }
+}
+
+private struct IpoDetailScreen: View {
+    let model: IpoViewModel
+    let ipo: IpoListing
+    @State private var detail: IpoDetail?
+    @State private var error: String?
+    @State private var analysis: AnalysisSubject?
+
+    var body: some View {
+        List {
+            Section {
+                Text(ipo.name).font(.title3.bold())
+                Text(IpoView.timing(ipo)).foregroundStyle(Theme.muted)
+                Button("AI analysis", systemImage: "sparkles") {
+                    analysis = .ipo(market: model.market, id: ipo.id, name: ipo.name)
+                }
+                if let error {
+                    Text(error).foregroundStyle(Theme.negative)
+                    Button("Retry") { Task { await load() } }
+                }
+            }
+            .listRowBackground(Theme.panel)
+
+            Section("Details") {
+                ForEach(IpoView.facts(ipo, detail: detail, market: model.market)) { fact in
+                    LabeledContent(fact.label) { Text(fact.value).monospacedDigit() }.listRowBackground(Theme.panel)
+                }
+            }
+            let links = IpoView.links(detail)
+            if !links.isEmpty {
+                Section("Links") {
+                    ForEach(links) { link in
+                        Link(destination: link.url) { Label(link.name, systemImage: "arrow.up.right.square") }
+                            .listRowBackground(Theme.panel)
+                    }
+                }
+            }
+        }
+        .themedScroll()
+        .navigationTitle(ipo.symbol ?? "IPO")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                StarButton(isOn: model.favoriteIDs.contains(ipo.id), name: ipo.name) { Task { await model.toggleFavorite(ipo) } }
+            }
+        }
+        .task { if detail == nil { await load() } }
+        .navigationDestination(item: $analysis) { AnalysisScreen(subject: $0) }
+    }
+
+    private func load() async {
+        error = nil
+        do {
+            detail = try await model.service.detail(market: model.market, ipo: ipo)
+        } catch is CancellationError {
+            return
+        } catch {
+            self.error = "More details could not be loaded."
+        }
+    }
+}
+
+#Preview {
+    NavigationStack { IpoScreen() }
+        .environment(AppEnvironmentModel(store: DemoSettingsStore()))
+        .preferredColorScheme(.dark)
+}
