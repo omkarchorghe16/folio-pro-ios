@@ -40,6 +40,14 @@ struct WatchlistsTests {
 private final class FakeWatchlistsService: WatchlistsServicing, @unchecked Sendable {
     var result: Result<[Watchlist], APIError> = .success([])
     func watchlists(market: WatchlistMarket) async throws -> [Watchlist] { try result.get() }
+    func add(symbol: String, name: String, to list: Watchlist) async throws -> [WatchlistItem] { [] }
+    func remove(symbol: String, from list: Watchlist) async throws {}
+    func setStockFavorite(market: WatchlistMarket, symbol: String, isFavorite: Bool) async throws {}
+    func setListFavorite(id: Int, isFavorite: Bool) async throws {}
+    func exportCSV(market: WatchlistMarket) async throws -> Data { Data() }
+    func importCSV(market: WatchlistMarket, fileName: String, contents: Data) async throws -> WatchlistImportSummary {
+        throw APIError.network("unused")
+    }
 }
 
 @MainActor

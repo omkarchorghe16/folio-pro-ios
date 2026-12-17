@@ -135,6 +135,33 @@ final class SectorsFlowTests: XCTestCase {
         attach(app, "stock-links")
     }
 
+    @MainActor func testWatchlistAddStarRemoveAndOpenStock() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Watchlists"].tap()
+        XCTAssertTrue(app.staticTexts["MSFT"].waitForExistence(timeout: 5))
+
+        app.buttons["Add stock"].tap()
+        app.textFields["Ticker or company"].tap()
+        app.textFields["Ticker or company"].typeText("ccc")
+        let match = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Gamma Ltd")).firstMatch
+        XCTAssertTrue(match.waitForExistence(timeout: 5))
+        match.tap()
+        XCTAssertTrue(app.staticTexts["CCC added to Favorites."].waitForExistence(timeout: 5))
+        attach(app, "add-stock")
+        app.buttons["Done"].tap()
+
+        app.cells.containing(.staticText, identifier: "MSFT").firstMatch.swipeLeft()
+        XCTAssertTrue(app.buttons["Remove"].waitForExistence(timeout: 3))
+        attach(app, "swipe")
+        app.buttons["Unstar"].tap()
+        app.staticTexts["MSFT"].tap()
+        XCTAssertTrue(app.navigationBars["MSFT"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Add to watchlist"].waitForExistence(timeout: 5))
+        attach(app, "stock-from-list")
+    }
+
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name

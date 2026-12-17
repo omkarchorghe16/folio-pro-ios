@@ -20,8 +20,8 @@ public struct APIClient: Sendable {
         return try decode(type, from: data, path: path)
     }
 
-    public func put<Body: Encodable & Sendable>(path: String, body: Body) async throws {
-        _ = try await perform(method: "PUT", path: path, query: [:], body: body)
+    public func put<Body: Encodable & Sendable>(path: String, query: [String: String] = [:], body: Body) async throws {
+        _ = try await perform(method: "PUT", path: path, query: query, body: body)
     }
 
     public func put<Body: Encodable & Sendable, Answer: Decodable & Sendable>(
@@ -31,12 +31,44 @@ public struct APIClient: Sendable {
         return try decode(type, from: data, path: path)
     }
 
-    public func post<Body: Encodable & Sendable>(path: String, body: Body) async throws {
-        _ = try await perform(method: "POST", path: path, query: [:], body: body)
+    public func post<Body: Encodable & Sendable>(path: String, query: [String: String] = [:], body: Body) async throws {
+        _ = try await perform(method: "POST", path: path, query: query, body: body)
     }
 
-    public func delete(path: String) async throws {
-        _ = try await perform(method: "DELETE", path: path, query: [:], body: nil as EmptyBody?)
+    public func delete(path: String, query: [String: String] = [:]) async throws {
+        _ = try await perform(method: "DELETE", path: path, query: query, body: nil as EmptyBody?)
+    }
+
+    public func patch<Body: Encodable & Sendable>(path: String, query: [String: String] = [:], body: Body) async throws {
+        _ = try await perform(method: "PATCH", path: path, query: query, body: body)
+    }
+
+    public func getData(path: String, query: [String: String] = [:]) async throws -> Data {
+        try await perform(method: "GET", path: path, query: query, body: nil as EmptyBody?)
+    }
+
+    /// Uploads one file as `multipart/form-data` under the field `file`.
+    public func upload<Answer: Decodable & Sendable>(
+        _ type: Answer.Type, path: String, query: [String: String], fileName: String, contents: Data
+    ) async throws -> Answer {
+        var request = try makeRequest(method: "POST", path: path, query: query, body: nil as EmptyBody?)
+        let boundary = "folio-\(UUID().uuidString)"
+        let safeName = fileName.filter { !"\"\r\n".contains($0) }
+        var body = Data(("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(safeName)\"\r\n"
+            + "Content-Type: text/csv\r\n\r\n").utf8)
+        body.append(contents)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        request.httpBody = body
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 120
+        return try decode(type, from: try await send(request), path: path)
+    }
+
+    public func post<Body: Encodable & Sendable, Answer: Decodable & Sendable>(
+        _ type: Answer.Type, path: String, query: [String: String], body: Body
+    ) async throws -> Answer {
+        let data = try await perform(method: "POST", path: path, query: query, body: body)
+        return try decode(type, from: data, path: path)
     }
 
     /// A POST that reads data (such as market quotes) and decodes the answer.
@@ -60,7 +92,10 @@ public struct APIClient: Sendable {
     private func perform<Body: Encodable & Sendable>(
         method: String, path: String, query: [String: String], body: Body?
     ) async throws -> Data {
-        let request = try makeRequest(method: method, path: path, query: query, body: body)
+        try await send(try makeRequest(method: method, path: path, query: query, body: body))
+    }
+
+    private func send(_ request: URLRequest) async throws -> Data {
         let data: Data
         let response: HTTPURLResponse
         do {

@@ -1,7 +1,9 @@
 import FolioKit
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// US and India watchlists: pick a list, see its stocks (favorites first). Prices and editing come next.
+/// US and India watchlists: pick a list, see its stocks (favorites first) with prices, add,
+/// remove and star them, and import or export CSV.
 struct WatchlistsScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
@@ -24,6 +26,11 @@ struct WatchlistsScreen: View {
 
 private struct WatchlistsContent: View {
     @State private var model: WatchlistsViewModel
+    @State private var adding: AddStockViewModel?
+    @State private var removes: WatchlistItem?
+    @State private var exported: ExportedFile?
+    @State private var importsFile = false
+    @Environment(AppEnvironmentModel.self) private var environment
 
     init(service: any WatchlistsServicing, marketData: any MarketDataServicing) {
         _model = State(initialValue: WatchlistsViewModel(service: service, marketData: marketData))
@@ -44,11 +51,74 @@ private struct WatchlistsContent: View {
         .navigationTitle("Watchlists")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if let list = model.selected {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Add stock", systemImage: "plus") { openAdd(list) }
+                }
+            }
             if model.lists.count > 1 {
                 ToolbarItem(placement: .topBarTrailing) { listMenu }
             }
+            ToolbarItem(placement: .topBarLeading) { fileMenu }
         }
-        .task { if model.state == .idle { await model.load() } }
+        // Also after the stock page, which can add to a list.
+        .onAppear { Task { await model.load() } }
+        .navigationDestination(for: StockRef.self) { StockScreen(stock: $0) }
+        .sheet(item: $adding, onDismiss: { Task { await model.load() } }) { AddStockSheet(model: $0) }
+        .sheet(item: $exported) { file in
+            ShareLink(item: file.url) { Label("Share \(file.url.lastPathComponent)", systemImage: "square.and.arrow.up") }
+                .buttonStyle(.borderedProminent)
+                .presentationDetents([.height(160)])
+        }
+        .fileImporter(isPresented: $importsFile, allowedContentTypes: [.commaSeparatedText, .plainText]) { importFile($0) }
+        .confirmationDialog("Remove \(removes?.symbol ?? "this stock")?", isPresented: Binding(
+            get: { removes != nil }, set: { if !$0 { removes = nil } }), titleVisibility: .visible, presenting: removes) { item in
+            Button("Remove from \(model.selected?.name ?? "list")", role: .destructive) {
+                if let list = model.selected { Task { await model.remove(item, from: list) } }
+            }
+        }
+    }
+
+    private func openAdd(_ list: Watchlist) {
+        guard let symbols = environment.makeSymbolSearchService() else { return }
+        adding = AddStockViewModel(list: list, symbols: symbols, service: model.service)
+    }
+
+    private var fileMenu: some View {
+        Menu {
+            if let list = model.selected {
+                Button(list.isFavorite ? "Remove list from favorites" : "Make list a favorite",
+                       systemImage: list.isFavorite ? "star.slash" : "star") { Task { await model.toggleFavorite(list: list) } }
+            }
+            Button("Import CSV", systemImage: "square.and.arrow.down") { importsFile = true }
+                .disabled(model.isImporting)
+            Button("Export CSV", systemImage: "square.and.arrow.up") { Task { await export() } }
+        } label: {
+            Label("List actions", systemImage: "ellipsis.circle")
+        }
+    }
+
+    private func export() async {
+        guard let data = await model.exportCSV() else { return }
+        let url = FileManager.default.temporaryDirectory
+            .appending(path: "\(model.market.title.lowercased())-watchlists.csv")
+        do {
+            try data.write(to: url)
+            exported = ExportedFile(url: url)
+        } catch {
+            model.report("The CSV file could not be written.")
+        }
+    }
+
+    private func importFile(_ result: Result<URL, any Error>) {
+        guard case let .success(url) = result else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url) else {
+            model.report("The file could not be read.")
+            return
+        }
+        Task { await model.importCSV(fileName: url.lastPathComponent, contents: data) }
     }
 
     @ViewBuilder private var content: some View {
@@ -74,14 +144,32 @@ private struct WatchlistsContent: View {
         List {
             Section {
                 ForEach(list.sortedItems) { item in
-                    WatchlistRow(item: item, quote: model.quote(for: item), currency: list.currency, isLoading: model.isUpdatingPrices)
-                        .listRowBackground(Theme.panel)
+                    NavigationLink(value: StockRef(market: list.market,
+                                                   symbol: WatchlistSymbol.normalized(item.symbol, market: list.market),
+                                                   name: item.name)) {
+                        WatchlistRow(item: item, quote: model.quote(for: item), currency: list.currency,
+                                     isLoading: model.isUpdatingPrices)
+                    }
+                    .swipeActions(allowsFullSwipe: false) {
+                        Button("Remove", systemImage: "trash") { removes = item }
+                            .tint(Theme.negative)
+                        Button(item.isFavorite ? "Unstar" : "Star", systemImage: item.isFavorite ? "star.slash" : "star") {
+                            Task { await model.toggleFavorite(item) }
+                        }
+                        .tint(Theme.primary)
+                    }
+                    .listRowBackground(Theme.panel)
                 }
             } header: {
                 Text("\(list.name) · \(list.items.count) stocks · \(list.currency)")
             } footer: {
-                if let error = model.priceError {
-                    Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
+                if model.priceError != nil || model.actionMessage != nil {
+                    VStack(alignment: .leading, spacing: 6) {
+                        if let error = model.priceError {
+                            Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
+                        }
+                        if let message = model.actionMessage { Text(message) }
+                    }
                 }
             }
         }
@@ -107,6 +195,11 @@ private struct WatchlistsContent: View {
     private var marketBinding: Binding<WatchlistMarket> {
         Binding(get: { model.market }, set: { market in Task { await model.select(market: market) } })
     }
+}
+
+private struct ExportedFile: Identifiable {
+    let url: URL
+    var id: URL { url }
 }
 
 #Preview {

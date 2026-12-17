@@ -24,16 +24,18 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
   holdings unless the typed amount is chosen; hide amounts. Writes are tested with fakes only.
 - Search tab and stock page: US and India search, price, ranges, figures, watchlists, research links (the AI analysis
   comes with Research).
+- Watchlist editing: add and remove stocks, favorite a stock or list, CSV import and export, add from the stock page.
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
 
 ## Next, in this order
 
-1. Watchlist editing: add and remove stocks, favorite a stock or a list, column preferences, CSV import and export.
-2. Research: IPO, ETFs, Crypto, Mutual Funds, and the AI analyses with Listen (system speech).
-3. Admin under More (prompts and jobs), then polish: offline cache, accessibility pass, app icon.
+1. Research: IPO, ETFs, Crypto, Mutual Funds, and the AI analyses with Listen (system speech).
+2. Admin under More (prompts and jobs), then polish: offline cache, accessibility pass, app icon.
 
 ## Known gaps and ideas
 
+- Watchlist column preferences are not used: the phone list has no columns, and saving would change the web table.
+  Reordering lists is web only.
 - Portfolio still web only: CSV import, adding sub asset types, renaming and deleting asset types, suggesting the sector
   of a new holding.
 

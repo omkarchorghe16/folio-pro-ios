@@ -102,8 +102,28 @@ private struct StockContent: View {
                     .foregroundStyle(Theme.muted)
             }
             Text(watchlistText).font(.caption).foregroundStyle(Theme.muted)
+            if let error = model.addError {
+                Label(error, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Theme.negative)
+            }
+            addMenu
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var addMenu: some View {
+        if let lists = model.lists, !lists.isEmpty {
+            Menu {
+                ForEach(lists) { list in
+                    Button(list.holds(model.stock.symbol) ? "\(list.name) (already there)" : list.name) {
+                        Task { await model.add(to: list) }
+                    }
+                    .disabled(list.holds(model.stock.symbol))
+                }
+            } label: {
+                Label("Add to watchlist", systemImage: "plus")
+            }
+            .buttonStyle(.bordered)
+            .disabled(model.isAdding)
+        }
     }
 
     private var watchlistText: String {

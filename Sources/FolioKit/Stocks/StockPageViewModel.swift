@@ -12,10 +12,20 @@ public final class StockPageViewModel {
 
     public private(set) var state: State = .loading
     public private(set) var data: StockMarketData?
-    /// Names of the lists holding the stock; nil when the lists could not be loaded.
-    public private(set) var watchlistNames: [String]?
+    /// The market's watchlists; nil when they could not be loaded.
+    public private(set) var lists: [Watchlist]?
+    public private(set) var isAdding = false
+    public private(set) var addError: String?
     public private(set) var isRefreshing = false
-    private var savedName: String?
+
+    private var holding: [Watchlist] { lists?.filter { $0.holds(stock.symbol) } ?? [] }
+    /// Names of the lists holding the stock; nil when the lists could not be loaded.
+    public var watchlistNames: [String]? { lists == nil ? nil : holding.map(\.name) }
+    private var savedName: String? {
+        holding.first?.items.first {
+            WatchlistSymbol.normalized($0.symbol, market: stock.market) == stock.symbol
+        }?.name
+    }
 
     public let stock: StockRef
     private let stockData: any StockDataServicing
@@ -71,17 +81,20 @@ public final class StockPageViewModel {
     }
 
     private func loadWatchlists() async {
-        guard let lists = try? await watchlists.watchlists(market: stock.market) else {
-            watchlistNames = nil
-            return
+        lists = (try? await watchlists.watchlists(market: stock.market)).map(Watchlist.arranged)
+    }
+
+    /// Saves the stock to a list that does not have it yet.
+    public func add(to list: Watchlist) async {
+        guard !isAdding, !list.holds(stock.symbol) else { return }
+        isAdding = true
+        defer { isAdding = false }
+        addError = nil
+        do {
+            _ = try await watchlists.add(symbol: stock.symbol, name: name, to: list)
+            await loadWatchlists()
+        } catch {
+            addError = "Not added to \(list.name). " + ((error as? APIError)?.userMessage ?? error.localizedDescription)
         }
-        func isSame(_ saved: String) -> Bool {
-            var symbol = saved.trimmingCharacters(in: .whitespaces).uppercased()
-            if stock.market == .india, symbol.hasSuffix(".NS") || symbol.hasSuffix(".BO") { symbol.removeLast(3) }
-            return symbol == stock.symbol
-        }
-        let holding = Watchlist.arranged(lists).filter { $0.items.contains { isSame($0.symbol) } }
-        watchlistNames = holding.map(\.name)
-        savedName = holding.first?.items.first { isSame($0.symbol) }?.name
     }
 }
