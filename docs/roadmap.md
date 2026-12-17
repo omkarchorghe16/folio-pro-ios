@@ -35,9 +35,22 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - App icon (`scripts/make-app-icon.swift`).
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
 
+## Where we stopped (2026-12-16)
+
+- All planned steps are done, through Admin and polish. `main` was clean and pushed, last feature commit `f12158e` (CI
+  passed). The sibling repos (web, both backends, dev-standards) had nothing uncommitted or unpushed.
+- Only tested with fakes: saving changes, running Admin jobs, generating analyses.
+- Not checked: VoiceOver by hand; large text on the stock page, analyses and sheets; the contrast, clipping and text
+  scaling findings of Apple's accessibility audit.
+- With the Mac unreachable, saved data appears only after the request times out (up to 30 seconds).
+
 ## Next, in this order
 
-1. Nothing planned yet; see the known gaps.
+Nothing is chosen yet; the owner picks at the start of the next session. Suggested:
+
+1. Finish the accessibility checks above.
+2. Shorten the wait before saved data is shown when offline.
+3. Close a known gap, starting with Portfolio (CSV import, asset type rename and delete), the screen used most.
 
 ## Known gaps and ideas
 
@@ -51,6 +64,6 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Git history of the first two commits contains the owner's Mac hostname and LAN IP; harmless, not rewritten.
 - ETFs, web only: adding types and ETFs, reordering, CSV import and export, notes.
 - Crypto, web only: adding groups and coins, reordering, notes.
-- Mutual Funds, web only: reordering, the fund house filter, top funds, fund houses, running the sync.
+- Mutual Funds, web only: reordering, the fund house filter, top funds, fund houses.
 - Admin: no links to the log dashboard or Swagger.
 - Analyses: no charts, PDF, reading speed, industry analyses or "not listed" ticker warnings.
