@@ -16,7 +16,7 @@ For every code change, follow:
   this app. Edited here.
 - Shared standards, copied from https://github.com/omkarchorghe16/dev-standards (do not edit them here; change them
   there and run its `sync.sh`): every other file in `.github/instructions/`, among them
-  `swiftui-coding-standards`, `ios-ui-and-accessibility`, `change-hygiene`, `documentation-layout`, `quality-gates`
+  `swiftui-coding-standards`, `ios-ui-and-accessibility`, `change-hygiene`, `documentation-layout`, `quality-gates`, `observability`
   and `ai-llm` (skills `swiftui-screen`, `swift-api-client`, `swift-testing`, `ai-analysis-feature`).
 
 Reusable workflows are in `.github/skills/*/SKILL.md`. Use the relevant skill; `project.instructions.md` wins where it

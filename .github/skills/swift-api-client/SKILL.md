@@ -27,3 +27,8 @@ description: Add or change a typed call to a backend endpoint from a Swift packa
    method and the decoded value; one for an error status and one for a malformed body.
 4. If the backend contract is unclear, run one live call against the Dev environment and trim its answer into the fixture.
 5. Update `docs/code-map.md` and run `bash scripts/check-docs.sh`.
+
+## Observability
+
+Follow `observability.instructions.md`: decide how this would fail, and add or update the metric and dashboard panel that
+shows it, or state why none is needed.
