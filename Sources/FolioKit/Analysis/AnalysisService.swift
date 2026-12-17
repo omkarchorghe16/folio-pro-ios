@@ -7,6 +7,8 @@ public enum AnalysisSubject: Hashable, Sendable {
     case etfType(name: String, market: WatchlistMarket, symbols: [String])
     case coin(name: String, symbol: String)
     case coinGroup(name: String, symbols: [String])
+    case fund(code: String, name: String)
+    case fundCategory(key: String, name: String)
 
     public var title: String {
         switch self {
@@ -16,6 +18,8 @@ public enum AnalysisSubject: Hashable, Sendable {
         case let .etfType(name, _, _): name
         case let .coin(name, _): name
         case let .coinGroup(name, _): name
+        case let .fund(_, name): name
+        case let .fundCategory(_, name): name
         }
     }
 
@@ -28,6 +32,7 @@ public enum AnalysisSubject: Hashable, Sendable {
         case let .etfType(_, market, _): market
         // Coins have no stock market; their reports open no stock.
         case .coin, .coinGroup: .us
+        case .fund, .fundCategory: .india
         }
     }
 }
@@ -93,6 +98,8 @@ public struct AnalysisService: AnalysisServicing {
         case let .etfType(name, _, _): query["name"] = name
         case let .coin(name, symbol): query = ["kind": "COIN", "name": name, "symbol": symbol]
         case let .coinGroup(name, _): query = ["kind": "GROUP", "name": name]
+        case let .fund(code, _): query = ["kind": "FUND", "key": code]
+        case let .fundCategory(key, _): query = ["kind": "CATEGORY", "key": key]
         }
         return try await client.get(AnalysisState.self, path: path(subject), query: query)
     }
@@ -107,6 +114,9 @@ public struct AnalysisService: AnalysisServicing {
         case let .etfType(name, _, symbols): body = Request(name: name, symbols: symbols)
         case let .coin(name, symbol): body = Request(symbol: symbol, name: name, symbols: [], kind: "COIN")
         case let .coinGroup(name, symbols): body = Request(name: name, symbols: symbols, kind: "GROUP")
+        // Mutual funds are named in the query; the body stays empty.
+        case let .fund(code, _): query.merge(["kind": "FUND", "key": code]) { _, new in new }
+        case let .fundCategory(key, _): query.merge(["kind": "CATEGORY", "key": key]) { _, new in new }
         }
         return try await client.post(AnalysisState.self, path: path(subject), query: query, body: body)
     }
@@ -127,6 +137,7 @@ public struct AnalysisService: AnalysisServicing {
         case let .etf(etf, _): "/api/etfs/\(etf.market == .us ? "us" : "india")/analysis"
         case let .etfType(_, market, _): "/api/etf-types/\(market == .us ? "us" : "india")/analysis"
         case .coin, .coinGroup: "/api/crypto/analysis"
+        case .fund, .fundCategory: "/api/mutual-funds/analysis"
         }
     }
 }

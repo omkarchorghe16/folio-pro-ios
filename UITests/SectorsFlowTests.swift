@@ -214,6 +214,22 @@ final class SectorsFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["A made-up analysis for demos."].waitForExistence(timeout: 5))
     }
 
+    @MainActor func testMutualFundCategoryOpensAFund() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Research"].tap()
+        app.buttons["Mutual Funds"].tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Flexi Cap, 2 funds")).firstMatch.tap()
+        let fund = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Demo Flexi Cap Fund, 1Y")).firstMatch
+        XCTAssertTrue(fund.waitForExistence(timeout: 5))
+        attach(app, "funds-category")
+        fund.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "1,200 Cr")).firstMatch
+            .waitForExistence(timeout: 5))
+        attach(app, "fund")
+    }
+
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name

@@ -69,6 +69,11 @@ public final class AppEnvironmentModel {
         return client.map { CryptoCatalogService(client: $0) }
     }
 
+    public func makeMutualFundService() -> (any MutualFundServicing)? {
+        if settings.useDemoData { return DemoMutualFundService() }
+        return client.map { MutualFundService(client: $0) }
+    }
+
     public func makeStockDataService() -> (any StockDataServicing)? {
         if settings.useDemoData { return DemoStockDataService() }
         return client.map { StockDataService(client: $0) }

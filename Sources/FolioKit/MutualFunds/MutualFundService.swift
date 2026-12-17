@@ -1,0 +1,91 @@
+import Foundation
+
+public protocol MutualFundServicing: Sendable {
+    func groups() async throws -> FundGroups
+    /// Pages start at 0.
+    func funds(category: String?, query: String, codes: [String], sort: FundSort, page: Int) async throws -> FundPage
+    func fund(code: String) async throws -> FundDetail
+    func preferences() async throws -> FundPreferences
+    func setFundFavorite(code: String, isFavorite: Bool) async throws
+    func setCategoryFavorite(key: String, isFavorite: Bool) async throws
+}
+
+/// The catalog from folio-market-feed-svc (its own tables) and the favorites from folio-portfolio-api.
+public struct MutualFundService: MutualFundServicing {
+    public static let pageSize = 30
+    private let client: APIClient
+    private let userID: Int
+
+    public init(client: APIClient, userID: Int = 1) {
+        self.client = client
+        self.userID = userID
+    }
+
+    private var user: String { "/api/v1/users/\(userID)" }
+
+    public func groups() async throws -> FundGroups {
+        try await client.get(FundGroups.self, path: "/api/mutual-funds/groups", query: [:])
+    }
+
+    public func funds(category: String?, query: String, codes: [String], sort: FundSort, page: Int) async throws -> FundPage {
+        var parameters = ["sort": sort.rawValue, "ascending": String(sort.ascending), "page": String(page),
+                          "size": String(Self.pageSize)]
+        parameters["category"] = category
+        if !query.isEmpty { parameters["q"] = query }
+        if !codes.isEmpty {
+            parameters["codes"] = codes.joined(separator: ",")
+            parameters["size"] = String(codes.count)
+        }
+        return try await client.get(FundPage.self, path: "/api/mutual-funds/funds", query: parameters)
+    }
+
+    public func fund(code: String) async throws -> FundDetail {
+        try await client.get(FundDetail.self, path: "/api/mutual-funds/funds/\(code)", query: [:])
+    }
+
+    public func preferences() async throws -> FundPreferences {
+        try await client.get(FundPreferences.self, path: "\(user)/mutual-fund-preferences", query: [:])
+    }
+
+    public func setFundFavorite(code: String, isFavorite: Bool) async throws {
+        try await client.put(path: "\(user)/favorite-mutual-funds/\(code)", body: Favorite(isFavorite: isFavorite))
+    }
+
+    public func setCategoryFavorite(key: String, isFavorite: Bool) async throws {
+        try await client.put(path: "\(user)/favorite-mutual-fund-categories/\(key)", body: Favorite(isFavorite: isFavorite))
+    }
+
+    private struct Favorite: Encodable, Sendable { let isFavorite: Bool }
+}
+
+public struct DemoMutualFundService: MutualFundServicing {
+    public init() {}
+
+    private var rows: [FundRow] {
+        [FundRow(schemeCode: "D1", name: "Demo Flexi Cap Fund", categoryName: "Flexi Cap", aumCrore: 1200,
+                 expenseRatio: 0.7, return1y: 9.5, return3y: 12.1, return5y: 11),
+         FundRow(schemeCode: "D2", name: "Demo Value Fund", categoryName: "Flexi Cap", aumCrore: 800,
+                 expenseRatio: 0.9, return1y: 7.2)]
+    }
+
+    public func groups() async throws -> FundGroups {
+        FundGroups(groups: [FundGroup(name: "Equity", categories: [FundCategory(key: "equity-flexi-cap", name: "Flexi Cap", fundCount: 2)])],
+                   dataAsOf: "2026-12-01")
+    }
+
+    public func funds(category: String?, query: String, codes: [String], sort: FundSort, page: Int) async throws -> FundPage {
+        let found = rows.filter {
+            (codes.isEmpty || codes.contains($0.schemeCode)) && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query))
+        }
+        return FundPage(funds: found, total: found.count)
+    }
+
+    public func fund(code: String) async throws -> FundDetail {
+        let json = Data(#"{"name":"Demo Flexi Cap Fund","nav":42.5,"aumCrore":1200,"returns":{"return1y":9.5},"holdings":[{"companyName":"Gamma Ltd","weightPercent":8}]}"#.utf8)
+        return try JSONDecoder().decode(FundDetail.self, from: json)
+    }
+
+    public func preferences() async throws -> FundPreferences { FundPreferences() }
+    public func setFundFavorite(code: String, isFavorite: Bool) async throws {}
+    public func setCategoryFavorite(key: String, isFavorite: Bool) async throws {}
+}

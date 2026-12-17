@@ -1,0 +1,93 @@
+import Foundation
+import Testing
+@testable import FolioKit
+
+private let groupsJSON = """
+{"groups":[{"name":"Equity","fundCount":3,"categories":[{"key":"a","name":"A","fundCount":1},{"key":"b","name":"B","fundCount":2}]}],
+ "fundCount":3,"dataAsOf":"2026-12-13"}
+"""
+private let prefsJSON = #"{"favoriteFunds":["1"],"favoriteCategories":["a"],"categoryOrder":["b"],"fundOrders":{}}"#
+private let pageJSON = #"{"funds":[{"schemeCode":"1","name":"Fund one","return1y":null}],"page":0,"size":30,"total":2}"#
+
+private func reply(_ text: String, status: Int = 200) -> StubTransport.Reply { .init(status: status, body: Data(text.utf8)) }
+
+private func service(_ transport: StubTransport) -> MutualFundService {
+    MutualFundService(client: APIClient(baseURL: URL(string: "http://mac.local:8090")!, transport: transport))
+}
+
+@MainActor
+struct MutualFundViewModelTests {
+    private func model(_ replies: [StubTransport.Reply]) async -> (MutualFundsViewModel, StubTransport) {
+        let transport = StubTransport([reply(groupsJSON), reply(prefsJSON), reply(pageJSON)] + replies)
+        let model = MutualFundsViewModel(service: service(transport))
+        await model.load()
+        return (model, transport)
+    }
+
+    @Test func showsFavoritesAndTheSavedCategoryOrder() async {
+        let (model, transport) = await model([])
+        #expect(model.groups[0].categories.map(\.key) == ["b", "a"])
+        #expect(model.favoriteCategories.map(\.key) == ["a"] && model.favoriteFunds.map(\.name) == ["Fund one"])
+        #expect(transport.requests[2].url?.query?.contains("codes=1") == true)
+    }
+
+    @Test func searchNeedsTwoLettersAndSaysWhenThereAreMore() async {
+        let (model, transport) = await model([reply(pageJSON)])
+        model.query = "f"
+        await model.search()
+        #expect(transport.requests.count == 3)
+        model.query = "fu"
+        await model.search()
+        #expect(model.matches.count == 1 && model.searchNote == "Showing 1 of 2. Type more to narrow.")
+    }
+
+    @Test func aFavoriteThatCannotBeSavedIsPutBack() async {
+        let (model, transport) = await model([reply("{}", status: 500)])
+        await model.toggleFavorite(category: model.catalog.groups[0].categories[1])
+        #expect(model.preferences.favoriteCategories == ["a"] && model.message != nil)
+        #expect(transport.requests.last?.url?.path == "/api/v1/users/1/favorite-mutual-fund-categories/b")
+    }
+
+    @Test func aCategoryLoadsPageByPageAndSorts() async {
+        let transport = StubTransport([reply(pageJSON), reply("{}", status: 500), reply(pageJSON), reply(pageJSON)])
+        let list = FundListViewModel(category: FundCategory(key: "a", name: "A", fundCount: 2), service: service(transport))
+        await list.load()
+        #expect(list.hasMore)
+        await list.loadMore()
+        #expect(list.errorText != nil && list.funds.count == 1)
+        await list.loadMore()
+        #expect(list.funds.count == 2 && !list.hasMore)
+        #expect(transport.requests[2].url?.query?.contains("page=1") == true)
+        await list.select(sort: .expense)
+        #expect(transport.requests[3].url?.query?.contains("ascending=true") == true)
+    }
+
+    @Test func aFailedCatalogIsReported() async {
+        let model = MutualFundsViewModel(service: service(StubTransport(json: "{}", status: 500)))
+        await model.load()
+        guard case .failed = model.state else { Issue.record("expected failure"); return }
+    }
+}
+
+struct MutualFundDetailTests {
+    @Test func onlyKnownFactsAreShown() async throws {
+        let detail = try await DemoMutualFundService().fund(code: "D1")
+        #expect(detail.sections.map(\.title) == ["Returns", "Facts", "Top holdings"])
+        #expect(detail.sections[1].figures.map(\.value) == ["₹42.5", "₹1,200 Cr"])
+        #expect(detail.sections[2].figures[0] == StockFigure(label: "1. Gamma Ltd", value: "8.00%"))
+    }
+
+    @Test func analysesAreAskedByKey() async throws {
+        let transport = StubTransport(json: #"{"analyses":[],"pending":[]}"#)
+        let analyses = AnalysisService(client: APIClient(baseURL: URL(string: "http://mac.local:8090")!, transport: transport))
+        _ = try await analyses.saved(.fund(code: "120503", name: "F"))
+        _ = try await analyses.generate(.fundCategory(key: "equity-elss", name: "ELSS"), choice: .auto)
+        let query = transport.requests[0].url?.query ?? ""
+        #expect(query.contains("kind=FUND") && query.contains("key=120503"))
+        let second = transport.requests[1].url?.query ?? ""
+        #expect(second.contains("kind=CATEGORY") && second.contains("key=equity-elss") && second.contains("provider=AUTO"))
+        let report = AnalysisReport.mutualFund(try JSONDecoder().decode(JSONValue.self,
+            from: Data(#"{"summary":"S","funds":[{"name":"F","amc":"H"}]}"#.utf8)))
+        #expect(report.map(\.title) == ["Summary", "Funds to know"])
+    }
+}
