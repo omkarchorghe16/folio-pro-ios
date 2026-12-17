@@ -64,7 +64,7 @@ private struct StockContent: View {
             }
             Section {
                 NavigationLink {
-                    AnalysisScreen(subject: .stock(StockRef(market: model.stock.market, symbol: model.stock.symbol, name: model.name)))
+                    AnalysisScreen(subject: model.analysisSubject)
                 } label: {
                     Label("AI analysis", systemImage: "sparkles")
                 }

@@ -36,6 +36,8 @@ public final class AnalysisViewModel {
         return switch subject {
         case .stock: AnalysisReport.stock(shown.content)
         case .sector: AnalysisReport.sector(shown.content)
+        case .etf: AnalysisReport.etf(shown.content)
+        case .etfType: AnalysisReport.etfType(shown.content)
         }
     }
 

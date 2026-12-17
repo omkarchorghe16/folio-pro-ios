@@ -180,6 +180,25 @@ final class SectorsFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["CCC"].waitForExistence(timeout: 5))
     }
 
+    @MainActor func testEtfTypesOpenWithPricesAndAnalysis() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Research"].tap()
+        app.buttons["ETFs"].tap()
+        XCTAssertTrue(app.staticTexts["Broad market"].waitForExistence(timeout: 5))
+        app.buttons["Add Gold to favorites"].tap()
+        XCTAssertTrue(app.buttons["Remove Gold from favorites"].waitForExistence(timeout: 3))
+        attach(app, "etfs")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Broad market, 2 ETFs")).firstMatch.tap()
+        let etf = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "DDD")).firstMatch
+        XCTAssertTrue(etf.waitForExistence(timeout: 5))
+        attach(app, "etf-type")
+        etf.tap()
+        XCTAssertTrue(app.buttons["Price and figures"].waitForExistence(timeout: 5))
+        attach(app, "etf-analysis")
+    }
+
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name

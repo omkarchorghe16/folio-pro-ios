@@ -3,11 +3,15 @@ import Foundation
 public enum AnalysisSubject: Hashable, Sendable {
     case stock(StockRef)
     case sector(id: Int, name: String, market: ResearchMarket)
+    case etf(StockRef, types: [String])
+    case etfType(name: String, market: WatchlistMarket, symbols: [String])
 
     public var title: String {
         switch self {
         case let .stock(stock): stock.name.isEmpty ? stock.symbol : stock.name
         case let .sector(_, name, _): name
+        case let .etf(etf, _): etf.symbol
+        case let .etfType(name, _, _): name
         }
     }
 
@@ -16,6 +20,8 @@ public enum AnalysisSubject: Hashable, Sendable {
         switch self {
         case let .stock(stock): stock.market
         case let .sector(_, _, market): market == .us ? .us : .india
+        case let .etf(etf, _): etf.market
+        case let .etfType(_, market, _): market
         }
     }
 }
@@ -77,24 +83,38 @@ public struct AnalysisService: AnalysisServicing {
         switch subject {
         case let .stock(stock): query["symbol"] = stock.symbol
         case let .sector(_, _, market): query["market"] = market.rawValue
+        case let .etf(etf, _): query["symbol"] = etf.symbol
+        case let .etfType(name, _, _): query["name"] = name
         }
         return try await client.get(AnalysisState.self, path: path(subject), query: query)
     }
 
     public func generate(_ subject: AnalysisSubject, choice: AIProviderChoice) async throws -> AnalysisState {
         var query = ["provider": choice.rawValue]
-        var body: [String: String] = [:]
+        var body = Request()
         switch subject {
-        case let .stock(stock): body = ["symbol": stock.symbol, "name": stock.name]
+        case let .stock(stock): body = Request(symbol: stock.symbol, name: stock.name)
         case let .sector(_, _, market): query["market"] = market.rawValue
+        case let .etf(etf, types): body = Request(symbol: etf.symbol, name: etf.name, types: types)
+        case let .etfType(name, _, symbols): body = Request(name: name, symbols: symbols)
         }
         return try await client.post(AnalysisState.self, path: path(subject), query: query, body: body)
+    }
+
+    /// Only the fields of the subject are sent.
+    private struct Request: Encodable, Sendable {
+        var symbol: String?
+        var name: String?
+        var types: [String]?
+        var symbols: [String]?
     }
 
     private func path(_ subject: AnalysisSubject) -> String {
         switch subject {
         case let .stock(stock): "/api/stocks/\(stock.market == .us ? "us" : "india")/analysis"
         case let .sector(id, _, _): "/api/research/sectors/\(id)/analyses"
+        case let .etf(etf, _): "/api/etfs/\(etf.market == .us ? "us" : "india")/analysis"
+        case let .etfType(_, market, _): "/api/etf-types/\(market == .us ? "us" : "india")/analysis"
         }
     }
 }

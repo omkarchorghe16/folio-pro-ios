@@ -25,11 +25,12 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Search tab and stock page: US and India search, price, ranges, figures, watchlists, research links.
 - Watchlist editing: add and remove stocks, favorite a stock or list, CSV import and export, add from the stock page.
 - AI analyses of sectors and stocks, with Listen (system speech). Generating uses provider quota; tested with fakes only.
+- ETFs: types with favorites and prices, AI analysis of a type and of an ETF.
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
 
 ## Next, in this order
 
-1. Research: IPO, ETFs, Crypto, Mutual Funds, each with its AI analysis (reuse `AnalysisScreen`).
+1. Research: Crypto, Mutual Funds, IPO, each with its AI analysis (reuse `AnalysisScreen`).
 2. Admin under More (prompts and jobs), then polish: offline cache, accessibility pass, app icon.
 
 ## Known gaps and ideas
@@ -42,4 +43,5 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Never looked at the screens with the owner's real data on the simulator (only demo data and read-only decode checks).
 - Phone install not done: needs a newer Xcode for iOS 26, Developer Mode, a free Apple ID (`docs/setup-and-run.md`).
 - Git history of the first two commits contains the owner's Mac hostname and LAN IP; harmless, not rewritten.
+- ETFs, web only: adding types and ETFs, reordering, CSV import and export, notes.
 - Analyses: no charts, PDF, reading speed, industry analyses or "not listed" ticker warnings.

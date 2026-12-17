@@ -21,7 +21,7 @@ public struct ReportSection: Equatable, Identifiable, Sendable {
 
 /// Turns the saved content of a stock or sector analysis into sections; empty parts are left out.
 public enum AnalysisReport {
-    private struct Builder {
+    struct Builder {
         var sections: [ReportSection] = []
         private var lines: [ReportLine] = []
         private var count = 0
@@ -36,6 +36,18 @@ public enum AnalysisReport {
         mutating func section(_ title: String) {
             if !lines.isEmpty { sections.append(ReportSection(title: title, lines: lines)) }
             lines = []
+        }
+
+        mutating func verdict(_ verdict: JSONValue, _ ratings: [(String, String)]) {
+            for (title, key) in ratings {
+                if let value = verdict[key].word { line(title, value) }
+            }
+            line(nil, verdict["reasoning"].text)
+            section("Verdict")
+            texts(verdict["researchFurther"])
+            section("Research further")
+            texts(verdict["avoid"])
+            section("Avoid")
         }
 
         /// Title and detail pairs, such as risks or key facts.

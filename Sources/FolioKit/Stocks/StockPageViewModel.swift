@@ -47,6 +47,13 @@ public final class StockPageViewModel {
         return savedName ?? (stock.name.isEmpty ? stock.symbol : stock.name)
     }
 
+    /// The feed marks funds, which have their own kind of analysis.
+    public var analysisSubject: AnalysisSubject {
+        let ref = StockRef(market: stock.market, symbol: stock.symbol, name: name)
+        let isFund = data?.text("etf") == "Yes" || data?.text("assetType")?.uppercased() == "ETF"
+        return isFund ? .etf(ref, types: []) : .stock(ref)
+    }
+
     public var currency: String { stock.market == .us ? "USD" : "INR" }
     public var figureGroups: [StockFigureGroup] { data.map { StockFigures.groups($0, market: stock.market) } ?? [] }
     public var ranges: [PriceRange] { data.map(StockFigures.ranges) ?? [] }

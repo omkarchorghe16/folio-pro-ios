@@ -75,6 +75,14 @@ private struct AnalysisContent: View {
             }
             .listRowBackground(Theme.panel)
 
+            // An ETF opens here first; its price and figures are one tap away.
+            if case let .etf(etf, _) = model.subject {
+                Section {
+                    Button("Price and figures", systemImage: "chart.line.uptrend.xyaxis") { opened = etf }
+                        .listRowBackground(Theme.panel)
+                }
+            }
+
             ForEach(model.sections) { section in
                 Section(section.title) {
                     ForEach(section.lines) { line in
