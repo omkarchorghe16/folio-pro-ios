@@ -30,11 +30,14 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Mutual Funds: categories, favorites, search, fund pages and AI analyses.
 - IPO: US calendar and India lists, favorites, details, links and AI analyses.
 - Admin: jobs, checks and the AI prompt editor. Jobs and saving are tested with fakes only.
+- Offline: the last answer of each read is kept on the phone and shown, with a banner, when the backend cannot be reached.
+- Accessibility: an automated audit of tap targets and descriptions, and screenshots at a large text size.
+- App icon (`scripts/make-app-icon.swift`).
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
 
 ## Next, in this order
 
-1. Polish: offline cache, accessibility pass, app icon.
+1. Nothing planned yet; see the known gaps.
 
 ## Known gaps and ideas
 

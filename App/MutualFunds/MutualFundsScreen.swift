@@ -79,9 +79,11 @@ private struct MutualFundsContent: View {
                     Section(group.name) { categoryRows(group.categories) }
                 }
                 if model.groups.isEmpty {
-                    Text("No funds yet. Run the fund sync from the web app.").foregroundStyle(Theme.muted)
+                    Text("No funds yet. Run the mutual fund sync under More, Admin.").foregroundStyle(Theme.muted)
+                        .listRowBackground(Theme.background)
                 } else if let date = model.catalog.dataAsOf {
                     Text("Latest NAV date: \(date)").font(.caption).foregroundStyle(Theme.muted)
+                        .listRowBackground(Theme.background)
                 }
             }
         }

@@ -88,16 +88,28 @@ public struct APIClient: Sendable {
     public func run(method: String, path: String, query: [String: String]) async throws -> Data {
         var request = try makeRequest(method: method, path: path, query: query, body: nil as EmptyBody?)
         request.timeoutInterval = 120
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         return try await send(request)
     }
 
     /// Plain text answer, such as the health check.
     public func getText(path: String) async throws -> String {
-        let data = try await perform(method: "GET", path: path, query: [:], body: nil as EmptyBody?)
+        let data = try await fresh(path: path)
         return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// A read that must come from the server, never from the offline copy.
+    public func getFresh<Answer: Decodable & Sendable>(_ type: Answer.Type, path: String) async throws -> Answer {
+        try decode(type, from: try await fresh(path: path), path: path)
+    }
+
     // MARK: Internals
+
+    private func fresh(path: String) async throws -> Data {
+        var request = try makeRequest(method: "GET", path: path, query: [:], body: nil as EmptyBody?)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        return try await send(request)
+    }
 
     private struct EmptyBody: Encodable, Sendable {}
 
@@ -141,7 +153,9 @@ public struct APIClient: Sendable {
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body {
-            request.httpBody = try JSONEncoder().encode(body)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            request.httpBody = try encoder.encode(body)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         return request

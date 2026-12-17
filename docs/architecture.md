@@ -21,8 +21,9 @@ an `HTTPTransport`. Tests replace the transport (and the service) with fakes.
 | No login, user 1 | Same as the web app today; sign-in comes with backend authentication |
 | Plain http only for the local network | `NSAllowsLocalNetworking`; any other address must be https |
 | No third-party packages | Fewer things to maintain and update |
+| Offline copies at the transport, in Caches | Screens need no offline code; only reads are kept, and checks and prompt editing always ask the server |
 | Free signing from Xcode | No paid service; the app must be re-run from Xcode every 7 days |
 
 ## Not done yet
 
-Offline cache, charts (Swift Charts), speech for Listen, authentication, a hosted backend.
+Charts (Swift Charts), authentication, a hosted backend.

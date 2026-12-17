@@ -9,10 +9,9 @@ struct FolioProApp: App {
     private static func makeEnvironment() -> AppEnvironmentModel {
         let host = Bundle.main.object(forInfoDictionaryKey: "FolioDevHost") as? String ?? "localhost:8090"
         guard ProcessInfo.processInfo.arguments.contains("-FolioDemo") else {
-            return AppEnvironmentModel(defaultDevHost: host)
+            return AppEnvironmentModel(defaultDevHost: host, cache: ResponseCache())
         }
-        return AppEnvironmentModel(
-            store: DemoSettingsStore(), defaultDevHost: host)
+        return AppEnvironmentModel(store: DemoSettingsStore(), defaultDevHost: host)
     }
 
     var body: some Scene {

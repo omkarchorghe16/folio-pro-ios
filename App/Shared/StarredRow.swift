@@ -35,6 +35,7 @@ struct StarButton: View {
             Image(systemName: isOn ? "star.fill" : "star")
                 .foregroundStyle(isOn ? Theme.accent : Theme.muted)
                 .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(isOn ? "Remove \(name) from favorites" : "Add \(name) to favorites")

@@ -7,6 +7,7 @@ struct SectorRow: View {
     let isFavorite: Bool
     let toggleFavorite: () -> Void
     let open: () -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         HStack(alignment: .top, spacing: Theme.spacing) {
@@ -18,6 +19,7 @@ struct SectorRow: View {
                 Image(systemName: isFavorite ? "star.fill" : "star")
                     .foregroundStyle(isFavorite ? Theme.accent : Theme.muted)
                     .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isFavorite ? "Remove \(sector.name) from favorites" : "Add \(sector.name) to favorites")
@@ -33,7 +35,7 @@ struct SectorRow: View {
                 Text(description)
                     .font(.subheadline)
                     .foregroundStyle(Theme.muted)
-                    .lineLimit(2)
+                    .lineLimit(textSize.isAccessibilitySize ? nil : 2)
             }
             analysisLine
         }

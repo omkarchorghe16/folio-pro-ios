@@ -37,7 +37,7 @@ private struct SearchContent: View {
                             Text(match.symbol).font(.headline)
                             Text(match.market.title).font(.caption).foregroundStyle(Theme.accent)
                         }
-                        Text(match.name).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text(match.name).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(2)
                     }
                 }
                 .listRowBackground(Theme.panel)

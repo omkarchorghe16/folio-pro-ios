@@ -72,7 +72,7 @@ public struct AdminService: AdminServicing {
     }
 
     public func prompt(key: String) async throws -> PromptDetail {
-        try await client.get(PromptDetail.self, path: "/api/prompts/\(key)")
+        try await client.getFresh(PromptDetail.self, path: "/api/prompts/\(key)")
     }
 
     public func save(key: String, content: String) async throws -> PromptDetail {

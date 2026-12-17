@@ -88,6 +88,7 @@ private struct AdminContent: View {
                     if action.confirm == nil { Task { await model.run(action) } } else { confirming = action }
                 }
                 .buttonStyle(.bordered)
+                .foregroundStyle(Theme.text)
                 .accessibilityLabel("\(action.isJob ? "Run" : "Check") \(action.name)")
             }
             if let result = model.results[action.id] {

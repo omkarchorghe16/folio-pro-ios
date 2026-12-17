@@ -29,6 +29,7 @@ folio-portfolio-api, every other `/api/...` is folio-market-feed-svc. Contracts:
 | File | Purpose |
 |---|---|
 | `Sources/FolioKit/Core/APIClient.swift` | Builds requests, sends them through an `HTTPTransport`, decodes answers, maps failures to `APIError` |
+| `Sources/FolioKit/Core/OfflineCache.swift` | `CachingTransport`, `ResponseCache` and `OfflineStatus`: saved answers shown when the backend cannot be reached |
 | `Sources/FolioKit/Core/APIError.swift` | Network, server (status, message, `X-Request-ID`) and decoding failures with a user message |
 | `Sources/FolioKit/Core/FolioDate.swift` | Parses both backends' date formats |
 | `Sources/FolioKit/Core/EnvironmentSettings.swift` | Dev and Production addresses, normalizing, persistence |

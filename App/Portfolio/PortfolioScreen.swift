@@ -440,7 +440,7 @@ private struct HoldingRowView: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.holding.symbol).font(.headline)
-                Text(subtitle).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+                Text(subtitle).font(.caption).foregroundStyle(Theme.muted).lineLimit(2)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {

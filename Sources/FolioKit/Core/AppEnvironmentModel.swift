@@ -9,10 +9,13 @@ public final class AppEnvironmentModel {
         didSet {
             guard settings != oldValue else { return }
             store.save(settings)
+            offline.reset()
             revision += 1
         }
     }
     public private(set) var revision = 0
+    public let offline: OfflineStatus
+    private let cache: ResponseCache?
 
     private let store: any SettingsStoring
     private let transport: any HTTPTransport
@@ -21,11 +24,20 @@ public final class AppEnvironmentModel {
     /// `FOLIO_DEV_HOST` from the build settings).
     public init(
         store: any SettingsStoring = UserDefaultsSettingsStore(), transport: any HTTPTransport = URLSessionTransport(),
-        defaultDevHost: String = "localhost:8090"
+        defaultDevHost: String = "localhost:8090", cache: ResponseCache? = nil
     ) {
+        let offline = OfflineStatus()
+        self.offline = offline
         self.store = store
-        self.transport = transport
+        self.cache = cache
+        self.transport = cache.map { CachingTransport(base: transport, cache: $0, status: offline) } ?? transport
         self.settings = store.load() ?? EnvironmentSettings(devHost: defaultDevHost)
+    }
+
+    /// Removes the answers kept for offline use.
+    public func clearSavedData() {
+        cache?.clear()
+        offline.reset()
     }
 
     /// A client for the selected environment, or nil when its address is missing or invalid.

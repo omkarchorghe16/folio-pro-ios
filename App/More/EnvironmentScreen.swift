@@ -58,6 +58,12 @@ struct EnvironmentScreen: View {
             }
 
             Section {
+                Button("Clear saved data", role: .destructive) { environment.clearSavedData() }
+            } footer: {
+                Text("The last answers, including your portfolio, are kept on this phone to show when the backend cannot be reached.")
+            }
+
+            Section {
                 Button {
                     Task { await testConnection() }
                 } label: {

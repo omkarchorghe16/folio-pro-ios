@@ -19,7 +19,7 @@ struct WatchlistRow: View {
                 }
                 let name = quote?.companyName ?? item.name
                 if name != item.symbol {
-                    Text(name).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
+                    Text(name).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(2)
                 }
             }
             Spacer()
