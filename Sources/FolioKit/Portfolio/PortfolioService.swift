@@ -3,9 +3,17 @@ import Foundation
 public protocol PortfolioServicing: Sendable {
     func summary(market: WatchlistMarket) async throws -> PortfolioSummary
     func holdings(market: WatchlistMarket) async throws -> [StockHolding]
+    /// Codes of the asset types that show the typed amount instead of the holdings' value.
+    func manualAssetTypes(market: WatchlistMarket) async throws -> [String]
+    func setManual(market: WatchlistMarket, assetType: String, manual: Bool) async throws -> [String]
+    func month(market: WatchlistMarket, month: String) async throws -> PortfolioMonth
+    func saveMonth(market: WatchlistMarket, month: String, request: PortfolioMonthRequest) async throws
+    func createHolding(market: WatchlistMarket, holding: NewHolding) async throws
+    func updateHolding(market: WatchlistMarket, id: Int, position: HoldingPosition) async throws
+    func deleteHolding(market: WatchlistMarket, id: Int) async throws
 }
 
-/// Portfolio totals and stock holdings from folio-portfolio-api. Read only for now.
+/// Portfolio totals, monthly entries and stock holdings from folio-portfolio-api.
 public struct PortfolioService: PortfolioServicing {
     private let client: APIClient
     private let userID: Int
@@ -16,12 +24,48 @@ public struct PortfolioService: PortfolioServicing {
     }
 
     public func summary(market: WatchlistMarket) async throws -> PortfolioSummary {
-        try await client.get(PortfolioSummary.self, path: "/api/v1/users/\(userID)/portfolio-entries/\(market.portfolioPath)/summary")
+        try await client.get(PortfolioSummary.self, path: path("portfolio-entries", market) + "/summary")
     }
 
     public func holdings(market: WatchlistMarket) async throws -> [StockHolding] {
-        try await client.get([StockHolding].self, path: "/api/v1/users/\(userID)/stock-holdings/\(market.portfolioPath)")
+        try await client.get([StockHolding].self, path: path("stock-holdings", market))
     }
+
+    public func manualAssetTypes(market: WatchlistMarket) async throws -> [String] {
+        try await client.get(ValueSourcesAnswer.self, path: path("portfolio-value-sources", market)).manualAssetTypes
+    }
+
+    public func setManual(market: WatchlistMarket, assetType: String, manual: Bool) async throws -> [String] {
+        try await client.put(ValueSourcesAnswer.self, path: path("portfolio-value-sources", market) + "/\(assetType)",
+                             body: ManualBody(manual: manual)).manualAssetTypes
+    }
+
+    public func month(market: WatchlistMarket, month: String) async throws -> PortfolioMonth {
+        try await client.get(PortfolioMonth.self, path: path("portfolio-entries", market) + "/months/\(month)")
+    }
+
+    public func saveMonth(market: WatchlistMarket, month: String, request: PortfolioMonthRequest) async throws {
+        try await client.put(path: path("portfolio-entries", market) + "/months/\(month)", body: request)
+    }
+
+    public func createHolding(market: WatchlistMarket, holding: NewHolding) async throws {
+        try await client.post(path: path("stock-holdings", market), body: holding)
+    }
+
+    public func updateHolding(market: WatchlistMarket, id: Int, position: HoldingPosition) async throws {
+        try await client.put(path: path("stock-holdings", market) + "/\(id)", body: position)
+    }
+
+    public func deleteHolding(market: WatchlistMarket, id: Int) async throws {
+        try await client.delete(path: path("stock-holdings", market) + "/\(id)")
+    }
+
+    private func path(_ resource: String, _ market: WatchlistMarket) -> String {
+        "/api/v1/users/\(userID)/\(resource)/\(market.portfolioPath)"
+    }
+
+    private struct ValueSourcesAnswer: Decodable, Sendable { let manualAssetTypes: [String] }
+    private struct ManualBody: Encodable, Sendable { let manual: Bool }
 }
 
 /// Made-up figures for previews, demos and UI tests.
@@ -50,4 +94,25 @@ public struct DemoPortfolioService: PortfolioServicing {
             StockHolding(id: 2, currency: currency, symbol: "BBB", name: "Beta Inc", quantity: nil, averageCost: 50),
         ]
     }
+
+    public func manualAssetTypes(market: WatchlistMarket) async throws -> [String] { [] }
+
+    public func setManual(market: WatchlistMarket, assetType: String, manual: Bool) async throws -> [String] {
+        manual ? [assetType] : []
+    }
+
+    public func month(market: WatchlistMarket, month: String) async throws -> PortfolioMonth {
+        PortfolioMonth(
+            month: month, saved: true,
+            entries: [PortfolioEntry(assetType: "STOCKS", investedAmount: 7_000, currentValue: 9_500),
+                      PortfolioEntry(assetType: "GOLD", investedAmount: 3_000, currentValue: 3_000)],
+            assetTypes: [PortfolioAssetType(assetType: "STOCKS", name: "Stocks"),
+                         PortfolioAssetType(assetType: "GOLD", name: "Gold")])
+    }
+
+    // Demo data is fixed: saving succeeds and changes nothing.
+    public func saveMonth(market: WatchlistMarket, month: String, request: PortfolioMonthRequest) async throws {}
+    public func createHolding(market: WatchlistMarket, holding: NewHolding) async throws {}
+    public func updateHolding(market: WatchlistMarket, id: Int, position: HoldingPosition) async throws {}
+    public func deleteHolding(market: WatchlistMarket, id: Int) async throws {}
 }

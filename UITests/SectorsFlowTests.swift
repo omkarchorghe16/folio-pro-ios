@@ -60,14 +60,16 @@ final class SectorsFlowTests: XCTestCase {
         app.launchArguments = ["-FolioDemo"]
         app.launch()
         // The Portfolio tab is the first one and opens on the overview of both markets.
-        XCTAssertTrue(app.staticTexts["$12,500.00"].waitForExistence(timeout: 5), "US total value")
-        XCTAssertTrue(app.staticTexts["₹12,500.00"].exists, "India total value in rupees")
+        XCTAssertTrue(app.staticTexts["$4,000.00"].waitForExistence(timeout: 5), "US total: holdings value plus gold")
+        XCTAssertTrue(app.staticTexts["₹4,000.00"].exists, "India total value in rupees")
         attach(app, "overview")
         app.buttons["US"].tap()
         func label(_ text: String) -> XCUIElement {
             app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", text)).firstMatch
         }
-        XCTAssertTrue(label("Growth").waitForExistence(timeout: 5))
+        XCTAssertTrue(label("Growth of entries").waitForExistence(timeout: 5))
+        // Lists build rows lazily, so scroll to what is below the fold.
+        for _ in 0..<3 where !label("Allocation").exists { app.swipeUp() }
         XCTAssertTrue(label("Allocation").exists)
         attach(app, "portfolio")
         // Lists build rows lazily, so scroll to the holdings and the sector section.
@@ -79,6 +81,36 @@ final class SectorsFlowTests: XCTestCase {
         app.buttons["India"].tap()
         let rupees = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "₹")).firstMatch
         XCTAssertTrue(rupees.waitForExistence(timeout: 5), "India shows rupees")
+    }
+
+    @MainActor func testPortfolioHidesAmountsAndOpensTheEditors() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        let total = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "$")).firstMatch
+        XCTAssertTrue(total.waitForExistence(timeout: 5))
+        app.buttons["Hide amounts"].tap()
+        XCTAssertFalse(total.exists, "no dollar amount while hidden")
+        attach(app, "overview-hidden")
+        app.buttons["Show amounts"].tap()
+
+        app.buttons["US"].tap()
+        app.buttons["Update portfolio"].tap()
+        XCTAssertTrue(app.navigationBars["Update US"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.textFields["Value now, Gold"].waitForExistence(timeout: 3))
+        attach(app, "update-portfolio")
+        app.buttons["Cancel"].tap()
+
+        for _ in 0..<5 where !app.buttons["Add holding"].isHittable { app.swipeUp() }
+        app.buttons["Add holding"].tap()
+        app.textFields["Ticker or company"].tap()
+        app.textFields["Ticker or company"].typeText("ccc")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Gamma Ltd")).firstMatch.tap()
+        app.textFields["Average buy price"].tap()
+        app.textFields["Average buy price"].typeText("12")
+        attach(app, "add-holding")
+        app.buttons["Save"].tap()
+        XCTAssertFalse(app.navigationBars["Add holding"].waitForExistence(timeout: 2))
     }
 
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {

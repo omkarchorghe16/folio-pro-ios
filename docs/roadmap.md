@@ -20,20 +20,22 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Watchlists: US and India, list choice, live prices, read only.
 - Portfolio: Overview of both markets; per market totals, growth chart, allocation, sector allocation, holdings with live
   prices; read only.
+- Portfolio editing: this month's entries, hide asset types, add/edit/delete holdings; Stocks and ETFs valued from
+  holdings unless the typed amount is chosen; hide amounts. Writes are tested with fakes only.
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
 
 ## Next, in this order
 
-1. Portfolio editing (most used screen): record a month of entries (`PUT .../portfolio-entries/{market}/months/{yyyy-MM}`),
-   add, edit and delete stock holdings (`POST/PUT/DELETE .../stock-holdings/{market}`), hide asset types. Rules are in
-   `../folio-pro-ui/src/app/core/portfolio/*.models.ts` and `features/dashboard/portfolio-entry-*`.
-2. Stock search (Search tab) and the stock page: symbol lists `/api/us/nasdaq/symbols` and `/api/india/nse/symbols`, stock
+1. Stock search (Search tab; `SymbolSearchService` exists) and the stock page: symbol lists `/api/us/nasdaq/symbols` and `/api/india/nse/symbols`, stock
    data under `/api/stocks/{market}/...` and `/api/market/...`.
-3. Watchlist editing: add and remove stocks, favorite a stock or a list, column preferences, CSV import and export.
-4. Research: IPO, ETFs, Crypto, Mutual Funds, and the AI analyses with Listen (system speech).
-5. Admin under More (prompts and jobs), then polish: offline cache, accessibility pass, app icon.
+2. Watchlist editing: add and remove stocks, favorite a stock or a list, column preferences, CSV import and export.
+3. Research: IPO, ETFs, Crypto, Mutual Funds, and the AI analyses with Listen (system speech).
+4. Admin under More (prompts and jobs), then polish: offline cache, accessibility pass, app icon.
 
 ## Known gaps and ideas
+
+- Portfolio still web only: CSV import, adding sub asset types, renaming and deleting asset types, suggesting the sector
+  of a new holding.
 
 - Never looked at the screens with the owner's real data on the simulator (only demo data and read-only decode checks).
 - Phone install not done: needs a newer Xcode for iOS 26, Developer Mode, a free Apple ID (`docs/setup-and-run.md`).

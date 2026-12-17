@@ -24,6 +24,21 @@ public struct APIClient: Sendable {
         _ = try await perform(method: "PUT", path: path, query: [:], body: body)
     }
 
+    public func put<Body: Encodable & Sendable, Answer: Decodable & Sendable>(
+        _ type: Answer.Type, path: String, body: Body
+    ) async throws -> Answer {
+        let data = try await perform(method: "PUT", path: path, query: [:], body: body)
+        return try decode(type, from: data, path: path)
+    }
+
+    public func post<Body: Encodable & Sendable>(path: String, body: Body) async throws {
+        _ = try await perform(method: "POST", path: path, query: [:], body: body)
+    }
+
+    public func delete(path: String) async throws {
+        _ = try await perform(method: "DELETE", path: path, query: [:], body: nil as EmptyBody?)
+    }
+
     /// A POST that reads data (such as market quotes) and decodes the answer.
     public func post<Body: Encodable & Sendable, Answer: Decodable & Sendable>(
         _ type: Answer.Type, path: String, body: Body

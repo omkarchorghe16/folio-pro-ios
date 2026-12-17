@@ -3,7 +3,7 @@ import FolioKit
 import SwiftUI
 
 /// The Portfolio tab: an overview of both markets, or one market in detail (totals, growth, allocation, sectors, holdings
-/// with live prices). Read only for now.
+/// with live prices), with editing of the month's amounts and of the holdings.
 struct PortfolioScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
@@ -41,6 +41,8 @@ private struct PortfolioContent: View {
     @State private var overview: PortfolioOverviewModel
     @State private var mode: PortfolioMode = .overview
     @State private var basis: AllocationBasis = .currentValue
+    @State private var amountsHidden = false
+    @State private var editsEntries: PortfolioViewModel?
 
     init(service: any PortfolioServicing, marketData: any MarketDataServicing) {
         _overview = State(initialValue: PortfolioOverviewModel(service: service, marketData: marketData))
@@ -57,12 +59,28 @@ private struct PortfolioContent: View {
 
             switch mode {
             case .overview: OverviewList(overview: overview)
-            case let .market(market): MarketList(model: overview.model(for: market), basis: $basis)
+            case let .market(market): MarketList(model: overview.model(for: market), basis: $basis) { editsEntries = $0 }
             }
         }
         .background(Theme.background)
         .navigationTitle("Portfolio")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(amountsHidden ? "Show amounts" : "Hide amounts", systemImage: amountsHidden ? "eye.slash" : "eye") {
+                    amountsHidden.toggle()
+                }
+            }
+            if case let .market(market) = mode {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Update portfolio", systemImage: "square.and.pencil") { editsEntries = overview.model(for: market) }
+                }
+            }
+        }
+        .environment(\.amountsHidden, amountsHidden)
+        .sheet(item: $editsEntries) { model in
+            EntryEditorSheet(service: model.service, market: model.market) { await model.entriesSaved(retyped: $0) }
+        }
         .task { if overview.markets.allSatisfy({ $0.state == .idle }) { await overview.load() } }
     }
 }
@@ -83,10 +101,12 @@ private struct OverviewList: View {
                             Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
                                 .listRowBackground(Theme.panel)
                         default:
-                            if let totals = model.summary?.totals {
-                                TotalsCard(totals: totals, currency: model.currency, month: model.summary?.latestMonth)
+                            if model.isValuing {
+                                ProgressView("Valuing holdings…").listRowBackground(Theme.panel)
+                            } else if let summary = model.valuation?.summary, let totals = summary.totals {
+                                TotalsCard(totals: totals, currency: model.currency, month: summary.latestMonth)
                                     .listRowBackground(Theme.panel)
-                                ForEach(model.summary?.assets ?? []) { asset in
+                                ForEach(summary.assets) { asset in
                                     AllocationBar(name: asset.name, percent: asset.allocationPercent)
                                         .listRowBackground(Theme.panel)
                                 }
@@ -126,8 +146,29 @@ private struct AllocationBar: View {
 private struct MarketList: View {
     let model: PortfolioViewModel
     @Binding var basis: AllocationBasis
+    let onUpdate: (PortfolioViewModel) -> Void
+    @Environment(AppEnvironmentModel.self) private var environment
+    @Environment(\.amountsHidden) private var amountsHidden
+    @State private var holdingForm: HoldingFormModel?
+    @State private var deletes: StockHolding?
 
     var body: some View {
+        content
+            .sheet(item: $holdingForm) { form in
+                HoldingEditorSheet(model: form) { await model.load() }
+            }
+            .confirmationDialog("Delete \(deletes?.symbol ?? "this holding")?", isPresented: Binding(
+                get: { deletes != nil }, set: { if !$0 { deletes = nil } }), titleVisibility: .visible, presenting: deletes) { holding in
+                Button("Delete holding", role: .destructive) { Task { await model.deleteHolding(id: holding.id) } }
+            }
+    }
+
+    private func openHolding(_ holding: StockHolding? = nil) {
+        guard let symbols = environment.makeSymbolSearchService(), let sectors = environment.makeSectorsService() else { return }
+        holdingForm = HoldingFormModel(service: model.service, symbols: symbols, sectors: sectors, market: model.market, holding: holding)
+    }
+
+    @ViewBuilder private var content: some View {
         switch model.state {
         case .idle, .loading:
             ProgressView("Loading portfolio…").frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -140,49 +181,99 @@ private struct MarketList: View {
                 Button("Retry") { Task { await model.load() } }.buttonStyle(.borderedProminent)
             }
         case .loaded where model.isEmpty:
-            ContentUnavailableView("Nothing recorded", systemImage: "tray",
-                                   description: Text("No \(model.market.title) portfolio entries or holdings yet."))
+            ContentUnavailableView {
+                Label("Nothing recorded", systemImage: "tray")
+            } description: {
+                Text("No \(model.market.title) portfolio entries or holdings yet.")
+            } actions: {
+                Button("Update portfolio") { onUpdate(model) }.buttonStyle(.borderedProminent)
+                Button("Add holding") { openHolding() }
+            }
         default:
             list
         }
     }
 
     private var list: some View {
-        List {
-            if let totals = model.summary?.totals {
-                Section {
-                    TotalsCard(totals: totals, currency: model.currency, month: model.summary?.latestMonth)
-                        .listRowBackground(Theme.panel)
-                }
+        let valuation = model.valuation
+        return List {
+            if let error = model.actionError {
+                Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
+                    .listRowBackground(Theme.panel)
             }
-            if let history = model.summary?.history, history.count >= 2 {
-                Section("Growth") {
-                    GrowthChart(history: history).listRowBackground(Theme.panel)
-                }
+            if model.isValuing {
+                ProgressView("Valuing holdings…").listRowBackground(Theme.panel)
+            } else if let valuation {
+                valueSections(valuation)
             }
-            if let assets = model.summary?.assets, !assets.isEmpty {
-                Section("Allocation") {
-                    ForEach(assets) { asset in
-                        AssetRow(asset: asset, currency: model.currency).listRowBackground(Theme.panel)
-                    }
-                }
-            }
-            if !model.holdings.isEmpty {
-                sectorSection
-                Section {
-                    ForEach(model.rows) { row in
-                        HoldingRowView(row: row, isLoading: model.isUpdatingPrices).listRowBackground(Theme.panel)
-                    }
-                } header: {
-                    Text("Stock holdings")
-                } footer: {
-                    holdingsFooter
-                }
-            }
+            if !model.holdings.isEmpty { sectorSection }
+            holdingsSection
         }
         .listStyle(.insetGrouped)
         .themedScroll()
         .refreshable { await model.load() }
+    }
+
+    @ViewBuilder private func valueSections(_ valuation: PortfolioValuation) -> some View {
+        let summary = valuation.summary
+        if let totals = summary.totals {
+            Section {
+                TotalsCard(totals: totals, currency: model.currency, month: summary.latestMonth)
+                    .listRowBackground(Theme.panel)
+            } footer: {
+                if !valuation.notes.isEmpty { Text(valuation.notes.joined(separator: " ")) }
+            }
+        }
+        if summary.history.count >= 2 {
+            Section("Growth of entries") {
+                GrowthChart(history: summary.history).listRowBackground(Theme.panel)
+            }
+        }
+        if !summary.assets.isEmpty {
+            Section("Allocation") {
+                ForEach(summary.assets) { asset in
+                    VStack(alignment: .leading, spacing: 8) {
+                        AssetRow(asset: asset, currency: model.currency)
+                        if let type = HeldAssetType(rawValue: asset.assetType), let source = valuation.sources[type],
+                           source.hasHoldingsValue, source.hasTypedAmount {
+                            sourcePicker(type, usesHoldings: source.usesHoldings)
+                        }
+                    }
+                    .listRowBackground(Theme.panel)
+                }
+            }
+        }
+    }
+
+    private func sourcePicker(_ type: HeldAssetType, usesHoldings: Bool) -> some View {
+        Picker("\(type.name) amount", selection: Binding(
+            get: { usesHoldings },
+            set: { fromHoldings in Task { await model.setManual(assetType: type.rawValue, manual: !fromHoldings) } })) {
+            Text("From holdings").tag(true)
+            Text("Typed amount").tag(false)
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private var holdingsSection: some View {
+        Section {
+            ForEach(model.rows) { row in
+                Button { openHolding(row.holding) } label: {
+                    HoldingRowView(row: row, isLoading: model.isUpdatingPrices)
+                }
+                .foregroundStyle(.primary)
+                .accessibilityHint("Edits the holding")
+                .swipeActions(allowsFullSwipe: false) {
+                    Button("Delete", role: .destructive) { deletes = row.holding }
+                }
+                .listRowBackground(Theme.panel)
+            }
+            Button("Add holding", systemImage: "plus") { openHolding() }.listRowBackground(Theme.panel)
+        } header: {
+            Text("Stock holdings")
+        } footer: {
+            holdingsFooter
+        }
     }
 
     @ViewBuilder private var sectorSection: some View {
@@ -203,7 +294,7 @@ private struct MarketList: View {
                         HStack {
                             Text(holding.symbol).foregroundStyle(Theme.muted)
                             Spacer()
-                            Text(PriceFormat.price(holding.amount, currency: model.currency)).monospacedDigit()
+                            Text(Amounts(hidden: amountsHidden).price(holding.amount, model.currency)).monospacedDigit()
                         }
                         .font(.subheadline)
                     }
@@ -225,7 +316,8 @@ private struct MarketList: View {
         if let error = model.priceError {
             Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
         } else if let totals = model.holdingTotals {
-            Text("Holdings value \(PriceFormat.price(totals.currentValue, currency: model.currency)), profit \(PriceFormat.change(totals.profit)) "
+            let amounts = Amounts(hidden: amountsHidden)
+            Text("Holdings value \(amounts.price(totals.currentValue, model.currency)), profit \(amounts.change(totals.profit)) "
                  + "(\(PriceFormat.percent(totals.profitPercent))) over \(totals.valuedCount) of \(totals.count) stocks with a price and quantity.")
         }
     }
@@ -234,6 +326,7 @@ private struct MarketList: View {
 /// Invested amount and value by month.
 private struct GrowthChart: View {
     let history: [PortfolioHistoryPoint]
+    @Environment(\.amountsHidden) private var amountsHidden
 
     var body: some View {
         Chart {
@@ -246,6 +339,7 @@ private struct GrowthChart: View {
         }
         .chartYScale(domain: .automatic(includesZero: false))
         .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
+        .chartYAxis(amountsHidden ? .hidden : .automatic)
         .frame(height: 160)
         .accessibilityLabel("Growth chart")
         .accessibilityValue(summaryText)
@@ -259,6 +353,7 @@ private struct GrowthChart: View {
     }
 
     private var summaryText: String {
+        guard !amountsHidden else { return "Amounts are hidden." }
         guard let first = history.first, let last = history.last else { return "" }
         return "From \(first.month) to \(last.month), value from \(Int(first.currentValue)) to \(Int(last.currentValue))."
     }
@@ -269,15 +364,18 @@ private struct TotalsCard: View {
     let totals: PortfolioTotals
     let currency: String
     let month: String?
+    @Environment(\.amountsHidden) private var amountsHidden
+
+    private var amounts: Amounts { Amounts(hidden: amountsHidden) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(month.map { "Value, \($0)" } ?? "Value").font(.caption).foregroundStyle(Theme.muted)
-            Text(PriceFormat.price(totals.currentValue, currency: currency)).font(.largeTitle.bold()).monospacedDigit()
+            Text(month.map { "Value, entries of \($0)" } ?? "Value").font(.caption).foregroundStyle(Theme.muted)
+            Text(amounts.price(totals.currentValue, currency)).font(.largeTitle.bold()).monospacedDigit()
             HStack {
-                Text("Invested \(PriceFormat.price(totals.investedAmount, currency: currency))").foregroundStyle(Theme.muted)
+                Text("Invested \(amounts.price(totals.investedAmount, currency))").foregroundStyle(Theme.muted)
                 Spacer()
-                Text("\(PriceFormat.change(totals.profit)) (\(PriceFormat.percent(totals.profitPercent)))")
+                Text("\(amounts.change(totals.profit)) (\(PriceFormat.percent(totals.profitPercent)))")
                     .foregroundStyle(totals.profit >= 0 ? Theme.positive : Theme.negative)
             }
             .font(.subheadline).monospacedDigit()
@@ -290,6 +388,9 @@ private struct TotalsCard: View {
 private struct AssetRow: View {
     let asset: PortfolioAsset
     let currency: String
+    @Environment(\.amountsHidden) private var amountsHidden
+
+    private var amounts: Amounts { Amounts(hidden: amountsHidden) }
 
     var body: some View {
         if asset.subAssets.isEmpty {
@@ -300,7 +401,7 @@ private struct AssetRow: View {
                     HStack {
                         Text(sub.name).foregroundStyle(Theme.muted)
                         Spacer()
-                        Text(PriceFormat.price(sub.currentValue, currency: currency)).monospacedDigit()
+                        Text(amounts.price(sub.currentValue, currency)).monospacedDigit()
                     }
                     .font(.subheadline)
                 }
@@ -319,8 +420,8 @@ private struct AssetRow: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(PriceFormat.price(asset.currentValue, currency: currency)).font(.headline).monospacedDigit()
-                Text("\(PriceFormat.change(asset.profit)) (\(PriceFormat.percent(asset.profitPercent)))")
+                Text(amounts.price(asset.currentValue, currency)).font(.headline).monospacedDigit()
+                Text("\(amounts.change(asset.profit)) (\(PriceFormat.percent(asset.profitPercent)))")
                     .font(.caption).monospacedDigit()
                     .foregroundStyle(asset.profit > 0 ? Theme.positive : (asset.profit < 0 ? Theme.negative : Theme.muted))
             }
@@ -331,6 +432,9 @@ private struct AssetRow: View {
 private struct HoldingRowView: View {
     let row: HoldingRow
     let isLoading: Bool
+    @Environment(\.amountsHidden) private var amountsHidden
+
+    private var amounts: Amounts { Amounts(hidden: amountsHidden) }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
@@ -343,7 +447,7 @@ private struct HoldingRowView: View {
                 if row.price == nil && isLoading {
                     ProgressView().controlSize(.small)
                 } else {
-                    Text(PriceFormat.price(row.currentValue ?? row.price, currency: row.holding.currency)).font(.headline).monospacedDigit()
+                    Text(row.currentValue == nil ? PriceFormat.price(row.price, currency: row.holding.currency) : amounts.price(row.currentValue, row.holding.currency)).font(.headline).monospacedDigit()
                     Text(profitText).font(.caption).monospacedDigit().foregroundStyle(profitColor)
                 }
             }
@@ -353,12 +457,12 @@ private struct HoldingRowView: View {
 
     private var subtitle: String {
         let quantity = row.holding.quantity.map { $0.formatted(.number.precision(.fractionLength(0...4))) + " sh" } ?? "quantity unknown"
-        return "\(quantity) · avg \(PriceFormat.price(row.holding.averageCost, currency: row.holding.currency))"
+        return "\(quantity) · avg \(amounts.price(row.holding.averageCost, row.holding.currency))"
     }
 
     private var profitText: String {
         row.profit != nil
-            ? "\(PriceFormat.change(row.profit)) (\(PriceFormat.percent(row.profitPercent)))"
+            ? "\(amounts.change(row.profit)) (\(PriceFormat.percent(row.profitPercent)))"
             : PriceFormat.percent(row.profitPercent)
     }
 

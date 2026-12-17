@@ -78,6 +78,13 @@ private final class FakePortfolioService: PortfolioServicing, @unchecked Sendabl
     var holdingsResult: Result<[StockHolding], APIError> = .success([])
     func summary(market: WatchlistMarket) async throws -> PortfolioSummary { try summaryResult.get() }
     func holdings(market: WatchlistMarket) async throws -> [StockHolding] { try holdingsResult.get() }
+    func manualAssetTypes(market: WatchlistMarket) async throws -> [String] { [] }
+    func setManual(market: WatchlistMarket, assetType: String, manual: Bool) async throws -> [String] { [] }
+    func month(market: WatchlistMarket, month: String) async throws -> PortfolioMonth { throw APIError.network("unused") }
+    func saveMonth(market: WatchlistMarket, month: String, request: PortfolioMonthRequest) async throws {}
+    func createHolding(market: WatchlistMarket, holding: NewHolding) async throws {}
+    func updateHolding(market: WatchlistMarket, id: Int, position: HoldingPosition) async throws {}
+    func deleteHolding(market: WatchlistMarket, id: Int) async throws {}
 }
 
 @MainActor

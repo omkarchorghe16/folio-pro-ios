@@ -16,10 +16,13 @@ public final class PortfolioViewModel {
     public private(set) var quotes: [String: Quote] = [:]
     public private(set) var isUpdatingPrices = false
     public private(set) var priceError: String?
+    public private(set) var manualTypes: Set<String> = []
+    /// Why a change (a delete or a choice of amount) or a part of the screen failed.
+    public private(set) var actionError: String?
 
     private var loadCount = 0
     private var priceTask: Task<Void, Never>?
-    private let service: any PortfolioServicing
+    public let service: any PortfolioServicing
     private let marketData: any MarketDataServicing
     private let repollDelay: Duration
 
@@ -43,6 +46,46 @@ public final class PortfolioViewModel {
         }
     }
 
+    /// Totals and allocation with Stocks and ETFs valued from the holdings, unless the typed amount was chosen.
+    public var valuation: PortfolioValuation? {
+        summary.map { PortfolioValuation(summary: $0, rows: rows, manualTypes: manualTypes) }
+    }
+
+    /// True until the first prices arrive, so that typed amounts are not shown and then replaced.
+    public var isValuing: Bool { isUpdatingPrices && quotes.isEmpty }
+
+    public func setManual(assetType: String, manual: Bool) async {
+        actionError = nil
+        let asked = market
+        do {
+            let types = try await service.setManual(market: asked, assetType: assetType, manual: manual)
+            if asked == market { manualTypes = Set(types) }
+        } catch {
+            actionError = "Your choice of amount could not be saved. " + Self.message(error)
+        }
+    }
+
+    public func deleteHolding(id: Int) async {
+        actionError = nil
+        do {
+            try await service.deleteHolding(market: market, id: id)
+            holdings.removeAll { $0.id == id }
+            await load()
+        } catch {
+            actionError = "The holding could not be deleted. " + Self.message(error)
+        }
+    }
+
+    /// After the month was saved: the retyped asset types now show the typed amount.
+    public func entriesSaved(retyped: [String]) async {
+        for assetType in retyped { await setManual(assetType: assetType, manual: true) }
+        await load()
+    }
+
+    private static func message(_ error: any Error) -> String {
+        (error as? APIError)?.userMessage ?? error.localizedDescription
+    }
+
     public var holdingTotals: HoldingTotals? { HoldingTotals(rows: rows) }
     public var currency: String { summary?.currency ?? (market == .us ? "USD" : "INR") }
     public var isEmpty: Bool { state == .loaded && (summary?.isEmpty ?? true) && holdings.isEmpty }
@@ -55,6 +98,8 @@ public final class PortfolioViewModel {
         holdings = []
         quotes = [:]
         priceError = nil
+        actionError = nil
+        manualTypes = []
         isUpdatingPrices = false
         await load()
     }
@@ -67,8 +112,15 @@ public final class PortfolioViewModel {
         do {
             async let newSummary = service.summary(market: loadedMarket)
             async let newHoldings = service.holdings(market: loadedMarket)
+            async let newManual = manualChoice(loadedMarket)
             let (loadedSummary, loadedHoldings) = try await (newSummary, newHoldings)
+            let manual = await newManual
             guard thisLoad == loadCount else { return }
+            if let manual {
+                manualTypes = manual
+            } else {
+                actionError = "Your choice of amounts could not be loaded, so holdings are used."
+            }
             summary = loadedSummary
             holdings = loadedHoldings
             state = .loaded
@@ -79,6 +131,10 @@ public final class PortfolioViewModel {
             guard thisLoad == loadCount else { return }
             state = .failed((error as? APIError)?.userMessage ?? error.localizedDescription)
         }
+    }
+
+    private func manualChoice(_ market: WatchlistMarket) async -> Set<String>? {
+        (try? await service.manualAssetTypes(market: market)).map { Set($0) }
     }
 
     public func refreshPrices() {
@@ -131,3 +187,6 @@ public final class PortfolioOverviewModel {
         _ = await (loadedUS, loadedIndia)
     }
 }
+
+/// So that a sheet can be opened for one market's model.
+extension PortfolioViewModel: Identifiable {}

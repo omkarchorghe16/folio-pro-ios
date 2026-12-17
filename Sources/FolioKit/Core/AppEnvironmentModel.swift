@@ -49,6 +49,11 @@ public final class AppEnvironmentModel {
         return client.map { PortfolioService(client: $0) }
     }
 
+    public func makeSymbolSearchService() -> (any SymbolSearchServicing)? {
+        if settings.useDemoData { return DemoSymbolSearchService() }
+        return client.map { SymbolSearchService(client: $0) }
+    }
+
     public func makeMarketDataService() -> (any MarketDataServicing)? {
         if settings.useDemoData { return DemoMarketDataService() }
         return client.map { MarketDataService(client: $0) }
