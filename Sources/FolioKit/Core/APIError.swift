@@ -19,8 +19,14 @@ extension APIError: LocalizedError {
         switch self {
         case .invalidURL:
             return "The backend address is not valid. Check it under More, Environment."
-        case .network:
-            return "The server could not be reached. Check the Wi-Fi and the backend address under More, Environment."
+        case let .network(reason):
+            var message = "The server could not be reached. Check the Wi-Fi and the backend address under More, Environment."
+            if !reason.isEmpty { message += " (\(reason))" }
+            if reason.localizedCaseInsensitiveContains("hostname could not be found") {
+                message += " A .local name can be blocked: on a phone allow Local Network for Folio Pro in Settings; in the "
+                    + "Simulator use localhost:8090."
+            }
+            return message
         case let .server(status, message, requestID):
             let base = message ?? "The server answered with an error (\(status))."
             return requestID.map { "\(base) Request \($0)." } ?? base

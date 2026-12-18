@@ -31,6 +31,12 @@ The app is installed from Xcode onto your own iPhone. This needs no paid Apple a
 
 A free Apple ID signs the app for 7 days. After that, press Run again from Xcode to reinstall; your settings stay.
 
+## Simulator
+
+The Simulator shares the Mac's network, but iOS refuses to resolve the Mac's `.local` name for the app (the log shows DNS
+"PolicyDenied"). So the Simulator build always uses `localhost:8090`, whatever `FOLIO_DEV_HOST` says; only a phone uses
+`FOLIO_DEV_HOST`.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |

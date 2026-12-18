@@ -67,4 +67,11 @@ struct APIClientTests {
         let client = APIClient(baseURL: base, transport: StubTransport(json: "ok\n"))
         #expect(try await client.getText(path: "/healthz") == "ok")
     }
+
+    @Test func aBlockedHostnameSaysHowToFixIt() {
+        let message = APIError.network("A server with the specified hostname could not be found.").userMessage
+        #expect(message.hasPrefix("The server could not be reached."))
+        #expect(message.contains("allow Local Network") && message.contains("localhost:8090"))
+        #expect(!APIError.network("offline").userMessage.contains("Local Network"))
+    }
 }
