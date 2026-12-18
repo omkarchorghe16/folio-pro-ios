@@ -19,7 +19,7 @@ public struct EtfGroup: Decodable, Equatable, Identifiable, Hashable, Sendable {
     public let id: Int
     public let kind: String
     public let name: String
-    public let etfIds: [Int]
+    public var etfIds: [Int]
     public var favorite: Bool
 
     public init(id: Int, kind: String = "TYPE", name: String, etfIds: [Int], favorite: Bool = false) {
@@ -45,6 +45,10 @@ public protocol EtfCatalogServicing: Sendable {
     func catalog(market: WatchlistMarket) async throws -> EtfCatalog
     func setFavorite(market: WatchlistMarket, etfID: Int, isFavorite: Bool) async throws
     func setTypeFavorite(market: WatchlistMarket, typeID: Int, isFavorite: Bool) async throws
+    /// Saves the order of all ETF types, top first. The catalog is shared, as in the web app.
+    func saveTypeOrder(market: WatchlistMarket, ids: [Int]) async throws
+    /// Saves the order of the ETFs of one type.
+    func saveEtfOrder(market: WatchlistMarket, typeID: Int, ids: [Int]) async throws
 }
 
 /// The ETF types and favorites kept by folio-portfolio-api.
@@ -71,8 +75,18 @@ public struct EtfCatalogService: EtfCatalogServicing {
                              body: Favorite(isFavorite: isFavorite))
     }
 
+    public func saveTypeOrder(market: WatchlistMarket, ids: [Int]) async throws {
+        try await client.put(path: "\(base(market))/category-order", body: TypeOrder(kind: "TYPE", categoryIds: ids))
+    }
+
+    public func saveEtfOrder(market: WatchlistMarket, typeID: Int, ids: [Int]) async throws {
+        try await client.put(path: "\(base(market))/categories/\(typeID)/etf-order", body: EtfOrder(etfIds: ids))
+    }
+
     private func base(_ market: WatchlistMarket) -> String { "/api/v1/etf-catalog/\(market == .us ? "us" : "india")" }
     private struct Favorite: Encodable, Sendable { let isFavorite: Bool }
+    private struct TypeOrder: Encodable, Sendable { let kind: String; let categoryIds: [Int] }
+    private struct EtfOrder: Encodable, Sendable { let etfIds: [Int] }
 }
 
 public struct DemoEtfCatalogService: EtfCatalogServicing {
@@ -86,4 +100,6 @@ public struct DemoEtfCatalogService: EtfCatalogServicing {
 
     public func setFavorite(market: WatchlistMarket, etfID: Int, isFavorite: Bool) async throws {}
     public func setTypeFavorite(market: WatchlistMarket, typeID: Int, isFavorite: Bool) async throws {}
+    public func saveTypeOrder(market: WatchlistMarket, ids: [Int]) async throws {}
+    public func saveEtfOrder(market: WatchlistMarket, typeID: Int, ids: [Int]) async throws {}
 }

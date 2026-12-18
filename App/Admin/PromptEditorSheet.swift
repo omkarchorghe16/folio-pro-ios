@@ -6,7 +6,7 @@ struct PromptEditorSheet: View {
     @State private var confirmsSave = false
     @State private var confirmsDelete = false
     @State private var confirmsClose = false
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var systemDismiss
 
     init(summary: PromptSummary, service: any AdminServicing) {
         _model = State(initialValue: PromptEditorViewModel(summary: summary, service: service))
@@ -41,7 +41,7 @@ struct PromptEditorSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { if model.isEdited { confirmsClose = true } else { dismiss() } }
+                    Button("Close") { if model.isEdited { confirmsClose = true } else { dismissPopup(systemDismiss) } }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { confirmsSave = true }.disabled(!model.canSave)
@@ -56,11 +56,10 @@ struct PromptEditorSheet: View {
                 Button("Delete saved prompt", role: .destructive) { Task { await model.deleteSaved() } }
             }
             .confirmationDialog("Discard your changes?", isPresented: $confirmsClose, titleVisibility: .visible) {
-                Button("Discard changes", role: .destructive) { dismiss() }
+                Button("Discard changes", role: .destructive) { dismissPopup(systemDismiss) }
             }
             .task { if model.detail == nil { await model.load() } }
         }
-        .interactiveDismissDisabled(model.isEdited || model.isBusy)
     }
 
     private func status(_ detail: PromptDetail) -> String {

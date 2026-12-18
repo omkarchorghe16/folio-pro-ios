@@ -21,8 +21,8 @@ public struct EntryRow: Equatable, Identifiable, Sendable {
     }
 }
 
-/// Edits the current month's amounts of one market (the rules of the web app's `portfolio-entry-rows.ts`). Adding sub
-/// asset types, renaming and deleting stay in the web app.
+/// Edits the current month's amounts of one market (the rules of the web app's `portfolio-entry-rows.ts`): amounts,
+/// adding, renaming, hiding and deleting asset types and sub asset types.
 @MainActor @Observable
 public final class EntryFormModel {
     public enum State: Equatable, Sendable {
@@ -95,6 +95,26 @@ public final class EntryFormModel {
                              invested: "", value: ""))
     }
 
+    /// Adds a named entry under an asset type, after that asset type's last row.
+    public func addSubAssetType(to parent: String) {
+        guard let last = rows.lastIndex(where: { $0.code == parent || $0.parent == parent }) else { return }
+        let code = "CUSTOM_" + UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        rows.insert(EntryRow(code: code, parent: parent, name: "", savedName: "", isHidden: false, savedHidden: false,
+                             invested: "", value: ""), at: last + 1)
+    }
+
+    /// Removes the amounts of an asset type with its sub asset types, or of a sub asset type, and hides it; earlier months
+    /// keep theirs (the backend has no type delete). A type that was never saved just goes away.
+    public func delete(_ code: String) {
+        guard rows.contains(where: { $0.code == code }) else { return }
+        rows.removeAll { ($0.code == code || $0.parent == code) && $0.isNew }
+        for index in rows.indices where rows[index].code == code || rows[index].parent == code {
+            rows[index].isHidden = true
+            rows[index].invested = ""
+            rows[index].value = ""
+        }
+    }
+
     /// Hides or shows a row, an asset type with its sub asset types. A saved month keeps its amounts; in a month that
     /// is only a suggestion, hiding clears them and showing brings them back.
     public func toggleHidden(_ code: String) {
@@ -160,13 +180,13 @@ public final class EntryFormModel {
 
     /// The first thing that stops a save: names, then doubled amounts, then amounts that are not numbers.
     private func problem() -> String? {
-        for row in rows where row.parent == nil {
+        for row in rows {
             let name = trimmedName(row)
             if name.isEmpty && (!row.isNew || !row.isBlank) { return "Every asset type needs a name." }
             if !name.isEmpty && rows.contains(where: {
-                $0.parent == nil && $0.code != row.code && trimmedName($0).lowercased() == name.lowercased()
+                $0.parent == row.parent && $0.code != row.code && trimmedName($0).lowercased() == name.lowercased()
             }) {
-                return "There is more than one asset type named \(name)."
+                return "There is more than one \(row.parent == nil ? "asset type" : "sub asset type") named \(name)."
             }
         }
         if let doubled = rows.first(where: { row in

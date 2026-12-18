@@ -19,6 +19,7 @@ private struct AnalysisContent: View {
     @State private var model: AnalysisViewModel
     @State private var reader = SpeechReader()
     @State private var opened: StockRef?
+    @State private var saving: SaveRequest?
 
     init(model: @autoclosure @escaping () -> AnalysisViewModel) {
         _model = State(wrappedValue: model())
@@ -29,7 +30,15 @@ private struct AnalysisContent: View {
             .background(Theme.background)
             .navigationTitle(model.subject.title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { generateMenu } }
+            .toolbar {
+                if let stock = subjectStock {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        AddToWatchlistButton(stock: stock) { saving = SaveRequest(stock: stock) }
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) { generateMenu }
+            }
+            .saveToWatchlistPopup($saving)
             .task { await model.load() }
             .navigationDestination(item: $opened) { StockScreen(stock: $0) }
             .onDisappear { reader.stop() }
@@ -96,6 +105,15 @@ private struct AnalysisContent: View {
         .refreshable { await model.load() }
     }
 
+    /// The stock or ETF the analysis is about, which can be saved to a watchlist.
+    private var subjectStock: StockRef? {
+        switch model.subject {
+        case let .stock(stock): stock
+        case let .etf(etf, _): etf
+        default: nil
+        }
+    }
+
     private func caption(_ analysis: SavedAnalysis) -> String {
         let when = analysis.generatedAt.map { " · " + $0.formatted(date: .abbreviated, time: .shortened) } ?? ""
         return "\(analysis.providerName)\(when). AI-generated estimates, can be wrong."
@@ -123,17 +141,20 @@ private struct AnalysisContent: View {
             if !line.text.isEmpty { Text(line.text) }
         }
         if let symbol = line.symbol {
-            Button {
-                opened = StockRef(market: model.subject.market, symbol: symbol, name: line.title ?? symbol)
-            } label: {
-                HStack {
-                    text
-                    Spacer()
-                    Image(systemName: "chevron.right").foregroundStyle(Theme.muted)
+            let stock = StockRef(market: model.subject.market, symbol: symbol, name: line.title ?? symbol)
+            HStack {
+                Button { opened = stock } label: {
+                    HStack {
+                        text
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(Theme.muted)
+                    }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens \(symbol)")
+                AddToWatchlistButton(stock: stock) { saving = SaveRequest(stock: stock) }
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Opens \(symbol), where it can be added to a watchlist")
         } else {
             text
         }

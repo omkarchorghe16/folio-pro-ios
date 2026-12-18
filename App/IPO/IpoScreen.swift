@@ -38,6 +38,7 @@ private struct IpoContent: View {
         .background(Theme.background)
         .navigationTitle("IPO")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { if model.canReorder && model.hasLoaded { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
         .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Company or symbol")
         .autocorrectionDisabled()
         .navigationDestination(item: $opened) { IpoDetailScreen(model: model, ipo: $0) }
@@ -66,14 +67,14 @@ private struct IpoContent: View {
                 Text(message).foregroundStyle(Theme.negative)
             }
             if !model.favorites.isEmpty {
-                Section("Favorites") { rows(model.favorites) }
+                Section("Favorites") { rows(model.favorites, favorites: true) }
             }
             if model.isLoading {
                 ProgressView("Loading IPOs…").frame(maxWidth: .infinity)
             } else if model.others.isEmpty && model.favorites.isEmpty && model.failures.isEmpty {
                 Text("No IPOs here.").foregroundStyle(Theme.muted)
             } else {
-                rows(model.others)
+                rows(model.others, favorites: false)
             }
         }
         .listStyle(.plain)
@@ -81,7 +82,7 @@ private struct IpoContent: View {
         .refreshable { await model.load() }
     }
 
-    private func rows(_ items: [IpoListing]) -> some View {
+    private func rows(_ items: [IpoListing], favorites: Bool) -> some View {
         ForEach(items) { ipo in
             let price = IpoView.priceRange(ipo, market: model.market)
             let size = IpoView.size(ipo.offerSize, market: model.market)
@@ -90,6 +91,9 @@ private struct IpoContent: View {
                        isOn: model.favoriteIDs.contains(ipo.id),
                        open: { opened = ipo }, toggle: { Task { await model.toggleFavorite(ipo) } })
         }
+        .onMove(perform: model.canReorder ? { source, destination in
+            Task { await model.move(favorites: favorites, from: source, to: destination) }
+        } : nil)
     }
 }
 

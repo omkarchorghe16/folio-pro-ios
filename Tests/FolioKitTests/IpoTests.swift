@@ -67,6 +67,22 @@ struct IpoViewModelTests {
         #expect(transport.requests.last?.url?.path == "/api/v1/users/1/favorite-ipos/us/B")
     }
 
+    @Test func draggingSavesTheOrderOfTheSectionAndAFailurePutsItBack() async throws {
+        let transport = StubTransport([reply(usJSON), reply(noIds), reply(noIds), reply("{}"), reply("{}", status: 500)])
+        let model = IpoViewModel(service: IpoService(client: client(transport)))
+        await model.load()
+        #expect(model.others.map(\.id) == ["B", "A", "C"])
+        await model.move(favorites: false, from: [2], to: 0)
+        #expect(model.others.map(\.id) == ["C", "B", "A"])
+        let put = try #require(transport.requests.last)
+        #expect(put.httpMethod == "PUT" && put.url?.path == "/api/v1/users/1/ipo-order/us")
+        #expect(String(decoding: put.httpBody ?? Data(), as: UTF8.self).contains(#""ipoIds":["C","B","A"]"#))
+        await model.move(favorites: false, from: [0], to: 3)
+        #expect(model.others.map(\.id) == ["C", "B", "A"] && model.message?.hasPrefix("The order was not saved.") == true)
+        model.query = "x"
+        #expect(!model.canReorder)
+    }
+
     @Test func oneFailedIndiaListLeavesTheOthers() async {
         let transport = StubTransport([reply("[]"), reply(noIds), reply(noIds),
                                        reply("{}", status: 500), reply(usJSON), reply("[]"), reply("[]"),

@@ -8,6 +8,8 @@ public protocol IpoServicing: Sendable {
     func favorites(market: WatchlistMarket) async throws -> [String]
     func order(market: WatchlistMarket) async throws -> [String]
     func setFavorite(market: WatchlistMarket, id: String, isFavorite: Bool) async throws
+    /// Saves the order of the IPO ids, top first; it applies in every status.
+    func saveOrder(market: WatchlistMarket, ids: [String]) async throws
 }
 
 /// IPOs from folio-market-feed-svc; favorites and the saved order from folio-portfolio-api.
@@ -49,7 +51,11 @@ public struct IpoService: IpoServicing {
                              body: Favorite(isFavorite: isFavorite))
     }
 
-    private struct Ids: Decodable, Sendable { let ipoIds: [String] }
+    public func saveOrder(market: WatchlistMarket, ids: [String]) async throws {
+        try await client.put(path: "/api/v1/users/\(userID)/ipo-order/\(segment(market))", body: Ids(ipoIds: ids))
+    }
+
+    private struct Ids: Codable, Sendable { let ipoIds: [String] }
     private struct Favorite: Encodable, Sendable { let isFavorite: Bool }
 }
 
@@ -73,4 +79,5 @@ public struct DemoIpoService: IpoServicing {
     public func favorites(market: WatchlistMarket) async throws -> [String] { [] }
     public func order(market: WatchlistMarket) async throws -> [String] { [] }
     public func setFavorite(market: WatchlistMarket, id: String, isFavorite: Bool) async throws {}
+    public func saveOrder(market: WatchlistMarket, ids: [String]) async throws {}
 }

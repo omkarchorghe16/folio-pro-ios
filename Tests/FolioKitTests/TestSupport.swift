@@ -63,6 +63,13 @@ final class FakeSectorsService: SectorsServicing, @unchecked Sendable {
 
     func favoriteSectorIDs(market: ResearchMarket) async throws -> Set<Int> { favorites }
     func sectorOrder(market: ResearchMarket) async throws -> [Int] { order }
+    var orderError: (any Error)?
+    private(set) var savedOrders: [[Int]] = []
+
+    func saveSectorOrder(market: ResearchMarket, ids: [Int]) async throws {
+        if let orderError { throw orderError }
+        lock.withLock { savedOrders.append(ids) }
+    }
 
     func setFavorite(market: ResearchMarket, sectorID: Int, isFavorite: Bool) async throws {
         if let favoriteError { throw favoriteError }

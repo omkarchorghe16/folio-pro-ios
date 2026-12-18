@@ -89,6 +89,24 @@ public final class MutualFundsViewModel {
         }
     }
 
+    /// Moves categories within a type. The new order shows at once and is put back, with a message, if saving fails.
+    public func moveCategories(in groupName: String, from source: IndexSet, to destination: Int) async {
+        guard let group = groups.first(where: { $0.name == groupName }) else { return }
+        let keys = group.categories.map(\.key)
+        let moved = ListOrder.moved(keys, from: source, to: destination)
+        guard moved != keys else { return }
+        let order = groups.flatMap { $0.name == groupName ? moved : $0.categories.map(\.key) }
+        let before = preferences.categoryOrder
+        message = nil
+        preferences.categoryOrder = order
+        do {
+            try await service.saveCategoryOrder(keys: order)
+        } catch {
+            preferences.categoryOrder = before
+            message = "The order was not saved. " + Self.message(error)
+        }
+    }
+
     public func toggleFavorite(category: FundCategory) async {
         let wanted = !isFavorite(category: category)
         await save(key: "category \(category.key)", wanted: wanted, apply: { favorite in

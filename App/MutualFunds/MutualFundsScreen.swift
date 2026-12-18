@@ -30,6 +30,7 @@ private struct MutualFundsContent: View {
             .background(Theme.background)
             .navigationTitle("Mutual Funds")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar { if !model.groups.isEmpty { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
             .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Fund name")
             .autocorrectionDisabled()
             .task(id: model.query) {
@@ -76,7 +77,7 @@ private struct MutualFundsContent: View {
                     Section("Favorite categories") { categoryRows(model.favoriteCategories) }
                 }
                 ForEach(model.groups) { group in
-                    Section(group.name) { categoryRows(group.categories) }
+                    Section(group.name) { categoryRows(group.categories, in: group.name) }
                 }
                 if model.groups.isEmpty {
                     Text("No funds yet. Run the mutual fund sync under More, Admin.").foregroundStyle(Theme.muted)
@@ -92,12 +93,15 @@ private struct MutualFundsContent: View {
         .refreshable { await model.load() }
     }
 
-    private func categoryRows(_ categories: [FundCategory]) -> some View {
+    private func categoryRows(_ categories: [FundCategory], in groupName: String? = nil) -> some View {
         ForEach(categories) { item in
             StarredRow(title: item.name, detail: "\(item.fundCount) \(item.fundCount == 1 ? "fund" : "funds")",
                        isOn: model.isFavorite(category: item),
                        open: { category = item }, toggle: { Task { await model.toggleFavorite(category: item) } })
         }
+        .onMove(perform: groupName.map { name in
+            { source, destination in Task { await model.moveCategories(in: name, from: source, to: destination) } }
+        })
     }
 
     private func fundRows(_ funds: [FundRow]) -> some View {

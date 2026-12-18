@@ -26,27 +26,14 @@ struct WatchlistWriteTests {
         try await watchlists.remove(symbol: "M&M", from: list)
         try await watchlists.setStockFavorite(market: .us, symbol: "AAA", isFavorite: true)
         try await watchlists.setListFavorite(id: 4, isFavorite: false)
-        _ = try await watchlists.exportCSV(market: .india)
 
         let sent = transport.requests.map { "\($0.httpMethod ?? "") \($0.url?.path ?? "")?\($0.url?.query ?? "")" }
         #expect(sent == ["POST /api/v1/watchlists/india/4/items?userId=1",
                          "DELETE /api/v1/watchlists/india/4/items/M&M?userId=1",
                          "PUT /api/v1/watchlists/us/favorite-symbols/AAA?userId=1",
-                         "PATCH /api/v1/watchlists/4/favorite?userId=1",
-                         "GET /api/v1/watchlists/export?market=India&userId=1"])
+                         "PATCH /api/v1/watchlists/4/favorite?userId=1"])
         #expect((transport.requests[0].httpBody?.count ?? 0) < 220)
         #expect(list.holds("bbb") && !list.holds("AAA"))
-    }
-
-    @Test func importSendsTheFileAndSaysWhatHappened() async throws {
-        let transport = StubTransport(json: #"{"watchlistsCreated":1,"watchlistsUpdated":2,"itemsCreated":3,"itemsSkipped":1,"itemsInvalid":0,"watchlistNames":["A"]}"#)
-        let summary = try await service(transport).importCSV(market: .us, fileName: "a\".csv", contents: Data("A\nAAA\n".utf8))
-        #expect(summary.message == "Imported: 1 new watchlist, 2 existing watchlists updated; 3 symbols added, 1 already present.")
-        let request = try #require(transport.requests.first)
-        #expect(request.url?.query == "market=USA&userId=1")
-        #expect(request.value(forHTTPHeaderField: "Content-Type")?.hasPrefix("multipart/form-data; boundary=") == true)
-        let body = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
-        #expect(body.contains("name=\"file\"; filename=\"a.csv\"") && body.contains("A\nAAA\n"))
     }
 }
 
@@ -79,10 +66,18 @@ struct WatchlistActionTests {
         #expect(!failed.lists[0].items[0].isFavorite && !failed.lists[0].isFavorite)
     }
 
-    @Test func tooLargeAFileIsNotSent() async {
-        let model = await model([])
-        await model.importCSV(fileName: "big.csv", contents: Data(count: 5 * 1024 * 1024 + 1))
-        #expect(model.actionMessage == "CSV files must be 5 MB or smaller.")
+    @Test func draggingListsSavesTheOrderForTheUserAndAFailurePutsItBack() async throws {
+        let two = #"[{"id":1,"name":"A","market":"INDIA","currency":"INR","isFavorite":false,"items":[]},{"id":2,"name":"B","market":"INDIA","currency":"INR","isFavorite":false,"items":[]}]"#
+        let transport = StubTransport([reply(two), reply("", status: 204), reply("{}", status: 500)])
+        let model = WatchlistsViewModel(service: service(transport), market: .india)
+        await model.load()
+        await model.moveLists(from: [1], to: 0)
+        #expect(model.lists.map(\.id) == [2, 1])
+        let put = try #require(transport.requests.last)
+        #expect(put.httpMethod == "PUT" && put.url?.path == "/api/v1/watchlists/india/order" && put.url?.query == "userId=1")
+        #expect(String(decoding: put.httpBody ?? Data(), as: UTF8.self) == #"{"watchlistIds":[2,1]}"#)
+        await model.moveLists(from: [0], to: 2)
+        #expect(model.lists.map(\.id) == [2, 1] && model.actionMessage?.hasPrefix("The order was not saved.") == true)
     }
 
     @Test func addingFromTheSearchOnce() async {
@@ -102,5 +97,52 @@ struct WatchlistActionTests {
                                       stockData: DemoStockDataService(), watchlists: service(transport))
         await page.add(to: Watchlist(id: 1, name: "Core", market: .us, currency: "USD"))
         #expect(page.addError == "Not added to Core. Duplicate")
+    }
+}
+
+private struct FakeSymbols: SymbolSearchServicing {
+    let known: [String]
+    func search(market: WatchlistMarket, query: String, type: String?) async throws -> [SymbolMatch] {
+        known.filter { $0.localizedCaseInsensitiveContains(query) }.map { SymbolMatch(symbol: $0, name: $0) }
+    }
+}
+
+@MainActor
+struct SaveToWatchlistTests {
+    private let stock = StockRef(market: .india, symbol: "CCC", name: "Gamma Ltd")
+
+    @Test func marksTheListsThatHoldItAndSavesToAnother() async throws {
+        let two = #"[{"id":4,"name":"Ideas","market":"India","currency":"INR","isFavorite":false,"items":[{"id":1,"symbol":"CCC.NS","name":"Gamma","isFavorite":false}]},{"id":5,"name":"Core","market":"India","currency":"INR","isFavorite":false,"items":[]}]"#
+        let saved = #"[{"id":9,"symbol":"CCC","name":"Gamma Ltd","isFavorite":false}]"#
+        let transport = StubTransport([reply(two), reply(saved)])
+        let model = SaveToWatchlistModel(stock: stock, watchlists: service(transport), symbols: FakeSymbols(known: ["CCC"]))
+        await model.load()
+        #expect(model.state == .loaded && model.warning == nil)
+        #expect(model.lists.map { model.holds($0) } == [true, false])
+
+        await model.add(to: model.lists[0])
+        #expect(transport.requests.count == 1, "a list that holds it is not sent again")
+        await model.add(to: model.lists[1])
+        let post = try #require(transport.requests.last)
+        #expect(post.httpMethod == "POST" && post.url?.path == "/api/v1/watchlists/india/5/items")
+        #expect(model.lists.map { model.holds($0) } == [true, true])
+        #expect(model.note == "CCC added to Core." && model.addedTo == ["Core"])
+    }
+
+    @Test func warnsAboutAnUnknownTickerAndReportsAFailedSave() async {
+        let one = #"[{"id":5,"name":"Core","market":"India","currency":"INR","isFavorite":false,"items":[]}]"#
+        let transport = StubTransport([reply(one), reply("{}", status: 500)])
+        let model = SaveToWatchlistModel(stock: stock, watchlists: service(transport), symbols: FakeSymbols(known: ["ZZZ"]))
+        await model.load()
+        #expect(model.warning?.contains("not in the NSE symbol list") == true)
+        await model.add(to: model.lists[0])
+        #expect(!model.holds(model.lists[0]) && model.note?.hasPrefix("CCC was not added to Core.") == true)
+        #expect(model.addedTo.isEmpty)
+    }
+
+    @Test func aFailedLoadIsReported() async {
+        let model = SaveToWatchlistModel(stock: stock, watchlists: service(StubTransport(json: "{}", status: 500)))
+        await model.load()
+        guard case .failed = model.state else { Issue.record("expected a failure"); return }
     }
 }

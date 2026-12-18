@@ -7,6 +7,8 @@ public protocol SectorsServicing: Sendable {
     /// The user's saved order of the sector list (ids; sectors it does not name follow).
     func sectorOrder(market: ResearchMarket) async throws -> [Int]
     func setFavorite(market: ResearchMarket, sectorID: Int, isFavorite: Bool) async throws
+    /// Saves the order of the whole list (ids, top first).
+    func saveSectorOrder(market: ResearchMarket, ids: [Int]) async throws
 }
 
 /// Sector lists from folio-market-feed-svc (`/api/research/sectors`) and the user's favorites and order from
@@ -38,10 +40,14 @@ public struct SectorsService: SectorsServicing {
         try await client.put(path: "\(userPath("favorite-sectors", market))/\(sectorID)", body: FavoriteBody(isFavorite: isFavorite))
     }
 
+    public func saveSectorOrder(market: ResearchMarket, ids: [Int]) async throws {
+        try await client.put(path: userPath("sector-order", market), body: SectorIDs(sectorIds: ids))
+    }
+
     private func userPath(_ resource: String, _ market: ResearchMarket) -> String {
         "/api/v1/users/\(userID)/\(resource)/\(market.pathSegment)"
     }
 
-    private struct SectorIDs: Decodable, Sendable { let sectorIds: [Int] }
+    private struct SectorIDs: Codable, Sendable { let sectorIds: [Int] }
     private struct FavoriteBody: Encodable, Sendable { let isFavorite: Bool }
 }

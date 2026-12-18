@@ -1,9 +1,8 @@
 import FolioKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// US and India watchlists: pick a list, see its stocks (favorites first) with prices, add,
-/// remove and star them, and import or export CSV.
+/// remove and star them.
 struct WatchlistsScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
@@ -28,8 +27,7 @@ private struct WatchlistsContent: View {
     @State private var model: WatchlistsViewModel
     @State private var adding: AddStockViewModel?
     @State private var removes: WatchlistItem?
-    @State private var exported: ExportedFile?
-    @State private var importsFile = false
+    @State private var reordersLists = false
     @Environment(AppEnvironmentModel.self) private var environment
 
     init(service: any WatchlistsServicing, marketData: any MarketDataServicing) {
@@ -58,19 +56,17 @@ private struct WatchlistsContent: View {
             }
             if model.lists.count > 1 {
                 ToolbarItem(placement: .topBarTrailing) { listMenu }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Reorder lists", systemImage: "arrow.up.arrow.down") { reordersLists = true }
+                }
             }
-            ToolbarItem(placement: .topBarLeading) { fileMenu }
+            ToolbarItem(placement: .topBarLeading) { favoriteButton }
         }
         // Also after the stock page, which can add to a list.
         .onAppear { Task { await model.load() } }
         .navigationDestination(for: StockRef.self) { StockScreen(stock: $0) }
-        .sheet(item: $adding, onDismiss: { Task { await model.load() } }) { AddStockSheet(model: $0) }
-        .sheet(item: $exported) { file in
-            ShareLink(item: file.url) { Label("Share \(file.url.lastPathComponent)", systemImage: "square.and.arrow.up") }
-                .buttonStyle(.borderedProminent)
-                .presentationDetents([.height(160)])
-        }
-        .fileImporter(isPresented: $importsFile, allowedContentTypes: [.commaSeparatedText, .plainText]) { importFile($0) }
+        .popup(item: $adding, onDismiss: { Task { await model.load() } }) { AddStockSheet(model: $0) }
+        .popup(isPresented: $reordersLists) { ReorderListsPopup(model: model) }
         .confirmationDialog("Remove \(removes?.symbol ?? "this stock")?", isPresented: Binding(
             get: { removes != nil }, set: { if !$0 { removes = nil } }), titleVisibility: .visible, presenting: removes) { item in
             Button("Remove from \(model.selected?.name ?? "list")", role: .destructive) {
@@ -84,41 +80,11 @@ private struct WatchlistsContent: View {
         adding = AddStockViewModel(list: list, symbols: symbols, service: model.service)
     }
 
-    private var fileMenu: some View {
-        Menu {
-            if let list = model.selected {
-                Button(list.isFavorite ? "Remove list from favorites" : "Make list a favorite",
-                       systemImage: list.isFavorite ? "star.slash" : "star") { Task { await model.toggleFavorite(list: list) } }
-            }
-            Button("Import CSV", systemImage: "square.and.arrow.down") { importsFile = true }
-                .disabled(model.isImporting)
-            Button("Export CSV", systemImage: "square.and.arrow.up") { Task { await export() } }
-        } label: {
-            Label("List actions", systemImage: "ellipsis.circle")
+    @ViewBuilder private var favoriteButton: some View {
+        if let list = model.selected {
+            Button(list.isFavorite ? "Remove list from favorites" : "Make list a favorite",
+                   systemImage: list.isFavorite ? "star.fill" : "star") { Task { await model.toggleFavorite(list: list) } }
         }
-    }
-
-    private func export() async {
-        guard let data = await model.exportCSV() else { return }
-        let url = FileManager.default.temporaryDirectory
-            .appending(path: "\(model.market.title.lowercased())-watchlists.csv")
-        do {
-            try data.write(to: url)
-            exported = ExportedFile(url: url)
-        } catch {
-            model.report("The CSV file could not be written.")
-        }
-    }
-
-    private func importFile(_ result: Result<URL, any Error>) {
-        guard case let .success(url) = result else { return }
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url) else {
-            model.report("The file could not be read.")
-            return
-        }
-        Task { await model.importCSV(fileName: url.lastPathComponent, contents: data) }
     }
 
     @ViewBuilder private var content: some View {
@@ -197,9 +163,35 @@ private struct WatchlistsContent: View {
     }
 }
 
-private struct ExportedFile: Identifiable {
-    let url: URL
-    var id: URL { url }
+/// Drag the lists into your own order; each move is saved at once. The same order is used on the web.
+private struct ReorderListsPopup: View {
+    let model: WatchlistsViewModel
+    @Environment(\.dismiss) private var systemDismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(model.lists) { list in
+                    HStack {
+                        Text(list.name)
+                        if list.isFavorite { Image(systemName: "star.fill").foregroundStyle(Theme.accent).accessibilityLabel("Favorite") }
+                        Spacer()
+                        Text("\(list.items.count)").foregroundStyle(Theme.muted)
+                    }
+                    .listRowBackground(Theme.panel)
+                }
+                .onMove { source, destination in Task { await model.moveLists(from: source, to: destination) } }
+                if let message = model.actionMessage {
+                    Text(message).foregroundStyle(Theme.negative).listRowBackground(Theme.panel)
+                }
+            }
+            .environment(\.editMode, .constant(.active))
+            .themedScroll()
+            .navigationTitle("Order of \(model.market.title) lists")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismissPopup(systemDismiss) } } }
+        }
+    }
 }
 
 #Preview {

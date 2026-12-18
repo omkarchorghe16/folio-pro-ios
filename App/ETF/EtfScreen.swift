@@ -38,6 +38,7 @@ private struct EtfContent: View {
         .background(Theme.background)
         .navigationTitle("ETFs")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { if model.canReorderTypes && !model.catalog.categories.isEmpty { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
         .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Type or ticker")
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
@@ -68,10 +69,10 @@ private struct EtfContent: View {
                 Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
             }
             if !model.favoriteTypes.isEmpty {
-                Section("Favorite types") { rows(model.favoriteTypes) }
+                Section("Favorite types") { rows(model.favoriteTypes, favorites: true) }
             }
             if !model.otherTypes.isEmpty {
-                Section("ETF types") { rows(model.otherTypes) }
+                Section("ETF types") { rows(model.otherTypes, favorites: false) }
             }
             if model.shownTypes.isEmpty {
                 Text(model.query.isEmpty ? "This market has no ETF types yet." : "Nothing matches.")
@@ -83,12 +84,15 @@ private struct EtfContent: View {
         .refreshable { await model.load() }
     }
 
-    private func rows(_ types: [EtfGroup]) -> some View {
+    private func rows(_ types: [EtfGroup], favorites: Bool) -> some View {
         ForEach(types) { type in
             let count = model.etfs(in: type).count
             StarredRow(title: type.name, detail: "\(count) \(count == 1 ? "ETF" : "ETFs")", isOn: type.favorite,
                        open: { opened = type.id }, toggle: { Task { await model.toggleFavorite(type: type) } })
         }
+        .onMove(perform: model.canReorderTypes ? { source, destination in
+            Task { await model.moveTypes(favorites: favorites, from: source, to: destination) }
+        } : nil)
     }
 }
 
@@ -97,6 +101,7 @@ private struct EtfTypeScreen: View {
     let model: EtfViewModel
     let typeID: Int
     @State private var opened: AnalysisSubject?
+    @State private var saving: SaveRequest?
 
     var body: some View {
         List {
@@ -122,10 +127,13 @@ private struct EtfTypeScreen: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            let stock = StockRef(market: model.market, symbol: etf.symbol, name: etf.name ?? etf.symbol)
+                            AddToWatchlistButton(stock: stock) { saving = SaveRequest(stock: stock) }
                             StarButton(isOn: etf.favorite, name: etf.symbol) { Task { await model.toggleFavorite(etf: etf) } }
                         }
                         .listRowBackground(Theme.panel)
                     }
+                    .onMove { source, destination in Task { await model.moveEtfs(in: type, from: source, to: destination) } }
                     if type.etfIds.isEmpty {
                         Text("No ETF here yet.").foregroundStyle(Theme.muted)
                     }
@@ -135,9 +143,11 @@ private struct EtfTypeScreen: View {
             }
         }
         .themedScroll()
+        .toolbar { if (model.type(typeID)?.etfIds.count ?? 0) > 1 { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
         .navigationTitle(model.type(typeID)?.name ?? "ETF type")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }
+        .saveToWatchlistPopup($saving)
         .task { if let type = model.type(typeID) { await model.loadPrices(of: type) } }
     }
 }

@@ -82,6 +82,22 @@ public final class SectorsViewModel {
         }
     }
 
+    /// Moves rows of the shown list by dragging. The new order shows at once and is put back if saving fails.
+    public func move(from source: IndexSet, to destination: Int) async {
+        let before = order
+        let askedMarket = market
+        let ids = ListOrder.moved(arranged.map(\.id), from: source, to: destination)
+        guard ids != arranged.map(\.id) else { return }
+        actionError = nil
+        order = ids
+        do {
+            try await service.saveSectorOrder(market: askedMarket, ids: ids)
+        } catch {
+            if askedMarket == market { order = before }
+            actionError = "The order could not be saved. " + Self.message(for: error)
+        }
+    }
+
     public func clearActionError() { actionError = nil }
 
     private func setLocal(_ id: Int, isFavorite: Bool) {

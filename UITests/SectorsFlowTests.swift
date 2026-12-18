@@ -55,6 +55,27 @@ final class SectorsFlowTests: XCTestCase {
         attach(app, "watchlists")
     }
 
+    @MainActor func testReorderPopupOpensInTheMiddleAndEditModeShowsHandles() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Watchlists"].tap()
+        XCTAssertTrue(app.staticTexts["MSFT"].waitForExistence(timeout: 5))
+        app.buttons["Reorder lists"].tap()
+        XCTAssertTrue(app.navigationBars["Order of US lists"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Favorites"].exists && app.staticTexts["Core"].exists)
+        attach(app, "reorder-lists-popup")
+        app.buttons["Done"].tap()
+        XCTAssertFalse(app.navigationBars["Order of US lists"].waitForExistence(timeout: 2))
+
+        app.tabBars.buttons["Research"].tap()
+        app.buttons["Sectors"].tap()
+        XCTAssertTrue(app.staticTexts["Banks"].waitForExistence(timeout: 5))
+        app.buttons["Edit"].tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 3))
+        attach(app, "sectors-edit-mode")
+    }
+
     @MainActor func testPortfolioShowsTotalsAllocationAndHoldings() {
         let app = XCUIApplication()
         app.launchArguments = ["-FolioDemo"]
@@ -178,6 +199,28 @@ final class SectorsFlowTests: XCTestCase {
         app.buttons["Stop"].tap()
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Gamma Ltd")).firstMatch.tap()
         XCTAssertTrue(app.navigationBars["CCC"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor func testPlusBesideATickerAsksWhichWatchlistAndSaves() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Research"].tap()
+        app.buttons["Sectors"].tap()
+        let sector = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Semiconductors")).firstMatch
+        let first = sector.waitForExistence(timeout: 5) ? sector : app.cells.firstMatch.buttons.firstMatch
+        first.tap()
+        XCTAssertTrue(app.staticTexts["A made-up analysis for demos."].waitForExistence(timeout: 5))
+        app.buttons["Add CCC to a watchlist"].tap()
+        XCTAssertTrue(app.navigationBars["Add CCC"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Add CCC to Core"].waitForExistence(timeout: 3))
+        attach(app, "save-to-watchlist-popup")
+        app.buttons["Add CCC to Core"].tap()
+        XCTAssertTrue(app.staticTexts["CCC added to Core."].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Core, already holds CCC"].waitForExistence(timeout: 3))
+        attach(app, "save-to-watchlist-saved")
+        app.buttons["Done"].tap()
+        XCTAssertFalse(app.navigationBars["Add CCC"].waitForExistence(timeout: 2))
     }
 
     @MainActor func testEtfTypesOpenWithPricesAndAnalysis() {

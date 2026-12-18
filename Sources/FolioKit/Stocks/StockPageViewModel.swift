@@ -88,7 +88,7 @@ public final class StockPageViewModel {
     }
 
     private func loadWatchlists() async {
-        lists = (try? await watchlists.watchlists(market: stock.market)).map(Watchlist.arranged)
+        lists = try? await watchlists.watchlists(market: stock.market)
     }
 
     /// Saves the stock to a list that does not have it yet.

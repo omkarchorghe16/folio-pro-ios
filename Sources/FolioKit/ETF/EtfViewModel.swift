@@ -99,6 +99,56 @@ public final class EtfViewModel {
         }
     }
 
+    /// Types can be moved while the list is not filtered.
+    public var canReorderTypes: Bool { query.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// Moves types within the favorites or within the others. The new order shows at once and is put back, with a
+    /// message, if saving fails.
+    public func moveTypes(favorites inFavorites: Bool, from source: IndexSet, to destination: Int) async {
+        guard canReorderTypes else { return }
+        let section = (inFavorites ? favoriteTypes : otherTypes).map(\.id)
+        let moved = ListOrder.moved(section, from: source, to: destination)
+        guard moved != section else { return }
+        let first = inFavorites ? moved : favoriteTypes.map(\.id)
+        let second = inFavorites ? otherTypes.map(\.id) : moved
+        let ids = first + second
+        let before = catalog
+        let asked = market
+        message = nil
+        // The types take the places the types had; groups of the other kind stay where they are.
+        let byID = Dictionary(catalog.categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var newTypes = ids.compactMap { byID[$0] }.makeIterator()
+        catalog.categories = catalog.categories.map { $0.kind == "TYPE" ? (newTypes.next() ?? $0) : $0 }
+        do {
+            try await service.saveTypeOrder(market: asked, ids: ids)
+        } catch {
+            if asked == market { catalog = before }
+            message = "The order was not saved. " + Self.message(error)
+        }
+    }
+
+    /// Moves ETFs within a type.
+    public func moveEtfs(in type: EtfGroup, from source: IndexSet, to destination: Int) async {
+        let ids = ListOrder.moved(type.etfIds, from: source, to: destination)
+        guard ids != type.etfIds else { return }
+        let before = catalog
+        let asked = market
+        message = nil
+        setEtfIDs(ids, of: type.id)
+        do {
+            try await service.saveEtfOrder(market: asked, typeID: type.id, ids: ids)
+        } catch {
+            if asked == market { catalog = before }
+            message = "The order was not saved. " + Self.message(error)
+        }
+    }
+
+    private func setEtfIDs(_ ids: [Int], of typeID: Int) {
+        for index in catalog.categories.indices where catalog.categories[index].id == typeID {
+            catalog.categories[index].etfIds = ids
+        }
+    }
+
     public func toggleFavorite(type: EtfGroup) async {
         let wanted = !type.favorite
         await save(key: "type \(type.id)", apply: { self.mark(typeID: type.id, $0) }, wanted: wanted) {

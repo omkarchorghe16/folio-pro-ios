@@ -87,7 +87,7 @@ public enum FundSort: String, CaseIterable, Identifiable, Sendable {
 public struct FundPreferences: Decodable, Equatable, Sendable {
     public var favoriteFunds: [String]
     public var favoriteCategories: [String]
-    public let categoryOrder: [String]
+    public var categoryOrder: [String]
 
     public init(favoriteFunds: [String] = [], favoriteCategories: [String] = [], categoryOrder: [String] = []) {
         self.favoriteFunds = favoriteFunds

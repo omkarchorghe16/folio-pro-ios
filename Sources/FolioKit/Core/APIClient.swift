@@ -47,23 +47,6 @@ public struct APIClient: Sendable {
         try await perform(method: "GET", path: path, query: query, body: nil as EmptyBody?)
     }
 
-    /// Uploads one file as `multipart/form-data` under the field `file`.
-    public func upload<Answer: Decodable & Sendable>(
-        _ type: Answer.Type, path: String, query: [String: String], fileName: String, contents: Data
-    ) async throws -> Answer {
-        var request = try makeRequest(method: "POST", path: path, query: query, body: nil as EmptyBody?)
-        let boundary = "folio-\(UUID().uuidString)"
-        let safeName = fileName.filter { !"\"\r\n".contains($0) }
-        var body = Data(("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(safeName)\"\r\n"
-            + "Content-Type: text/csv\r\n\r\n").utf8)
-        body.append(contents)
-        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
-        request.httpBody = body
-        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = 120
-        return try decode(type, from: try await send(request), path: path)
-    }
-
     public func post<Body: Encodable & Sendable, Answer: Decodable & Sendable>(
         _ type: Answer.Type, path: String, query: [String: String], body: Body
     ) async throws -> Answer {

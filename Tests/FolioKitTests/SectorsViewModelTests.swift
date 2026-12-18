@@ -85,4 +85,18 @@ struct SectorsViewModelTests {
         #expect(model.market == .india)
         #expect(model.state == .loaded)
     }
+
+    @Test func draggingSavesTheNewOrderAndAFailurePutsItBack() async {
+        let service = makeService()
+        let model = SectorsViewModel(service: service)
+        await model.load()
+        await model.move(from: [3], to: 1)
+        #expect(model.arranged.map(\.id) == [1, 2, 4, 3])
+        #expect(service.savedOrders == [[1, 2, 4, 3]])
+
+        service.orderError = APIError.network("offline")
+        await model.move(from: [0], to: 3)
+        #expect(model.arranged.map(\.id) == [1, 2, 4, 3])
+        #expect(model.actionError?.hasPrefix("The order could not be saved.") == true)
+    }
 }

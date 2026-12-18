@@ -45,6 +45,7 @@ private struct SectorsContent: View {
         .background(Theme.background)
         .navigationTitle("Sectors")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { if !model.sectors.isEmpty { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
         .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }
         .task { if model.state == .idle { await model.load() } }
         .alert("Could not save", isPresented: actionErrorBinding) {
@@ -90,6 +91,7 @@ private struct SectorsContent: View {
                 }
                 .listRowBackground(Theme.panel)
             }
+            .onMove { source, destination in Task { await model.move(from: source, to: destination) } }
         }
         .listStyle(.plain)
         .themedScroll()

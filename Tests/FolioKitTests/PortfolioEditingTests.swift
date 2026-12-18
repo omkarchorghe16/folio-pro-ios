@@ -156,6 +156,32 @@ struct EntryFormTests {
         #expect(suggested.rows[2].value == "310")
     }
 
+    @Test func renamingAddingSubAndDeletingAreSentAsTheWebAppSendsThem() async throws {
+        let transport = StubTransport(json: monthJSON)
+        let model = await form(transport)
+        model.rows[model.rows.firstIndex { $0.code == "GOLD" }!].name = "Gold & silver"
+        model.addSubAssetType(to: "GOLD")
+        #expect(model.subRows(of: "GOLD").count == 2)
+        model.delete("COINS")
+        #expect(model.rows.first { $0.code == "COINS" }?.isHidden == true)
+        let new = model.subRows(of: "GOLD").first { $0.isNew }!
+        model.rows[model.rows.firstIndex { $0.code == new.code }!].name = "Bars"
+        _ = await model.save(confirmedClear: true)
+        let sent = try JSONDecoder().decode(PortfolioMonthRequest.self, from: try #require(transport.requests.last?.httpBody))
+        #expect(sent.assetTypes.map(\.name) == ["Gold & silver"])
+        #expect(Set(sent.subAssetTypes.map(\.name)) == ["Coins", "Bars"])
+        #expect(sent.subAssetTypes.first { $0.name == "Coins" }?.hidden == true)
+        #expect(!sent.entries.contains { $0.subAssetType == "COINS" })
+    }
+
+    @Test func aNewTypeThatIsDeletedJustGoesAway() async {
+        let model = await form(StubTransport(json: monthJSON))
+        model.addAssetType()
+        let code = model.rows.last!.code
+        model.delete(code)
+        #expect(!model.rows.contains { $0.code == code })
+    }
+
     @Test func aFailedLoadCannotBeSaved() async {
         let model = await form(StubTransport(json: "{}", status: 500))
         guard case .failed = model.state else { Issue.record("expected failure"); return }

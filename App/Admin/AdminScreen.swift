@@ -64,7 +64,7 @@ private struct AdminContent: View {
         .navigationTitle("Admin")
         .navigationBarTitleDisplayMode(.inline)
         .task { await model.loadPrompts() }
-        .sheet(item: $edited, onDismiss: { Task { await model.loadPrompts() } }) {
+        .popup(item: $edited, onDismiss: { Task { await model.loadPrompts() } }) {
             PromptEditorSheet(summary: $0, service: model.service)
         }
         .confirmationDialog(confirming?.confirm ?? "", isPresented: Binding(

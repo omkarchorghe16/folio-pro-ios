@@ -4,7 +4,7 @@ import SwiftUI
 /// Adds a stock or ETF holding, or changes one.
 struct HoldingEditorSheet: View {
     @State private var model: HoldingFormModel
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var systemDismiss
     private let onSaved: () async -> Void
 
     init(model: HoldingFormModel, onSaved: @escaping () async -> Void) {
@@ -29,13 +29,12 @@ struct HoldingEditorSheet: View {
             .navigationTitle(model.holding == nil ? "Add holding" : "Edit holding")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismissPopup(systemDismiss) } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }.disabled(model.choice == nil || model.isSaving)
                 }
             }
         }
-        .interactiveDismissDisabled(model.isSaving)
         .task { await model.loadSectors() }
     }
 
@@ -96,7 +95,7 @@ struct HoldingEditorSheet: View {
 
     private func save() async {
         guard await model.save() else { return }
-        dismiss()
+        dismissPopup(systemDismiss)
         await onSaved()
     }
 }

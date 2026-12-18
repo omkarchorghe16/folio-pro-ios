@@ -27,13 +27,6 @@ struct WatchlistsTests {
         let c = WatchlistItem(id: 3, symbol: "A", name: "a")
         let list = Watchlist(id: 1, name: "x", market: .us, currency: "USD", items: [a, b, c])
         #expect(list.sortedItems.map(\.symbol) == ["C", "A", "B"])
-
-        let lists = [
-            Watchlist(id: 1, name: "beta", market: .us, currency: "USD"),
-            Watchlist(id: 2, name: "Zed", market: .us, currency: "USD", isFavorite: true),
-            Watchlist(id: 3, name: "alpha", market: .us, currency: "USD"),
-        ]
-        #expect(Watchlist.arranged(lists).map(\.id) == [2, 3, 1])
     }
 }
 
@@ -44,10 +37,7 @@ private final class FakeWatchlistsService: WatchlistsServicing, @unchecked Senda
     func remove(symbol: String, from list: Watchlist) async throws {}
     func setStockFavorite(market: WatchlistMarket, symbol: String, isFavorite: Bool) async throws {}
     func setListFavorite(id: Int, isFavorite: Bool) async throws {}
-    func exportCSV(market: WatchlistMarket) async throws -> Data { Data() }
-    func importCSV(market: WatchlistMarket, fileName: String, contents: Data) async throws -> WatchlistImportSummary {
-        throw APIError.network("unused")
-    }
+    func saveListOrder(market: WatchlistMarket, ids: [Int]) async throws {}
 }
 
 @MainActor

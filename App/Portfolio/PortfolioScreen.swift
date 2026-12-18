@@ -78,7 +78,7 @@ private struct PortfolioContent: View {
             }
         }
         .environment(\.amountsHidden, amountsHidden)
-        .sheet(item: $editsEntries) { model in
+        .popup(item: $editsEntries) { model in
             EntryEditorSheet(service: model.service, market: model.market) { await model.entriesSaved(retyped: $0) }
         }
         .task { if overview.markets.allSatisfy({ $0.state == .idle }) { await overview.load() } }
@@ -154,7 +154,7 @@ private struct MarketList: View {
 
     var body: some View {
         content
-            .sheet(item: $holdingForm) { form in
+            .popup(item: $holdingForm) { form in
                 HoldingEditorSheet(model: form) { await model.load() }
             }
             .confirmationDialog("Delete \(deletes?.symbol ?? "this holding")?", isPresented: Binding(

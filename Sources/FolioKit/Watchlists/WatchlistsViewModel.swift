@@ -23,7 +23,6 @@ public final class WatchlistsViewModel {
 
     /// The outcome of a change that failed, or of an import.
     public private(set) var actionMessage: String?
-    public private(set) var isImporting = false
     private var favoritesInFlight: Set<String> = []
 
     private var loadCount = 0
@@ -67,7 +66,7 @@ public final class WatchlistsViewModel {
         let thisLoad = loadCount
         if lists.isEmpty { state = .loading }
         do {
-            let loaded = Watchlist.arranged(try await service.watchlists(market: market))
+            let loaded = try await service.watchlists(market: market)
             guard thisLoad == loadCount else { return }
             lists = loaded
             if !loaded.contains(where: { $0.id == selectedID }) { selectedID = loaded.first?.id }
@@ -110,6 +109,22 @@ public final class WatchlistsViewModel {
         }
     }
 
+    /// Moves lists by dragging. The new order shows at once and is put back, with a message, if saving fails.
+    public func moveLists(from source: IndexSet, to destination: Int) async {
+        let before = lists
+        let asked = market
+        let moved = ListOrder.moved(lists, from: source, to: destination)
+        guard moved.map(\.id) != before.map(\.id) else { return }
+        actionMessage = nil
+        lists = moved
+        do {
+            try await service.saveListOrder(market: asked, ids: moved.map(\.id))
+        } catch {
+            if asked == market { lists = before }
+            actionMessage = "The order was not saved. " + Self.message(error)
+        }
+    }
+
     public func toggleFavorite(list: Watchlist) async {
         let key = "list \(list.id)"
         guard favoritesInFlight.insert(key).inserted else { return }
@@ -124,36 +139,6 @@ public final class WatchlistsViewModel {
             actionMessage = "The favorite was not saved. " + Self.message(error)
         }
     }
-
-    /// Nil, with a message, when the file cannot be had.
-    public func exportCSV() async -> Data? {
-        actionMessage = nil
-        do {
-            return try await service.exportCSV(market: market)
-        } catch {
-            actionMessage = "Exporting the CSV failed. " + Self.message(error)
-            return nil
-        }
-    }
-
-    public func importCSV(fileName: String, contents: Data) async {
-        guard !isImporting else { return }
-        guard contents.count <= 5 * 1024 * 1024 else {
-            actionMessage = "CSV files must be 5 MB or smaller."
-            return
-        }
-        isImporting = true
-        defer { isImporting = false }
-        do {
-            let summary = try await service.importCSV(market: market, fileName: fileName, contents: contents)
-            actionMessage = summary.message
-            await load()
-        } catch {
-            actionMessage = "The import failed. " + Self.message(error)
-        }
-    }
-
-    public func report(_ message: String) { actionMessage = message }
 
     private func mark(_ symbol: String, _ isFavorite: Bool) {
         lists = lists.map { list in

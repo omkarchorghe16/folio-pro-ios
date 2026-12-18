@@ -8,8 +8,8 @@ public protocol WatchlistsServicing: Sendable {
     /// Stars the stock in all of the user's watchlists of the market.
     func setStockFavorite(market: WatchlistMarket, symbol: String, isFavorite: Bool) async throws
     func setListFavorite(id: Int, isFavorite: Bool) async throws
-    func exportCSV(market: WatchlistMarket) async throws -> Data
-    func importCSV(market: WatchlistMarket, fileName: String, contents: Data) async throws -> WatchlistImportSummary
+    /// Saves the order of the user's watchlists of the market, top first.
+    func saveListOrder(market: WatchlistMarket, ids: [Int]) async throws
 }
 
 /// Watchlists from folio-portfolio-api (`/api/v1/watchlists`).
@@ -47,14 +47,8 @@ public struct WatchlistsService: WatchlistsServicing {
         try await client.patch(path: "\(base)/\(id)/favorite", query: user, body: Favorite(isFavorite: isFavorite))
     }
 
-    public func exportCSV(market: WatchlistMarket) async throws -> Data {
-        try await client.getData(path: "\(base)/export", query: user.merging(["market": market.portfolioPath]) { first, _ in first })
-    }
-
-    public func importCSV(market: WatchlistMarket, fileName: String, contents: Data) async throws -> WatchlistImportSummary {
-        try await client.upload(WatchlistImportSummary.self, path: "\(base)/import",
-                                query: user.merging(["market": market == .us ? "USA" : "India"]) { first, _ in first },
-                                fileName: fileName, contents: contents)
+    public func saveListOrder(market: WatchlistMarket, ids: [Int]) async throws {
+        try await client.put(path: "\(base)/\(segment(market))/order", query: user, body: ListOrderBody(watchlistIds: ids))
     }
 
     private func segment(_ market: WatchlistMarket) -> String { market == .us ? "us" : "india" }
@@ -63,6 +57,7 @@ public struct WatchlistsService: WatchlistsServicing {
     private struct NewItem: Encodable, Sendable { let symbol: String; let name: String }
     private struct NewItems: Encodable, Sendable { let items: [NewItem] }
     private struct Favorite: Encodable, Sendable { let isFavorite: Bool }
+    private struct ListOrderBody: Encodable, Sendable { let watchlistIds: [Int] }
 }
 
 public struct DemoWatchlistsService: WatchlistsServicing {
@@ -74,8 +69,8 @@ public struct DemoWatchlistsService: WatchlistsServicing {
             WatchlistItem(id: 2, symbol: "AAPL", name: "Apple"),
         ]
         return [
-            Watchlist(id: 2, name: "Core", market: market, currency: market == .us ? "USD" : "INR", items: items),
             Watchlist(id: 1, name: "Favorites", market: market, currency: market == .us ? "USD" : "INR", isFavorite: true, items: [items[0]]),
+            Watchlist(id: 2, name: "Core", market: market, currency: market == .us ? "USD" : "INR", items: items),
         ]
     }
 
@@ -87,10 +82,5 @@ public struct DemoWatchlistsService: WatchlistsServicing {
     public func remove(symbol: String, from list: Watchlist) async throws {}
     public func setStockFavorite(market: WatchlistMarket, symbol: String, isFavorite: Bool) async throws {}
     public func setListFavorite(id: Int, isFavorite: Bool) async throws {}
-    public func exportCSV(market: WatchlistMarket) async throws -> Data { Data("Core\nMSFT\n".utf8) }
-
-    public func importCSV(market: WatchlistMarket, fileName: String, contents: Data) async throws -> WatchlistImportSummary {
-        WatchlistImportSummary(watchlistsCreated: 0, watchlistsUpdated: 0, itemsCreated: 0, itemsSkipped: 0,
-                               itemsInvalid: 0, watchlistNames: [])
-    }
+    public func saveListOrder(market: WatchlistMarket, ids: [Int]) async throws {}
 }

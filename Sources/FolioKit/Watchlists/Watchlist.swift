@@ -58,11 +58,4 @@ public struct Watchlist: Codable, Equatable, Hashable, Identifiable, Sendable {
             left.isFavorite != right.isFavorite ? left.isFavorite : left.symbol < right.symbol
         }
     }
-
-    public static func arranged(_ lists: [Watchlist]) -> [Watchlist] {
-        lists.sorted { left, right in
-            left.isFavorite != right.isFavorite ? left.isFavorite
-                : left.name.localizedCaseInsensitiveCompare(right.name) == .orderedAscending
-        }
-    }
 }

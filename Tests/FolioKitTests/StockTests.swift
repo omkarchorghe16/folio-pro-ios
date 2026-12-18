@@ -54,10 +54,7 @@ private struct FakeLists: WatchlistsServicing {
     func remove(symbol: String, from list: Watchlist) async throws {}
     func setStockFavorite(market: WatchlistMarket, symbol: String, isFavorite: Bool) async throws {}
     func setListFavorite(id: Int, isFavorite: Bool) async throws {}
-    func exportCSV(market: WatchlistMarket) async throws -> Data { Data() }
-    func importCSV(market: WatchlistMarket, fileName: String, contents: Data) async throws -> WatchlistImportSummary {
-        throw APIError.network("unused")
-    }
+    func saveListOrder(market: WatchlistMarket, ids: [Int]) async throws {}
     func watchlists(market: WatchlistMarket) async throws -> [Watchlist] {
         [Watchlist(id: 1, name: "Ideas", market: market, currency: "INR",
                    items: [WatchlistItem(id: 1, symbol: "AAA.NS", name: "Saved name")])]

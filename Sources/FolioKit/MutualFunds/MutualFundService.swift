@@ -8,6 +8,8 @@ public protocol MutualFundServicing: Sendable {
     func preferences() async throws -> FundPreferences
     func setFundFavorite(code: String, isFavorite: Bool) async throws
     func setCategoryFavorite(key: String, isFavorite: Bool) async throws
+    /// Saves the order of every category (keys, top first); it applies within each type.
+    func saveCategoryOrder(keys: [String]) async throws
 }
 
 /// The catalog from folio-market-feed-svc (its own tables) and the favorites from folio-portfolio-api.
@@ -55,7 +57,12 @@ public struct MutualFundService: MutualFundServicing {
         try await client.put(path: "\(user)/favorite-mutual-fund-categories/\(key)", body: Favorite(isFavorite: isFavorite))
     }
 
+    public func saveCategoryOrder(keys: [String]) async throws {
+        try await client.put(path: "\(user)/mutual-fund-order/categories", body: CategoryOrder(categoryKeys: keys))
+    }
+
     private struct Favorite: Encodable, Sendable { let isFavorite: Bool }
+    private struct CategoryOrder: Encodable, Sendable { let categoryKeys: [String] }
 }
 
 public struct DemoMutualFundService: MutualFundServicing {
@@ -88,4 +95,5 @@ public struct DemoMutualFundService: MutualFundServicing {
     public func preferences() async throws -> FundPreferences { FundPreferences() }
     public func setFundFavorite(code: String, isFavorite: Bool) async throws {}
     public func setCategoryFavorite(key: String, isFavorite: Bool) async throws {}
+    public func saveCategoryOrder(keys: [String]) async throws {}
 }

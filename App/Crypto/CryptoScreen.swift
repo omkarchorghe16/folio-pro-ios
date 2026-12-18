@@ -27,6 +27,7 @@ private struct CryptoContent: View {
             .background(Theme.background)
             .navigationTitle("Crypto")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar { if model.canReorderGroups && !model.catalog.categories.isEmpty { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
             .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Group or coin")
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -57,10 +58,10 @@ private struct CryptoContent: View {
                 Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
             }
             if !model.favoriteGroups.isEmpty {
-                Section("Favorite groups") { rows(model.favoriteGroups) }
+                Section("Favorite groups") { rows(model.favoriteGroups, favorites: true) }
             }
             if !model.otherGroups.isEmpty {
-                Section("Groups") { rows(model.otherGroups) }
+                Section("Groups") { rows(model.otherGroups, favorites: false) }
             }
             if model.shownGroups.isEmpty {
                 Text(model.query.isEmpty ? "You have no groups of coins yet." : "Nothing matches.")
@@ -72,12 +73,15 @@ private struct CryptoContent: View {
         .refreshable { await model.load() }
     }
 
-    private func rows(_ groups: [CryptoGroup]) -> some View {
+    private func rows(_ groups: [CryptoGroup], favorites: Bool) -> some View {
         ForEach(groups) { group in
             let count = model.coins(in: group).count
             StarredRow(title: group.name, detail: "\(count) \(count == 1 ? "coin" : "coins")", isOn: group.favorite,
                        open: { opened = group.id }, toggle: { Task { await model.toggleFavorite(group: group) } })
         }
+        .onMove(perform: model.canReorderGroups ? { source, destination in
+            Task { await model.moveGroups(favorites: favorites, from: source, to: destination) }
+        } : nil)
     }
 }
 
@@ -103,6 +107,7 @@ private struct CryptoGroupScreen: View {
                                    open: { opened = .coin(name: coin.title, symbol: coin.symbol) },
                                    toggle: { Task { await model.toggleFavorite(coin: coin) } })
                     }
+                    .onMove { source, destination in Task { await model.moveCoins(in: group, from: source, to: destination) } }
                     if group.coinIds.isEmpty {
                         Text("No coin here yet.").foregroundStyle(Theme.muted)
                     }
@@ -112,6 +117,7 @@ private struct CryptoGroupScreen: View {
             }
         }
         .themedScroll()
+        .toolbar { if (model.group(groupID)?.coinIds.count ?? 0) > 1 { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
         .navigationTitle(model.group(groupID)?.name ?? "Group")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }

@@ -31,6 +31,18 @@ struct MutualFundViewModelTests {
         #expect(transport.requests[2].url?.query?.contains("codes=1") == true)
     }
 
+    @Test func draggingCategoriesSavesTheOrderAndAFailurePutsItBack() async throws {
+        let (model, transport) = await model([reply("", status: 204), reply("{}", status: 500)])
+        #expect(model.groups[0].categories.map(\.key) == ["b", "a"])
+        await model.moveCategories(in: "Equity", from: [1], to: 0)
+        #expect(model.groups[0].categories.map(\.key) == ["a", "b"])
+        let put = try #require(transport.requests.last)
+        #expect(put.httpMethod == "PUT" && put.url?.path == "/api/v1/users/1/mutual-fund-order/categories")
+        #expect(String(decoding: put.httpBody ?? Data(), as: UTF8.self) == #"{"categoryKeys":["a","b"]}"#)
+        await model.moveCategories(in: "Equity", from: [0], to: 2)
+        #expect(model.groups[0].categories.map(\.key) == ["a", "b"] && model.message?.hasPrefix("The order was not saved.") == true)
+    }
+
     @Test func searchNeedsTwoLettersAndSaysWhenThereAreMore() async {
         let (model, transport) = await model([reply(pageJSON)])
         model.query = "f"

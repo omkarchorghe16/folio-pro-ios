@@ -50,6 +50,31 @@ struct EtfViewModelTests {
         #expect(sent.requests.last?.url?.path == "/api/v1/etf-catalog/us/favorites/1")
     }
 
+    @Test func draggingTypesAndEtfsSavesTheirOrderAndAFailurePutsItBack() async throws {
+        let two = """
+        {"market":"US","categories":[{"id":7,"kind":"TYPE","name":"Gold","etfIds":[1,2,9],"favorite":false},
+         {"id":8,"kind":"SECTOR","name":"Banks","etfIds":[],"favorite":false},
+         {"id":9,"kind":"TYPE","name":"Bonds","etfIds":[],"favorite":false}],
+         "etfs":[{"id":1,"symbol":"AAA","favorite":false},{"id":2,"symbol":"BBB","favorite":false}]}
+        """
+        let transport = StubTransport([reply(two), reply("", status: 204), reply("", status: 204), reply("{}", status: 500)])
+        let model = EtfViewModel(service: EtfCatalogService(client: client(transport)), marketData: DemoMarketDataService(), repollDelay: .zero)
+        await model.load()
+        await model.moveTypes(favorites: false, from: [1], to: 0)
+        #expect(model.otherTypes.map(\.id) == [9, 7])
+        let types = try #require(transport.requests.last)
+        #expect(types.url?.path == "/api/v1/etf-catalog/us/category-order")
+        let sent = try JSONDecoder().decode([String: JSONValue].self, from: try #require(types.httpBody))
+        #expect(sent["kind"] == .string("TYPE") && sent["categoryIds"] == .array([.number(9), .number(7)]))
+
+        let gold = try #require(model.type(7))
+        await model.moveEtfs(in: gold, from: [2], to: 0)
+        #expect(model.type(7)?.etfIds == [9, 1, 2])
+        #expect(transport.requests.last?.url?.path == "/api/v1/etf-catalog/us/categories/7/etf-order")
+        await model.moveEtfs(in: try #require(model.type(7)), from: [0], to: 3)
+        #expect(model.type(7)?.etfIds == [9, 1, 2] && model.message?.hasPrefix("The order was not saved.") == true)
+    }
+
     @Test func aFailedLoadAndTheDemoData() async throws {
         let model = EtfViewModel(service: EtfCatalogService(client: client(StubTransport(json: "{}", status: 500))),
                                  marketData: DemoMarketDataService())

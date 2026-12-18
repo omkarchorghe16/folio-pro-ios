@@ -13,6 +13,7 @@ public struct DemoSectorsService: SectorsServicing {
     public func sectorOrder(market: ResearchMarket) async throws -> [Int] { [3, 1, 2, 4] }
 
     public func setFavorite(market: ResearchMarket, sectorID: Int, isFavorite: Bool) async throws {}
+    public func saveSectorOrder(market: ResearchMarket, ids: [Int]) async throws {}
 
     public static let sectors: [ResearchSector] = [
         ResearchSector(id: 1, name: "Aerospace & Defence", description: "Aircraft, defence systems and their suppliers",

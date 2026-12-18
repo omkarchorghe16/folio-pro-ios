@@ -45,6 +45,31 @@ public final class IpoViewModel {
     public var favorites: [IpoListing] { shown.filter { favoriteIDs.contains($0.id) } }
     public var others: [IpoListing] { shown.filter { !favoriteIDs.contains($0.id) } }
 
+    /// The order can change only while the whole list of the status is shown, as in the web app.
+    public var canReorder: Bool { query.trimmingCharacters(in: .whitespaces).isEmpty && issue == .all && failures.isEmpty }
+
+    /// Moves rows within the favorites or within the others. The new order shows at once and is put back if saving fails.
+    public func move(favorites inFavorites: Bool, from source: IndexSet, to destination: Int) async {
+        guard canReorder else { return }
+        let section = (inFavorites ? favorites : others).map(\.id)
+        let moved = ListOrder.moved(section, from: source, to: destination)
+        guard moved != section else { return }
+        let otherSection = (inFavorites ? others : favorites).map(\.id)
+        let first = inFavorites ? moved : otherSection, second = inFavorites ? otherSection : moved
+        let shownIDs = Set(section + otherSection)
+        let before = order
+        let asked = market
+        let ids = first + second + order.filter { !shownIDs.contains($0) }
+        message = nil
+        order = ids
+        do {
+            try await service.saveOrder(market: asked, ids: ids)
+        } catch {
+            if asked == market { order = before }
+            message = "The order was not saved. " + Self.message(error)
+        }
+    }
+
     public func select(market newMarket: WatchlistMarket) async {
         guard newMarket != market else { return }
         market = newMarket

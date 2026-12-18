@@ -22,26 +22,6 @@ extension Watchlist {
     }
 }
 
-/// The answer of a CSV import. Imports only add.
-public struct WatchlistImportSummary: Decodable, Equatable, Sendable {
-    public let watchlistsCreated: Int
-    public let watchlistsUpdated: Int?
-    public let itemsCreated: Int
-    public let itemsSkipped: Int?
-    public let itemsInvalid: Int?
-    public let watchlistNames: [String]
-
-    public var message: String {
-        func count(_ value: Int, _ word: String) -> String { "\(value) \(word)\(value == 1 ? "" : "s")" }
-        var lists = [count(watchlistsCreated, "new watchlist")]
-        if let watchlistsUpdated, watchlistsUpdated > 0 { lists.append("\(count(watchlistsUpdated, "existing watchlist")) updated") }
-        var symbols = ["\(count(itemsCreated, "symbol")) added"]
-        if let itemsSkipped, itemsSkipped > 0 { symbols.append("\(itemsSkipped) already present") }
-        if let itemsInvalid, itemsInvalid > 0 { symbols.append("\(itemsInvalid) invalid skipped") }
-        return "Imported: \(lists.joined(separator: ", ")); \(symbols.joined(separator: ", "))."
-    }
-}
-
 /// Picks stocks and ETFs from the symbol search and saves them to one watchlist.
 @MainActor @Observable
 public final class AddStockViewModel: Identifiable {

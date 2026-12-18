@@ -32,6 +32,27 @@ struct CryptoViewModelTests {
         #expect(transport.requests[0].url?.absoluteString == "http://mac.local:8090/api/v1/crypto-catalog?userId=1")
     }
 
+    @Test func draggingGroupsAndCoinsSavesTheirOrderAndAFailurePutsItBack() async throws {
+        let two = """
+        {"categories":[{"id":7,"name":"Layer 1","coinIds":[1,2,3],"favorite":false},{"id":8,"name":"DeFi","coinIds":[],"favorite":false}],
+         "coins":[{"id":1,"symbol":"AAA","favorite":false},{"id":2,"symbol":"BBB","favorite":false},{"id":3,"symbol":"CCC","favorite":false}]}
+        """
+        let transport = StubTransport([reply(two), reply("", status: 204), reply("", status: 204), reply("{}", status: 500)])
+        let model = CryptoViewModel(service: CryptoCatalogService(client: client(transport)))
+        await model.load()
+        await model.moveGroups(favorites: false, from: [1], to: 0)
+        #expect(model.otherGroups.map(\.id) == [8, 7])
+        let groups = try #require(transport.requests.last)
+        #expect(groups.url?.path == "/api/v1/crypto-catalog/category-order" && groups.url?.query == "userId=1")
+        #expect(String(decoding: groups.httpBody ?? Data(), as: UTF8.self) == #"{"categoryIds":[8,7]}"#)
+
+        await model.moveCoins(in: try #require(model.group(7)), from: [2], to: 0)
+        #expect(model.group(7)?.coinIds == [3, 1, 2])
+        #expect(transport.requests.last?.url?.path == "/api/v1/crypto-catalog/categories/7/coin-order")
+        await model.moveCoins(in: try #require(model.group(7)), from: [0], to: 3)
+        #expect(model.group(7)?.coinIds == [3, 1, 2] && model.message?.hasPrefix("The order was not saved.") == true)
+    }
+
     @Test func favoritesAreSavedOrPutBack() async {
         let (saved, sent) = await model([reply("", status: 204)])
         await saved.toggleFavorite(group: saved.catalog.categories[0])

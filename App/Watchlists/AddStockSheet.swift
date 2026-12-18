@@ -4,7 +4,7 @@ import SwiftUI
 /// Searches the market's stocks and ETFs; a tap saves one to the list.
 struct AddStockSheet: View {
     @State private var model: AddStockViewModel
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var systemDismiss
 
     init(model: AddStockViewModel) {
         _model = State(initialValue: model)
@@ -33,10 +33,9 @@ struct AddStockSheet: View {
             .navigationTitle("Add to \(model.list.name)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismissPopup(systemDismiss) } }
             }
         }
-        .interactiveDismissDisabled(model.isSaving)
     }
 
     private func row(_ match: SymbolMatch) -> some View {

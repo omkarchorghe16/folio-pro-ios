@@ -20,7 +20,7 @@ public struct CryptoCoin: Decodable, Equatable, Identifiable, Sendable {
 public struct CryptoGroup: Decodable, Equatable, Identifiable, Sendable {
     public let id: Int
     public let name: String
-    public let coinIds: [Int]
+    public var coinIds: [Int]
     public var favorite: Bool
 
     public init(id: Int, name: String, coinIds: [Int], favorite: Bool = false) {
@@ -45,6 +45,10 @@ public protocol CryptoCatalogServicing: Sendable {
     func catalog() async throws -> CryptoCatalog
     func setCoinFavorite(id: Int, isFavorite: Bool) async throws
     func setGroupFavorite(id: Int, isFavorite: Bool) async throws
+    /// Saves the order of the groups, top first.
+    func saveGroupOrder(ids: [Int]) async throws
+    /// Saves the order of the coins of one group.
+    func saveCoinOrder(groupID: Int, ids: [Int]) async throws
 }
 
 /// The user's groups of coins and favorites, kept by folio-portfolio-api.
@@ -72,7 +76,17 @@ public struct CryptoCatalogService: CryptoCatalogServicing {
         try await client.put(path: "\(base)/category-favorites/\(id)", query: user, body: Favorite(isFavorite: isFavorite))
     }
 
+    public func saveGroupOrder(ids: [Int]) async throws {
+        try await client.put(path: "\(base)/category-order", query: user, body: GroupOrder(categoryIds: ids))
+    }
+
+    public func saveCoinOrder(groupID: Int, ids: [Int]) async throws {
+        try await client.put(path: "\(base)/categories/\(groupID)/coin-order", query: user, body: CoinOrder(coinIds: ids))
+    }
+
     private struct Favorite: Encodable, Sendable { let isFavorite: Bool }
+    private struct GroupOrder: Encodable, Sendable { let categoryIds: [Int] }
+    private struct CoinOrder: Encodable, Sendable { let coinIds: [Int] }
 }
 
 public struct DemoCryptoCatalogService: CryptoCatalogServicing {
@@ -87,6 +101,8 @@ public struct DemoCryptoCatalogService: CryptoCatalogServicing {
 
     public func setCoinFavorite(id: Int, isFavorite: Bool) async throws {}
     public func setGroupFavorite(id: Int, isFavorite: Bool) async throws {}
+    public func saveGroupOrder(ids: [Int]) async throws {}
+    public func saveCoinOrder(groupID: Int, ids: [Int]) async throws {}
 }
 
 /// The Crypto screen: groups with their coins, a filter and favorites.
@@ -139,6 +155,46 @@ public final class CryptoViewModel {
             state = catalog.categories.isEmpty ? .idle : .loaded
         } catch {
             state = .failed(Self.message(error))
+        }
+    }
+
+    /// Groups can be moved while the list is not filtered.
+    public var canReorderGroups: Bool { query.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// Moves groups within the favorites or within the others. The new order shows at once and is put back, with a
+    /// message, if saving fails.
+    public func moveGroups(favorites inFavorites: Bool, from source: IndexSet, to destination: Int) async {
+        guard canReorderGroups else { return }
+        let section = (inFavorites ? favoriteGroups : otherGroups).map(\.id)
+        let moved = ListOrder.moved(section, from: source, to: destination)
+        guard moved != section else { return }
+        let ids = inFavorites ? moved + otherGroups.map(\.id) : favoriteGroups.map(\.id) + moved
+        let before = catalog
+        message = nil
+        let byID = Dictionary(catalog.categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        catalog.categories = ids.compactMap { byID[$0] }
+        do {
+            try await service.saveGroupOrder(ids: ids)
+        } catch {
+            catalog = before
+            message = "The order was not saved. " + Self.message(error)
+        }
+    }
+
+    /// Moves coins within a group.
+    public func moveCoins(in group: CryptoGroup, from source: IndexSet, to destination: Int) async {
+        let ids = ListOrder.moved(group.coinIds, from: source, to: destination)
+        guard ids != group.coinIds else { return }
+        let before = catalog
+        message = nil
+        for index in catalog.categories.indices where catalog.categories[index].id == group.id {
+            catalog.categories[index].coinIds = ids
+        }
+        do {
+            try await service.saveCoinOrder(groupID: group.id, ids: ids)
+        } catch {
+            catalog = before
+            message = "The order was not saved. " + Self.message(error)
         }
     }
 
