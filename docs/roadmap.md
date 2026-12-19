@@ -8,7 +8,7 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Native SwiftUI, iOS only; Android later (`docs/android-later.md`). No paid services. Developed and run on the Mac
   (simulator); installing on a phone is postponed by the owner.
 - Same backends, unchanged; one base address serves both. Dev now, Production built in but unusable until a hosted https
-  backend exists. No login (user 1).
+  backend exists. No login yet (the app acts as user 1, the admin's data); the sign in below is the next big step.
 - Writes (PUT, POST, DELETE) are tested only with the stub transport, never against the live Dev data. Live checks are
   read only (`FOLIO_LIVE=1`). The repo is public: fixtures use made-up figures, never real portfolio data.
 - The owner uses the Portfolio screen most.
@@ -46,9 +46,33 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
   scaling findings of Apple's accessibility audit.
 - With the Mac unreachable, saved data appears only after the request times out (up to 30 seconds).
 
+## Pending since the web app moved on (2026-12-19)
+
+The web app and the backends now have real accounts, and the app has not followed. Until it does, it works only because
+folio-portfolio-api still answers calls without a token (`ALLOW_ANONYMOUS=true`) as user 1, the admin.
+
+1. **Sign in and registration** against folio-accounts-api (`/api/v1/auth/login`, `/registration`, `/auth/refresh`, `/auth/logout`):
+   tokens in the Keychain, renew before the 15 minute expiry (one renewal at a time: a refresh token works once), a Bearer
+   token on every folio-portfolio-api and accounts call, the user ID taken from the account id (not 1), and a 401 sends the
+   person back to Sign in. The admin signs in with the name `admin` (no `@`). Finish this, then set `ALLOW_ANONYMOUS=false`
+   in folio-portfolio-api's k8s deployment (watch the metric `portfolio_auth_requests_total{result="anonymous"}` fall to 0).
+2. **Per user data:** a new account starts empty, so every screen needs an empty state (no portfolio, no watchlists, no
+   holdings) and the demo data and offline cache must be kept per account.
+3. **Profile:** show and edit the account (GET/PUT `/api/v1/accounts/me`), change password, list and end other sign-ins,
+   recent activity (`/accounts/me/password`, `/sessions`, `/activity`).
+4. **Page switches:** the admin can switch each menu page on or off for everyone (`GET /api/v1/accounts/features`); hide the
+   tabs and screens that are off. A role-based version (per role, chosen by the admin) is being built on the web.
+5. **Save to a watchlist:** the web popup now has a find box and checkboxes, so a stock can go to several lists at once.
+   Match that in the phone popup.
+6. **Stock screener** (AI filters: sector, industry, size, P/E, ROE and so on, results with a + to save): not in the app.
+7. **Admin on the phone:** the web Admin page is being split (admin accounts, sign-in activity, logs and monitoring, page
+   access by role); decide what, if any, belongs on the phone. The admin tab must show only for an admin account.
+8. Sign out, with the refresh token ended on the server.
+
 ## Next, in this order
 
-Nothing is chosen yet; the owner picks at the start of the next session. Suggested:
+The owner picks at the start of the next session. Suggested: the sign in work above first, since the other screens depend on
+it once the backend requires tokens. Older items:
 
 1. Finish the accessibility checks above.
 2. Shorten the wait before saved data is shown when offline.
