@@ -27,11 +27,11 @@ private struct ChoosePasswordContent: View {
                         .foregroundStyle(Theme.muted)
                 }
                 Section {
-                    SecureField("Temporary password", text: $current).textContentType(.password)
+                    PasswordField(title: "Temporary password", text: $current)
                     problem("currentPassword")
-                    SecureField("New password", text: $new).textContentType(.newPassword)
+                    PasswordField(title: "New password", text: $new, contentType: .newPassword)
                     problem("newPassword")
-                    SecureField("Confirm new password", text: $confirm).textContentType(.newPassword)
+                    PasswordField(title: "Confirm new password", text: $confirm, contentType: .newPassword)
                     problem("confirmPassword")
                 }
                 if let error = model.error { Section { Text(error).foregroundStyle(Theme.negative) } }

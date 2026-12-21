@@ -6,13 +6,11 @@ import SwiftUI
 struct SignInScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
     @State private var model: SignInViewModel?
-    @State private var showPassword = false
-
     var body: some View {
         NavigationStack {
             Group {
                 if let model {
-                    SignInForm(model: model, showPassword: $showPassword, notice: environment.session.notice)
+                    SignInForm(model: model, notice: environment.session.notice)
                 } else {
                     Color.clear
                 }
@@ -26,11 +24,9 @@ struct SignInScreen: View {
 
 private struct SignInForm: View {
     @Bindable var model: SignInViewModel
-    @Binding var showPassword: Bool
     let notice: String?
-    @FocusState private var focus: Field?
-
-    private enum Field { case identifier, password }
+    @FocusState private var passwordFocused: Bool
+    @FocusState private var identifierFocused: Bool
 
     var body: some View {
         Form {
@@ -46,19 +42,12 @@ private struct SignInForm: View {
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .focused($focus, equals: .identifier)
+                    .focused($identifierFocused)
                     .submitLabel(.next)
-                    .onSubmit { focus = .password }
-                Group {
-                    if showPassword { TextField("Password", text: $model.password) } else { SecureField("Password", text: $model.password) }
+                    .onSubmit { passwordFocused = true }
+                PasswordField(title: "Password", text: $model.password, submitLabel: .go, focused: $passwordFocused) {
+                    Task { await model.submit() }
                 }
-                .textContentType(.password)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .focused($focus, equals: .password)
-                .submitLabel(.go)
-                .onSubmit { Task { await model.submit() } }
-                Toggle("Show the password", isOn: $showPassword)
             }
             if let error = model.error {
                 Section { Text(error).foregroundStyle(Theme.negative).accessibilityLabel("Error: \(error)") }

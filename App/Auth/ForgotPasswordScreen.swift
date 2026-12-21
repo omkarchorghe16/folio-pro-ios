@@ -47,9 +47,9 @@ private struct ForgotPasswordContent: View {
                         .font(.system(.body, design: .monospaced))
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     problem("recoveryCode")
-                    SecureField("New password", text: $model.newPassword).textContentType(.newPassword)
+                    PasswordField(title: "New password", text: $model.newPassword, contentType: .newPassword)
                     problem("newPassword")
-                    SecureField("Confirm new password", text: $model.confirmPassword).textContentType(.newPassword)
+                    PasswordField(title: "Confirm new password", text: $model.confirmPassword, contentType: .newPassword)
                     problem("confirmPassword")
                 }
                 if let error = model.error {

@@ -22,7 +22,6 @@ struct RegisterScreen: View {
 private struct RegisterContent: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: RegistrationViewModel
-    @State private var showPassword = false
     @State private var codeSaved = false
 
     init(service: any AccountsServicing) {
@@ -77,7 +76,6 @@ private struct RegisterContent: View {
             Section {
                 secure("Password", text: $model.password, key: "password")
                 secure("Confirm password", text: $model.confirmPassword, key: "confirmPassword")
-                Toggle("Show the passwords", isOn: $showPassword)
             } header: {
                 Text("Password")
             } footer: {
@@ -132,12 +130,7 @@ private struct RegisterContent: View {
 
     @ViewBuilder
     private func secure(_ title: String, text: Binding<String>, key: String) -> some View {
-        Group {
-            if showPassword { TextField(title, text: text) } else { SecureField(title, text: text) }
-        }
-        .textContentType(.newPassword)
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
+        PasswordField(title: title, text: text, contentType: .newPassword)
         if let message = model.fieldErrors[key] { errorText(message) }
     }
 

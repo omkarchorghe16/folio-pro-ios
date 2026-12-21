@@ -77,11 +77,11 @@ private struct ChangePasswordScreen: View {
     var body: some View {
         Form {
             Section {
-                SecureField("Current password", text: $current).textContentType(.password)
+                PasswordField(title: "Current password", text: $current)
                 problem("currentPassword")
-                SecureField("New password", text: $new).textContentType(.newPassword)
+                PasswordField(title: "New password", text: $new, contentType: .newPassword)
                 problem("newPassword")
-                SecureField("Confirm new password", text: $confirm).textContentType(.newPassword)
+                PasswordField(title: "Confirm new password", text: $confirm, contentType: .newPassword)
                 problem("confirmPassword")
             } footer: {
                 Text("8 to 72 characters, with a letter and a digit. Changing it signs you out everywhere else.")
@@ -138,7 +138,7 @@ private struct RecoveryCodeScreen: View {
                     }
                 }
                 Section {
-                    SecureField("Your password", text: $password).textContentType(.password)
+                    PasswordField(title: "Your password", text: $password)
                     if let message = model.fieldErrors["currentPassword"] {
                         Text(message).font(.footnote).foregroundStyle(Theme.negative)
                     }
@@ -171,7 +171,7 @@ private struct ChangeEmailScreen: View {
                     .textContentType(.emailAddress).keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                 problem("newEmail")
-                SecureField("Your password", text: $password).textContentType(.password)
+                PasswordField(title: "Your password", text: $password)
                 problem("password")
             } footer: {
                 Text("The change happens at once and no email is sent, so type it carefully: it is also how you reset a forgotten password.")
