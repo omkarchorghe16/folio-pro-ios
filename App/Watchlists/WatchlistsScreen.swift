@@ -1,8 +1,8 @@
 import FolioKit
 import SwiftUI
 
-/// US and India watchlists: pick a list, see its stocks (favorites first) with prices, add,
-/// remove and star them.
+/// US and India watchlists: first the names of your lists (drag to reorder, star a favorite), then a list opens to its stocks
+/// (favorites first) with prices, where you add, remove and star them.
 struct WatchlistsScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
@@ -25,10 +25,6 @@ struct WatchlistsScreen: View {
 
 private struct WatchlistsContent: View {
     @State private var model: WatchlistsViewModel
-    @State private var adding: AddStockViewModel?
-    @State private var removes: WatchlistItem?
-    @State private var reordersLists = false
-    @Environment(AppEnvironmentModel.self) private var environment
 
     init(service: any WatchlistsServicing, marketData: any MarketDataServicing) {
         _model = State(initialValue: WatchlistsViewModel(service: service, marketData: marketData))
@@ -48,48 +44,15 @@ private struct WatchlistsContent: View {
         .background(Theme.background)
         .navigationTitle("Watchlists")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if let list = model.selected {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Add stock", systemImage: "plus") { openAdd(list) }
-                }
-            }
-            if model.lists.count > 1 {
-                ToolbarItem(placement: .topBarTrailing) { listMenu }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Reorder lists", systemImage: "arrow.up.arrow.down") { reordersLists = true }
-                }
-            }
-            ToolbarItem(placement: .topBarLeading) { favoriteButton }
-        }
-        // Also after the stock page, which can add to a list.
+        .reorderMode(isAvailable: model.lists.count > 1)
         .onAppear { Task { await model.load() } }
+        .navigationDestination(for: WatchlistRoute.self) { WatchlistStocksScreen(model: model, listID: $0.id) }
         .navigationDestination(for: StockRef.self) { StockScreen(stock: $0) }
-        .popup(item: $adding, onDismiss: { Task { await model.load() } }) { AddStockSheet(model: $0) }
-        .popup(isPresented: $reordersLists) { ReorderListsPopup(model: model) }
-        .confirmationDialog("Remove \(removes?.symbol ?? "this stock")?", isPresented: Binding(
-            get: { removes != nil }, set: { if !$0 { removes = nil } }), titleVisibility: .visible, presenting: removes) { item in
-            Button("Remove from \(model.selected?.name ?? "list")", role: .destructive) {
-                if let list = model.selected { Task { await model.remove(item, from: list) } }
-            }
-        }
-    }
-
-    private func openAdd(_ list: Watchlist) {
-        guard let symbols = environment.makeSymbolSearchService() else { return }
-        adding = AddStockViewModel(list: list, symbols: symbols, service: model.service)
-    }
-
-    @ViewBuilder private var favoriteButton: some View {
-        if let list = model.selected {
-            Button(list.isFavorite ? "Remove list from favorites" : "Make list a favorite",
-                   systemImage: list.isFavorite ? "star.fill" : "star") { Task { await model.toggleFavorite(list: list) } }
-        }
     }
 
     @ViewBuilder private var content: some View {
         switch model.state {
-        case .idle, .loading:
+        case .idle, .loading where model.lists.isEmpty:
             ProgressView("Loading watchlists…").frame(maxWidth: .infinity, maxHeight: .infinity)
         case let .failed(message) where model.lists.isEmpty:
             ContentUnavailableView {
@@ -102,13 +65,110 @@ private struct WatchlistsContent: View {
         case .loaded where model.isEmpty:
             ContentUnavailableView("No watchlists", systemImage: "tray", description: Text("This market has no watchlists yet."))
         default:
-            if let list = model.selected { stocks(of: list) }
+            lists
         }
+    }
+
+    /// The names of the lists, in your own order (favorites first on the web too). A list opens to its stocks.
+    private var lists: some View {
+        List {
+            if let message = model.actionMessage {
+                Text(message).font(.footnote).foregroundStyle(Theme.negative)
+            }
+            ForEach(model.lists) { list in
+                HStack(spacing: Theme.spacing) {
+                    NavigationLink(value: WatchlistRoute(id: list.id)) {
+                        HStack {
+                            Text(list.name).font(.headline)
+                            Spacer(minLength: 8)
+                            Text("\(list.items.count)").foregroundStyle(Theme.muted).monospacedDigit()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(list.name), \(list.items.count) \(list.items.count == 1 ? "stock" : "stocks")")
+                    .accessibilityHint("Opens the stocks")
+                    Button {
+                        Task { await model.toggleFavorite(list: list) }
+                    } label: {
+                        Image(systemName: list.isFavorite ? "star.fill" : "star")
+                            .foregroundStyle(list.isFavorite ? Theme.accent : Theme.muted)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(list.isFavorite ? "Remove \(list.name) from favorites" : "Add \(list.name) to favorites")
+                }
+                .listRowBackground(Theme.panel)
+            }
+            .onMove { source, destination in Task { await model.moveLists(from: source, to: destination) } }
+        }
+        .listStyle(.plain)
+        .themedScroll()
+        .refreshable { await model.load() }
+    }
+
+    private var marketBinding: Binding<WatchlistMarket> {
+        Binding(get: { model.market }, set: { market in Task { await model.select(market: market) } })
+    }
+}
+
+/// The stocks of one list (favorites first) with prices: add, remove and star them, or star the list.
+private struct WatchlistRoute: Hashable { let id: Int }
+
+private struct WatchlistStocksScreen: View {
+    let model: WatchlistsViewModel
+    let listID: Int
+    @State private var adding: AddStockViewModel?
+    @State private var removes: WatchlistItem?
+    @Environment(AppEnvironmentModel.self) private var environment
+
+    private var list: Watchlist? { model.lists.first { $0.id == listID } }
+
+    var body: some View {
+        Group {
+            if let list { stocks(of: list) } else { ContentUnavailableView("This list is gone", systemImage: "tray") }
+        }
+        .background(Theme.background)
+        .navigationTitle(list?.name ?? "Watchlist")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let list {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Add stock", systemImage: "plus") { openAdd(list) }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(list.isFavorite ? "Remove list from favorites" : "Make list a favorite",
+                           systemImage: list.isFavorite ? "star.fill" : "star") { Task { await model.toggleFavorite(list: list) } }
+                }
+            }
+        }
+        .onAppear {
+            if let list { model.select(list: list) }
+            Task { await model.load() }
+        }
+        .popup(item: $adding, onDismiss: { Task { await model.load() } }) { AddStockSheet(model: $0) }
+        .confirmationDialog("Remove \(removes?.symbol ?? "this stock")?", isPresented: Binding(
+            get: { removes != nil }, set: { if !$0 { removes = nil } }), titleVisibility: .visible, presenting: removes) { item in
+            Button("Remove from \(list?.name ?? "list")", role: .destructive) {
+                if let list { Task { await model.remove(item, from: list) } }
+            }
+        }
+    }
+
+    private func openAdd(_ list: Watchlist) {
+        guard let symbols = environment.makeSymbolSearchService() else { return }
+        adding = AddStockViewModel(list: list, symbols: symbols, service: model.service)
     }
 
     private func stocks(of list: Watchlist) -> some View {
         List {
             Section {
+                if list.items.isEmpty {
+                    Text("No stocks in this list yet. Use + to add one.").foregroundStyle(Theme.muted).listRowBackground(Theme.panel)
+                }
                 ForEach(list.sortedItems) { item in
                     NavigationLink(value: StockRef(market: list.market,
                                                    symbol: WatchlistSymbol.normalized(item.symbol, market: list.market),
@@ -127,7 +187,7 @@ private struct WatchlistsContent: View {
                     .listRowBackground(Theme.panel)
                 }
             } header: {
-                Text("\(list.name) · \(list.items.count) stocks · \(list.currency)")
+                Text("\(list.items.count) \(list.items.count == 1 ? "stock" : "stocks") · \(list.currency)")
             } footer: {
                 if model.priceError != nil || model.actionMessage != nil {
                     VStack(alignment: .leading, spacing: 6) {
@@ -142,55 +202,6 @@ private struct WatchlistsContent: View {
         .listStyle(.plain)
         .themedScroll()
         .refreshable { await model.load() }
-    }
-
-    private var listMenu: some View {
-        Menu {
-            ForEach(model.lists) { list in
-                Button {
-                    model.select(list: list)
-                } label: {
-                    Label(list.name, systemImage: list.id == model.selected?.id ? "checkmark" : (list.isFavorite ? "star.fill" : "list.bullet"))
-                }
-            }
-        } label: {
-            Label("Choose watchlist", systemImage: "list.bullet")
-        }
-    }
-
-    private var marketBinding: Binding<WatchlistMarket> {
-        Binding(get: { model.market }, set: { market in Task { await model.select(market: market) } })
-    }
-}
-
-/// Drag the lists into your own order; each move is saved at once. The same order is used on the web.
-private struct ReorderListsPopup: View {
-    let model: WatchlistsViewModel
-    @Environment(\.dismiss) private var systemDismiss
-
-    var body: some View {
-        NavigationStack {
-            List {
-                ForEach(model.lists) { list in
-                    HStack {
-                        Text(list.name)
-                        if list.isFavorite { Image(systemName: "star.fill").foregroundStyle(Theme.accent).accessibilityLabel("Favorite") }
-                        Spacer()
-                        Text("\(list.items.count)").foregroundStyle(Theme.muted)
-                    }
-                    .listRowBackground(Theme.panel)
-                }
-                .onMove { source, destination in Task { await model.moveLists(from: source, to: destination) } }
-                if let message = model.actionMessage {
-                    Text(message).foregroundStyle(Theme.negative).listRowBackground(Theme.panel)
-                }
-            }
-            .environment(\.editMode, .constant(.active))
-            .themedScroll()
-            .navigationTitle("Order of \(model.market.title) lists")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismissPopup(systemDismiss) } } }
-        }
     }
 }
 

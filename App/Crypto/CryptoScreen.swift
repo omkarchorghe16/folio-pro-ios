@@ -27,7 +27,7 @@ private struct CryptoContent: View {
             .background(Theme.background)
             .navigationTitle("Crypto")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { if model.canReorderGroups && !model.catalog.categories.isEmpty { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
+            .reorderMode(isAvailable: model.canReorderGroups && !model.catalog.categories.isEmpty)
             .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Group or coin")
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -117,7 +117,7 @@ private struct CryptoGroupScreen: View {
             }
         }
         .themedScroll()
-        .toolbar { if (model.group(groupID)?.coinIds.count ?? 0) > 1 { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
+        .reorderMode(isAvailable: (model.group(groupID)?.coinIds.count ?? 0) > 1)
         .navigationTitle(model.group(groupID)?.name ?? "Group")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }

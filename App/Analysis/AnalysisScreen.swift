@@ -93,10 +93,12 @@ private struct AnalysisContent: View {
             }
 
             ForEach(model.sections) { section in
-                Section(section.title) {
+                Section {
                     ForEach(section.lines) { line in
                         row(line).listRowBackground(reader.lineID == line.id ? Theme.primary.opacity(0.25) : Theme.panel)
                     }
+                } header: {
+                    Text(section.title).font(.headline).textCase(nil).foregroundStyle(Theme.text)
                 }
             }
         }
@@ -136,10 +138,16 @@ private struct AnalysisContent: View {
     }
 
     @ViewBuilder private func row(_ line: ReportLine) -> some View {
-        let text = VStack(alignment: .leading, spacing: 4) {
+        let text = VStack(alignment: .leading, spacing: 8) {
             if let title = line.title { Text(title).font(.headline) }
-            if !line.text.isEmpty { Text(line.text) }
+            if !line.facts.isEmpty { FactChips(facts: line.facts) }
+            if !line.text.isEmpty {
+                ForEach(Array(line.text.components(separatedBy: "\n\n").enumerated()), id: \.offset) { _, paragraph in
+                    Text(paragraph).font(.body).foregroundStyle(line.title == nil ? Theme.text : Theme.muted.opacity(0.95))
+                }
+            }
         }
+        .padding(.vertical, 4)
         if let symbol = line.symbol {
             let stock = StockRef(market: model.subject.market, symbol: symbol, name: line.title ?? symbol)
             HStack {

@@ -18,9 +18,10 @@ enum Theme {
 }
 
 extension View {
-    /// Charcoal page background for lists and forms (their own background is hidden).
+    /// Charcoal page background for lists and forms (their own background is hidden). The page always bounces and can be
+    /// pulled, also when its content is shorter than the screen.
     func themedScroll() -> some View {
-        scrollContentBackground(.hidden).background(Theme.background)
+        scrollContentBackground(.hidden).background(Theme.background).scrollBounceBehavior(.always)
     }
 }
 

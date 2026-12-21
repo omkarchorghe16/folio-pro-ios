@@ -6,6 +6,16 @@ final class SectorsFlowTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// A sector row (its name is the label of the row's button, so the star's "Add … to favorites" does not match).
+    @MainActor private func sector(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+    }
+
+    /// A watchlist row on the first page of the Watchlists tab.
+    @MainActor private func listRow(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name),")).firstMatch
+    }
+
     @MainActor func testSectorsListShowsFavoritesFirstAndStarToggles() {
         let app = XCUIApplication()
         app.launchArguments = ["-FolioDemo"]
@@ -15,10 +25,12 @@ final class SectorsFlowTests: XCTestCase {
         app.buttons["Sectors"].tap()
 
         // Demo favorites are ids 1 and 3, saved order [3, 1, 2, 4]: so Artificial Intelligence, Aerospace, Agriculture, Banks.
-        let ai = app.staticTexts["Artificial Intelligence"]
+        let ai = sector(app, "Artificial Intelligence")
         XCTAssertTrue(ai.waitForExistence(timeout: 5))
         let names = ["Artificial Intelligence", "Aerospace & Defence", "Agriculture & Fertilizers", "Banks"]
-        let ys = names.map { app.staticTexts[$0].frame.minY }
+        let ys = names.map { sector(app, $0).frame.minY }
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Gemini")).firstMatch.exists, "names only")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "No saved analysis")).firstMatch.exists)
         XCTAssertEqual(ys, ys.sorted(), "sectors are not in the expected order")
         attach(app, "sectors")
 
@@ -46,13 +58,20 @@ final class SectorsFlowTests: XCTestCase {
         app.launchArguments = ["-FolioDemo"]
         app.launch()
         app.tabBars.buttons["Watchlists"].tap()
+        // First the names of the lists, favorites first; no stocks yet.
+        XCTAssertTrue(listRow(app, "Favorites").waitForExistence(timeout: 5))
+        XCTAssertTrue(listRow(app, "Core").exists)
+        XCTAssertLessThan(listRow(app, "Favorites").frame.minY, listRow(app, "Core").frame.minY)
+        XCTAssertFalse(app.staticTexts["MSFT"].exists, "stocks are inside the list")
+        attach(app, "watchlists")
+        listRow(app, "Favorites").tap()
         XCTAssertTrue(app.staticTexts["MSFT"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["$100.00"].waitForExistence(timeout: 5), "demo price of the first stock")
         XCTAssertFalse(app.staticTexts["AAPL"].exists, "the Favorites list holds only MSFT")
-        app.buttons["Choose watchlist"].tap()
-        app.buttons["Core"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        listRow(app, "Core").tap()
         XCTAssertTrue(app.staticTexts["AAPL"].waitForExistence(timeout: 3))
-        attach(app, "watchlists")
+        attach(app, "watchlist-stocks")
     }
 
     @MainActor func testReorderPopupOpensInTheMiddleAndEditModeShowsHandles() {
@@ -60,18 +79,19 @@ final class SectorsFlowTests: XCTestCase {
         app.launchArguments = ["-FolioDemo"]
         app.launch()
         app.tabBars.buttons["Watchlists"].tap()
-        XCTAssertTrue(app.staticTexts["MSFT"].waitForExistence(timeout: 5))
-        app.buttons["Reorder lists"].tap()
-        XCTAssertTrue(app.navigationBars["Order of US lists"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Favorites"].exists && app.staticTexts["Core"].exists)
-        attach(app, "reorder-lists-popup")
+        XCTAssertTrue(listRow(app, "Favorites").waitForExistence(timeout: 5))
+        app.buttons["Reorder"].tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 3), "reorder mode shows Done")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Reorder Core")).firstMatch
+            .waitForExistence(timeout: 3), "a drag handle on each list")
+        attach(app, "reorder-lists")
         app.buttons["Done"].tap()
-        XCTAssertFalse(app.navigationBars["Order of US lists"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["Reorder"].waitForExistence(timeout: 3))
 
         app.tabBars.buttons["Research"].tap()
         app.buttons["Sectors"].tap()
-        XCTAssertTrue(app.staticTexts["Banks"].waitForExistence(timeout: 5))
-        app.buttons["Edit"].tap()
+        XCTAssertTrue(sector(app, "Banks").waitForExistence(timeout: 5))
+        app.buttons["Reorder"].tap()
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 3))
         attach(app, "sectors-edit-mode")
     }
@@ -161,6 +181,8 @@ final class SectorsFlowTests: XCTestCase {
         app.launchArguments = ["-FolioDemo"]
         app.launch()
         app.tabBars.buttons["Watchlists"].tap()
+        XCTAssertTrue(listRow(app, "Favorites").waitForExistence(timeout: 5))
+        listRow(app, "Favorites").tap()
         XCTAssertTrue(app.staticTexts["MSFT"].waitForExistence(timeout: 5))
 
         app.buttons["Add stock"].tap()

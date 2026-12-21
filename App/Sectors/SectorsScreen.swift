@@ -45,7 +45,7 @@ private struct SectorsContent: View {
         .background(Theme.background)
         .navigationTitle("Sectors")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { if !model.sectors.isEmpty { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
+        .reorderMode(isAvailable: !model.sectors.isEmpty)
         .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }
         .task { if model.state == .idle { await model.load() } }
         .alert("Could not save", isPresented: actionErrorBinding) {

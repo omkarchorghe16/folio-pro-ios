@@ -38,7 +38,7 @@ private struct EtfContent: View {
         .background(Theme.background)
         .navigationTitle("ETFs")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { if model.canReorderTypes && !model.catalog.categories.isEmpty { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
+        .reorderMode(isAvailable: model.canReorderTypes && !model.catalog.categories.isEmpty)
         .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Type or ticker")
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
@@ -143,7 +143,7 @@ private struct EtfTypeScreen: View {
             }
         }
         .themedScroll()
-        .toolbar { if (model.type(typeID)?.etfIds.count ?? 0) > 1 { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
+        .reorderMode(isAvailable: (model.type(typeID)?.etfIds.count ?? 0) > 1)
         .navigationTitle(model.type(typeID)?.name ?? "ETF type")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }

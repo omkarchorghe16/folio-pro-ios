@@ -6,11 +6,36 @@ public struct ReportLine: Equatable, Identifiable, Sendable {
     public let title: String?
     public let text: String
     public let symbol: String?
+    /// Short details of the point (a level, a share, an outlook), shown as labelled chips under the title.
+    public let facts: [ReportFact]
+
+    public init(id: Int, title: String?, text: String, symbol: String?, facts: [ReportFact] = []) {
+        self.id = id
+        self.title = title
+        self.text = text
+        self.symbol = symbol
+        self.facts = facts
+    }
 
     public var spoken: String {
-        [title, text.isEmpty ? nil : text].compactMap { $0 }
+        let factText = facts.isEmpty ? nil : facts.map(\.spoken).joined(separator: ", ")
+        return [title, factText, text.isEmpty ? nil : text].compactMap { $0 }
             .map { $0.hasSuffix(".") ? String($0.dropLast()) : $0 }.joined(separator: ". ") + "."
     }
+}
+
+/// One short detail of a point: "Level: High", or just "$3.1T" when the title already says what it is.
+public struct ReportFact: Equatable, Hashable, Sendable {
+    public let label: String?
+    public let value: String
+
+    public init(label: String?, value: String) {
+        self.label = label
+        self.value = value
+    }
+
+    public var display: String { label.map { "\($0): \(value)" } ?? value }
+    var spoken: String { label.map { "\($0) \(value)" } ?? value }
 }
 
 public struct ReportSection: Equatable, Identifiable, Sendable {
@@ -26,9 +51,9 @@ public enum AnalysisReport {
         private var lines: [ReportLine] = []
         private var count = 0
 
-        mutating func line(_ title: String?, _ text: String?, symbol: String? = nil) {
-            guard title != nil || text != nil else { return }
-            lines.append(ReportLine(id: count, title: title, text: text ?? "", symbol: symbol))
+        mutating func line(_ title: String?, _ text: String?, symbol: String? = nil, facts: [ReportFact] = []) {
+            guard title != nil || text != nil || !facts.isEmpty else { return }
+            lines.append(ReportLine(id: count, title: title, text: text ?? "", symbol: symbol, facts: facts))
             count += 1
         }
 
@@ -58,12 +83,58 @@ public enum AnalysisReport {
         /// Title and detail pairs, such as risks or key facts.
         mutating func points(_ values: JSONValue, _ titleKey: String, _ details: [String], symbolKey: String? = nil) {
             for value in values.list {
-                let detail = details.compactMap { key -> String? in
-                    if key.hasSuffix("Percent") || key == "percent" { return value[key].text.map { "\($0)%" } }
-                    return ["level", "effect", "impact", "position", "outlook", "rating", "direction", "bucket"].contains(key) ? value[key].word : value[key].text
+                var facts: [ReportFact] = []
+                var paragraphs: [String] = []
+                for key in details {
+                    let text: String?
+                    if key.hasSuffix("Percent") || key == "percent" {
+                        text = value[key].text.map { "\($0)%" }
+                    } else if Self.wordKeys.contains(key) {
+                        text = value[key].word
+                    } else {
+                        text = value[key].text
+                    }
+                    guard let text, !text.isEmpty else { continue }
+                    // A short value is a chip with its label; a sentence is a paragraph of its own.
+                    if text.count <= 34, !text.contains(". "), !Self.paragraphKeys.contains(key) {
+                        facts.append(ReportFact(label: Self.factLabel(key), value: text))
+                    } else {
+                        paragraphs.append(text)
+                    }
                 }
-                line(titleKey == "force" ? value[titleKey].word : value[titleKey].text, detail.isEmpty ? nil : detail.joined(separator: " · "),
-                     symbol: symbolKey.flatMap { ticker(value[$0].text) })
+                line(titleKey == "force" ? value[titleKey].word : value[titleKey].text,
+                     paragraphs.isEmpty ? nil : paragraphs.joined(separator: "\n\n"),
+                     symbol: symbolKey.flatMap { ticker(value[$0].text) }, facts: facts)
+            }
+        }
+
+        /// Free text: always a paragraph, however short.
+        static let paragraphKeys = ["detail", "description", "note", "reason", "comparison", "strengths", "advantage", "positive",
+                                    "negative", "role", "explanation"]
+
+        static let wordKeys = ["level", "effect", "impact", "position", "outlook", "rating", "direction", "bucket"]
+
+        /// The label shown before a short detail; nil when the title already says what the value is.
+        static func factLabel(_ key: String) -> String? {
+            switch key {
+            case "value", "percent": return nil
+            case "sharePercent": return "Share"
+            case "growthPercent": return "Growth"
+            case "weightPercent": return "Weight"
+            case "marketSharePercent": return "Market share"
+            case "marketCap": return "Market cap"
+            case "peRatio": return "P/E"
+            case "typicalRange": return "Typical range"
+            case "controlledBy": return "Controlled by"
+            case "tradePosition": return "Trade position"
+            case "symbol": return "Ticker"
+            default:
+                // "someKey" -> "Some key"
+                let spaced = key.reduce(into: "") { text, character in
+                    if character.isUppercase { text += " " }
+                    text.append(character)
+                }
+                return spaced.prefix(1).uppercased() + spaced.dropFirst().lowercased()
             }
         }
 

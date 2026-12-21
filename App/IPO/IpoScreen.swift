@@ -38,7 +38,7 @@ private struct IpoContent: View {
         .background(Theme.background)
         .navigationTitle("IPO")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { if model.canReorder && model.hasLoaded { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
+        .reorderMode(isAvailable: model.canReorder && model.hasLoaded)
         .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Company or symbol")
         .autocorrectionDisabled()
         .navigationDestination(item: $opened) { IpoDetailScreen(model: model, ipo: $0) }

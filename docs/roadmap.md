@@ -32,6 +32,7 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Stock screener (Research): filters, saved screens, Find stocks with Gemini or Groq, open or save each result.
 - Analyses show the open `sections` (customers, partners, products, raw materials and so on) and the news (no links) of stocks, ETFs and sectors.
 - Admin: jobs, checks and the AI prompt editor. Jobs and saving are tested with fakes only.
+- Lists first on Watchlists (names, then the stocks of a list); Sectors show names only; a shared Reorder/Done button (`App/Shared/ReorderMode.swift`) for drag reorder everywhere; pages always bounce so every page pulls; analysis points show labelled chips and paragraphs (`FactChips`).
 - Popups instead of sheets (`App/Shared/Popup.swift`) for the editors and the list order; drag to reorder on Watchlists, Sectors, IPO, ETFs, Crypto and Mutual Funds categories, saved at once like the web app.
 - Save to a watchlist from AI analyses: a + beside stock and ETF tickers opens a popup with the market's watchlists.
 - Offline: the last answer of each read is kept on the phone and shown, with a banner, when the backend cannot be reached.

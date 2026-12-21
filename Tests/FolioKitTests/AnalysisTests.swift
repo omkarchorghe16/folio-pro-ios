@@ -26,7 +26,7 @@ struct AnalysisReportTests {
          "segments":[{"name":"Cloud","percent":40}],"peers":[{"name":"Beta","symbol":"NSE:BBB.NS","comparison":"Larger"}]}
         """))
         #expect(sections.map(\.title) == ["Summary", "Verdict", "Watch", "Revenue split", "Peers"])
-        #expect(sections[1].lines[0].text == "Very high" && sections[3].lines[0].text == "40%")
+        #expect(sections[1].lines[0].text == "Very high" && sections[3].lines[0].facts == [ReportFact(label: nil, value: "40%")])
         #expect(sections[4].lines[0].symbol == "BBB")
         #expect(Set(sections.flatMap(\.lines).map(\.id)).count == 5)
     }
@@ -40,7 +40,7 @@ struct AnalysisReportTests {
         """))
         #expect(sections.map(\.title) == ["Overview", "Market size", "Leading companies", "SWOT", "Five forces", "Verdict"])
         #expect(sections[1].lines[0].title == "2027 (forecast)")
-        #expect(sections[4].lines[0].title == "Rivalry" && sections[4].lines[0].text == "High")
+        #expect(sections[4].lines[0].title == "Rivalry" && sections[4].lines[0].facts == [ReportFact(label: "Rating", value: "High")])
         let narration = AnalysisReport.narration(subject: "Energy", sections: sections)
         #expect(narration[0].text.hasPrefix("Energy analysis. These are AI-generated"))
         #expect(narration[1].text == "Overview." && narration[2].text == "Big.")
@@ -121,5 +121,21 @@ struct OpenSectionsTests {
         let coin = AnalysisViewModel(subject: .coin(name: "Alpha", symbol: "AAA"), service: service(StubTransport(json: body)))
         await coin.load()
         #expect(coin.sections.map(\.title) == ["Summary"])
+    }
+
+    @Test func shortDetailsAreChipsAndSentencesAreParagraphs() throws {
+        let sections = AnalysisReport.sector(try json("""
+        {"risks":[{"title":"Rates","detail":"Higher rates raise the cost of money for every borrower in the sector. Demand may slow."}],
+         "outlook":{"riskMap":[{"risk":"Supply","level":"MEDIUM","detail":"Short."}]},
+         "industries":[{"name":"Chips","outlook":"POSITIVE","growthPercent":12,"description":"Makes the parts."}]}
+        """))
+        let risk = sections.first { $0.title == "Risks" }?.lines[0]
+        #expect(risk?.facts.isEmpty == true)
+        #expect(risk?.text.hasPrefix("Higher rates raise") == true)
+        let map = sections.first { $0.title == "Risk map" }?.lines[0]
+        #expect(map?.facts == [ReportFact(label: "Level", value: "Medium")] && map?.text == "Short.")
+        let industry = sections.first { $0.title == "Industries" }?.lines[0]
+        #expect(industry?.facts.map(\.display) == ["Outlook: Positive", "Growth: 12%"] && industry?.text == "Makes the parts.")
+        #expect(industry?.spoken.contains("Outlook Positive") == true)
     }
 }

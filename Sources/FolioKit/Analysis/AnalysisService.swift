@@ -158,7 +158,13 @@ public struct DemoAnalysisService: AnalysisServicing {
                 "companies": .array([.object(["name": .string("Gamma Ltd"), "symbol": .string("NASDAQ:CCC"),
                                               "role": .string("Example company")])]),
                 "peers": .array([.object(["name": .string("Gamma Ltd"), "symbol": .string("CCC")])]),
-                "risks": .array([.object(["title": .string("Demo risk"), "level": .string("LOW")])]),
+                "risks": .array([.object(["title": .string("Demo risk"), "level": .string("LOW"),
+                                          "detail": .string("Made-up text that explains the risk in a sentence or two, so the layout can be checked.")])]),
+                "keyMetrics": .array([.object(["label": .string("Typical margin"), "value": .string("18%"),
+                                               "note": .string("An example figure, not real data.")])]),
+                "industries": .array([.object(["name": .string("Example industry"), "outlook": .string("POSITIVE"),
+                                               "growthPercent": .number(12),
+                                               "description": .string("What this part of the sector does, in plain words.")])]),
             ]))])
     }
 

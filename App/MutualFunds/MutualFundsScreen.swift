@@ -30,7 +30,7 @@ private struct MutualFundsContent: View {
             .background(Theme.background)
             .navigationTitle("Mutual Funds")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { if !model.groups.isEmpty { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
+            .reorderMode(isAvailable: !model.groups.isEmpty)
             .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Fund name")
             .autocorrectionDisabled()
             .task(id: model.query) {
