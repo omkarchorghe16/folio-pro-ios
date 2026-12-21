@@ -47,10 +47,11 @@ public struct APIClient: Sendable {
         try await perform(method: "GET", path: path, query: query, body: nil as EmptyBody?)
     }
 
+    /// `timeout` replaces the client's for one slow call, such as an AI screen that is written while the request waits.
     public func post<Body: Encodable & Sendable, Answer: Decodable & Sendable>(
-        _ type: Answer.Type, path: String, query: [String: String], body: Body
+        _ type: Answer.Type, path: String, query: [String: String], body: Body, timeout: TimeInterval? = nil
     ) async throws -> Answer {
-        let data = try await perform(method: "POST", path: path, query: query, body: body)
+        let data = try await perform(method: "POST", path: path, query: query, body: body, timeout: timeout)
         return try decode(type, from: data, path: path)
     }
 
@@ -97,9 +98,11 @@ public struct APIClient: Sendable {
     private struct EmptyBody: Encodable, Sendable {}
 
     private func perform<Body: Encodable & Sendable>(
-        method: String, path: String, query: [String: String], body: Body?
+        method: String, path: String, query: [String: String], body: Body?, timeout: TimeInterval? = nil
     ) async throws -> Data {
-        try await send(try makeRequest(method: method, path: path, query: query, body: body))
+        var request = try makeRequest(method: method, path: path, query: query, body: body)
+        if let timeout { request.timeoutInterval = timeout }
+        return try await send(request)
     }
 
     private func send(_ request: URLRequest) async throws -> Data {

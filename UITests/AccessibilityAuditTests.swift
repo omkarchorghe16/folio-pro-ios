@@ -19,7 +19,7 @@ final class AccessibilityAuditTests: XCTestCase {
         app.buttons["Admin"].tap()
         try visit("Admin")
         app.tabBars.buttons["Research"].tap()
-        for screen in ["Sectors", "IPO", "ETFs", "Crypto", "Mutual Funds"] {
+        for screen in ["Sectors", "Stock screener", "IPO", "ETFs", "Crypto", "Mutual Funds"] {
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", screen)).firstMatch.tap()
             try visit(screen)
             app.navigationBars.buttons.firstMatch.tap()

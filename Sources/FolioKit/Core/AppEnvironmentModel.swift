@@ -71,6 +71,11 @@ public final class AppEnvironmentModel {
         return client.map { AnalysisService(client: $0) }
     }
 
+    public func makeScreenerService() -> (any ScreenerServicing)? {
+        if settings.useDemoData { return DemoScreenerService() }
+        return client.map { ScreenerService(client: $0) }
+    }
+
     public func makeEtfCatalogService() -> (any EtfCatalogServicing)? {
         if settings.useDemoData { return DemoEtfCatalogService() }
         return client.map { EtfCatalogService(client: $0) }

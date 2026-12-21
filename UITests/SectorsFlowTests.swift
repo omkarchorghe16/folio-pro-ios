@@ -288,6 +288,25 @@ final class SectorsFlowTests: XCTestCase {
         attach(app, "ipo")
     }
 
+    @MainActor func testScreenerShowsTheSavedScreenAndFindsStocks() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Research"].tap()
+        app.buttons["Stock screener"].tap()
+        let alpha = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Alpha Corp")).firstMatch
+        XCTAssertTrue(alpha.waitForExistence(timeout: 5), "the saved screen shows first, with the filters folded away")
+        XCTAssertTrue(app.buttons["Add AAA to a watchlist"].exists)
+        attach(app, "screener")
+        app.buttons["Find stocks"].tap()
+        XCTAssertTrue(app.sheets.buttons["Gemini"].waitForExistence(timeout: 5), "asks which provider first")
+        app.sheets.buttons["Gemini"].tap()
+        XCTAssertTrue(app.staticTexts["Made-up companies for demos."].waitForExistence(timeout: 5))
+        app.buttons["Add AAA to a watchlist"].tap()
+        XCTAssertTrue(app.navigationBars["Add AAA"].waitForExistence(timeout: 3))
+        attach(app, "screener-save")
+    }
+
     @MainActor func testAdminAsksBeforeAJobAndOpensAPrompt() {
         let app = XCUIApplication()
         app.launchArguments = ["-FolioDemo"]

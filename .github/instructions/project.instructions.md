@@ -32,7 +32,8 @@ also apply; where this file is more specific, it wins. Edit this file here.
 
 - In scope: dashboard, portfolio, US and India watchlists, stock search and stock page, sectors, IPO, ETFs, crypto,
   mutual funds, and admin (under More; shown to admin users only once login exists).
-- Out of scope while they are mock data in the web app: stock screener, profile, settings.
+- Stock screener: Research, Stock screener (AI screens with saved results; `/api/screener`).
+- Out of scope while they are mock data in the web app: profile, settings.
 - Status and phase of each screen: `docs/screens.md`.
 
 ## Verification

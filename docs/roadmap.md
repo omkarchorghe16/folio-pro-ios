@@ -29,6 +29,8 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Crypto: groups and coins with favorites and AI analyses.
 - Mutual Funds: categories, favorites, search, fund pages and AI analyses.
 - IPO: US calendar and India lists, favorites, details, links and AI analyses.
+- Stock screener (Research): filters, saved screens, Find stocks with Gemini or Groq, open or save each result.
+- Analyses show the open `sections` (customers, partners, products, raw materials and so on) and the news (no links) of stocks, ETFs and sectors.
 - Admin: jobs, checks and the AI prompt editor. Jobs and saving are tested with fakes only.
 - Popups instead of sheets (`App/Shared/Popup.swift`) for the editors and the list order; drag to reorder on Watchlists, Sectors, IPO, ETFs, Crypto and Mutual Funds categories, saved at once like the web app.
 - Save to a watchlist from AI analyses: a + beside stock and ETF tickers opens a popup with the market's watchlists.
@@ -64,10 +66,22 @@ folio-portfolio-api still answers calls without a token (`ALLOW_ANONYMOUS=true`)
    tabs and screens that are off. A role-based version (per role, chosen by the admin) is being built on the web.
 5. **Save to a watchlist:** the web popup now has a find box and checkboxes, so a stock can go to several lists at once.
    Match that in the phone popup.
-6. **Stock screener** (AI filters: sector, industry, size, P/E, ROE and so on, results with a + to save): not in the app.
+6. ~~Stock screener~~ done (2026-12-21): Research, Stock screener.
 7. **Admin on the phone:** the web Admin page is being split (admin accounts, sign-in activity, logs and monitoring, page
    access by role); decide what, if any, belongs on the phone. The admin tab must show only for an admin account.
 8. Sign out, with the refresh token ended on the server.
+
+## Ideas for the phone (2026-12-21)
+
+Not started; each is small enough for one sitting. They use what a phone has and a web page does not.
+
+1. **Home Screen widget** with the Portfolio total and day change (WidgetKit), and a Lock Screen widget for one watchlist.
+2. **Price alerts as notifications** (needs a backend job; the app only sets the level). Start by listing what the backend has.
+3. **Face ID** to open the app or to show amounts, next to the existing Hide amounts switch.
+4. **Share** an analysis as text or PDF from the stock page (the system share sheet), and a Spotlight search for saved tickers.
+5. **Screener extras:** keep the last filters between launches, save a screen's filters as a named preset, compare two stocks.
+6. **Pull the news into one place:** the analyses now carry news; a Today list of news for the stocks in the favorite watchlist.
+7. **Quicker offline start:** show the saved copy at once and refresh behind it, instead of waiting for the request to time out.
 
 ## Next, in this order
 

@@ -21,6 +21,7 @@ folio-portfolio-api, every other `/api/...` is folio-market-feed-svc. Contracts:
 | `MutualFundsScreen` (Research, Mutual Funds) with category and fund screens | `MutualFundsViewModel`, `FundListViewModel` (paging, sort); `FundDetail.sections` | `MutualFundService` (demo version for demo data) | GET `/api/mutual-funds/groups`, `…/funds`, `…/funds/{code}`; GET `/api/v1/users/1/mutual-fund-preferences`; PUT `…/favorite-mutual-funds/{code}`, `…/favorite-mutual-fund-categories/{key}`; analyses `/api/mutual-funds/analysis` |
 | `IpoScreen` (Research, IPO) with its detail screen | `IpoViewModel` (statuses, favorites, filters); `IpoView` (wording, order, facts, links) | `IpoService` (demo version for demo data) | GET `/api/ipo/us[/{symbol}]`, `/api/ipo/india[/{id}]`; GET `/api/v1/users/1/favorite-ipos/{market}`, `…/ipo-order/{market}`; PUT `…/favorite-ipos/{market}/{id}`; analyses `/api/ipo/{market}/{id}/analysis` |
 | `AdminScreen` (More, Admin) with `PromptEditorSheet`, `PlainTextEditor` | `AdminViewModel`, `PromptEditorViewModel`; `AdminAction.all` (mirrors the web list) | `AdminService` (demo version for demo data) | GET, PUT and DELETE `/api/prompts[/{key}]`; POST `/api/digest/run`, `/api/india/nse/sync`, `/api/us/nasdaq/sync`, `/api/mutual-funds/sync`; GET checks |
+| `ScreenerScreen` (Research, Stock screener) | `ScreenerViewModel` (filters, sectors and industries, saved screens, asking a provider; `ScreenerFilters`, `ScreenerStock.figures`) | `ScreenerService` (`DemoScreenerService` for demo data) | GET `/api/research/sectors?market=`, `/api/research/sectors/{id}/industries?market=`; POST `/api/screener/saved` (reads only); POST `/api/screener?provider=` (uses AI quota, waits up to about two minutes, so the call has a 150 second timeout) |
 | `EnvironmentScreen` (More, Environment) | `AppEnvironmentModel` | none (settings store) | GET `/healthz` (connection test) |
 | `MoreScreen`, `ResearchScreen`, `RootTabView` | none (navigation only) | none | none |
 
@@ -29,6 +30,7 @@ folio-portfolio-api, every other `/api/...` is folio-market-feed-svc. Contracts:
 | File | Purpose |
 |---|---|
 | `Sources/FolioKit/Core/APIClient.swift` | Builds requests, sends them through an `HTTPTransport`, decodes answers, maps failures to `APIError` |
+| `Sources/FolioKit/Analysis/OpenSections.swift` | The `sections` a provider adds to a stock, ETF or sector analysis (title, text, bullets, table) and its `news` (headline, publisher, date; no links), shown after the fixed parts |
 | `Sources/FolioKit/Core/OfflineCache.swift` | `CachingTransport`, `ResponseCache` and `OfflineStatus`: saved answers shown when the backend cannot be reached |
 | `Sources/FolioKit/Core/APIError.swift` | Network, server (status, message, `X-Request-ID`) and decoding failures with a user message |
 | `Sources/FolioKit/Core/FolioDate.swift` | Parses both backends' date formats |

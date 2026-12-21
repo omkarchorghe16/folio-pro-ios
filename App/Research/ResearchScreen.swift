@@ -11,6 +11,11 @@ struct ResearchScreen: View {
                     Label("Sectors", systemImage: "square.grid.2x2")
                 }
                 NavigationLink {
+                    ScreenerScreen()
+                } label: {
+                    Label("Stock screener", systemImage: "line.3.horizontal.decrease.circle")
+                }
+                NavigationLink {
                     IpoScreen()
                 } label: {
                     Label("IPO", systemImage: "calendar.badge.clock")

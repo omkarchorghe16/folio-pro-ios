@@ -87,3 +87,39 @@ struct AnalysisViewModelTests {
         #expect(sector.market == .us && sector.title == "Energy" && stock.title == "Alpha")
     }
 }
+
+struct OpenSectionsTests {
+    @Test func openSectionsAndNewsFollowTheFixedParts() throws {
+        let content = try json("""
+        {"summary":"Short.",
+         "sections":[{"title":"Customers","text":"Mostly global.","bullets":["Retail"],"columns":["Region","Share"],
+                      "rows":[{"cells":["Asia","40%"]},{"cells":["Europe","25%"]}]},
+                     {"title":"Summary","text":"Again.","bullets":[],"columns":[],"rows":[]},
+                     {"title":"Empty","text":"","bullets":[],"columns":[],"rows":[]}],
+         "news":[{"date":"2026-12-18","headline":"Alpha wins a deal","publisher":"Wire"},{"date":"","headline":"","publisher":"x"}]}
+        """)
+        let fixed = AnalysisReport.stock(content)
+        let extra = AnalysisReport.openSections(content, after: fixed)
+        #expect(extra.map(\.title) == ["Customers", "Summary (more)", "News"])
+        #expect(extra[0].lines.count == 4 && extra[0].lines[0].text == "Mostly global." && extra[0].lines[1].text == "Retail")
+        #expect(extra[0].lines[2].title == "Asia" && extra[0].lines[2].text == "Share: 40%")
+        #expect(extra[2].lines.count == 1 && extra[2].lines[0].title == "Alpha wins a deal"
+                && extra[2].lines[0].text == "Wire · 2026-12-18")
+        let ids = (fixed + extra).flatMap(\.lines).map(\.id)
+        #expect(Set(ids).count == ids.count)
+    }
+
+    @MainActor @Test func aStockAnalysisShowsThemAndOtherSubjectsDoNot() async throws {
+        let body = """
+        {"analyses":[{"provider":"GEMINI","model":"m","generatedAt":"2026-12-16T03:30:19.852810Z",
+          "content":{"summary":"Short.","sections":[{"title":"Partners","text":"Many.","bullets":[],"columns":[],"rows":[]}]}}],
+         "pending":[],"failures":[]}
+        """
+        let stockModel = AnalysisViewModel(subject: stock, service: service(StubTransport(json: body)))
+        await stockModel.load()
+        #expect(stockModel.sections.map(\.title) == ["Summary", "Partners"])
+        let coin = AnalysisViewModel(subject: .coin(name: "Alpha", symbol: "AAA"), service: service(StubTransport(json: body)))
+        await coin.load()
+        #expect(coin.sections.map(\.title) == ["Summary"])
+    }
+}
