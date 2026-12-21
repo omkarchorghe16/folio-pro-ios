@@ -8,7 +8,7 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Native SwiftUI, iOS only; Android later (`docs/android-later.md`). No paid services. Developed and run on the Mac
   (simulator); installing on a phone is postponed by the owner.
 - Same backends, unchanged; one base address serves both. Dev now, Production built in but unusable until a hosted https
-  backend exists. No login yet (the app acts as user 1, the admin's data); the sign in below is the next big step.
+  backend exists. Sign in, registration, recovery code and a Face ID lock are built (2026-12-20); not yet committed.
 - Writes (PUT, POST, DELETE) are tested only with the stub transport, never against the live Dev data. Live checks are
   read only (`FOLIO_LIVE=1`). The repo is public: fixtures use made-up figures, never real portfolio data.
 - The owner uses the Portfolio screen most.
@@ -53,11 +53,12 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 The web app and the backends now have real accounts, and the app has not followed. Until it does, it works only because
 folio-portfolio-api still answers calls without a token (`ALLOW_ANONYMOUS=true`) as user 1, the admin.
 
-1. **Sign in and registration** against folio-accounts-api (`/api/v1/auth/login`, `/registration`, `/auth/refresh`, `/auth/logout`):
-   tokens in the Keychain, renew before the 15 minute expiry (one renewal at a time: a refresh token works once), a Bearer
-   token on every folio-portfolio-api and accounts call, the user ID taken from the account id (not 1), and a 401 sends the
-   person back to Sign in. The admin signs in with the name `admin` (no `@`). Finish this, then set `ALLOW_ANONYMOUS=false`
-   in folio-portfolio-api's k8s deployment (watch the metric `portfolio_auth_requests_total{result="anonymous"}` fall to 0).
+1. **Sign in and registration: built.** Sign in (email, or `admin`), registration (names, email, password, country), the recovery
+   code shown once, forgot password with the code, a forced password change after an admin's temporary password, Account and
+   security (change password, new recovery code, change email, Sign out) and a Face ID lock. Tokens are in the Keychain and renewed
+   one at a time. Still to do: set `ALLOW_ANONYMOUS=false` in folio-portfolio-api's k8s deployment once this build is the only
+   client (watch `portfolio_auth_requests_total{result="anonymous"}` fall to 0). The admin session on the phone cannot be renewed
+   (the service gives the admin no refresh token), so it ends after 15 minutes. Date of birth and investment focus are added on the web.
 2. **Per user data:** a new account starts empty, so every screen needs an empty state (no portfolio, no watchlists, no
    holdings) and the demo data and offline cache must be kept per account.
 3. **Profile:** show and edit the account (GET/PUT `/api/v1/accounts/me`), change password, list and end other sign-ins,
@@ -77,7 +78,7 @@ Not started; each is small enough for one sitting. They use what a phone has and
 
 1. **Home Screen widget** with the Portfolio total and day change (WidgetKit), and a Lock Screen widget for one watchlist.
 2. **Price alerts as notifications** (needs a backend job; the app only sets the level). Start by listing what the backend has.
-3. **Face ID** to open the app or to show amounts, next to the existing Hide amounts switch.
+3. **Face ID** to open the app is built (an app lock). Still an idea: Face ID to show amounts, next to the existing Hide amounts switch.
 4. **Share** an analysis as text or PDF from the stock page (the system share sheet), and a Spotlight search for saved tickers.
 5. **Screener extras:** keep the last filters between launches, save a screen's filters as a named preset, compare two stocks.
 6. **Pull the news into one place:** the analyses now carry news; a Today list of news for the stocks in the favorite watchlist.

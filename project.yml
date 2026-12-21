@@ -43,6 +43,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Folio Pro connects to your backends on the local network.
+        NSFaceIDUsageDescription: Folio Pro uses Face ID to keep your portfolio private when you open the app.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.omkarchorghe16.foliopro

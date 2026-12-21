@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct FolioProApp: App {
     @State private var environment = FolioProApp.makeEnvironment()
+    @State private var lock = FolioProApp.makeLock()
 
     /// `-FolioDemo` (used by the UI tests) starts with built-in sample data and an in-memory settings store.
     private static func makeEnvironment() -> AppEnvironmentModel {
@@ -14,7 +15,7 @@ struct FolioProApp: App {
         host = "localhost:8090"
         #endif
         guard ProcessInfo.processInfo.arguments.contains("-FolioDemo") else {
-            let environment = AppEnvironmentModel(defaultDevHost: host, cache: ResponseCache())
+            let environment = AppEnvironmentModel(defaultDevHost: host, cache: ResponseCache(), sessionStore: KeychainSessionStore())
             #if targetEnvironment(simulator)
             // An address saved by an earlier run with the `.local` name.
             if environment.settings.devHost.lowercased().contains(".local") {
@@ -26,10 +27,18 @@ struct FolioProApp: App {
         return AppEnvironmentModel(store: DemoSettingsStore(), defaultDevHost: host)
     }
 
+    /// Face ID to open the app is off in demo mode (UI tests), so nothing waits for a face.
+    private static func makeLock() -> AppLock {
+        ProcessInfo.processInfo.arguments.contains("-FolioDemo")
+            ? AppLock(authenticator: DeviceAuthenticator(), setting: UserDefaultsLockSetting(defaults: UserDefaults(suiteName: "folio.demo.lock") ?? .standard))
+            : AppLock()
+    }
+
     var body: some Scene {
         WindowGroup {
-            RootTabView()
+            RootGate()
                 .environment(environment)
+                .environment(lock)
                 .preferredColorScheme(.dark)
                 .tint(Theme.primary)
         }

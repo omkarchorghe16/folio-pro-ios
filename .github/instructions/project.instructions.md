@@ -24,7 +24,10 @@ also apply; where this file is more specific, it wins. Edit this file here.
 - Environments (`EnvironmentSettings`): Dev (the Mac, `host:port`, plain http allowed on the local network only) and
   Production (an https address; empty and unusable until a hosted backend exists). The Dev default comes from
   `FOLIO_DEV_HOST` in `Config/Shared.xcconfig`; personal values go in `Config/Local.xcconfig` (not committed).
-- There is no login: calls act as user 1. Do not add a sign-in screen until the backends have authentication.
+- Sign in is built (`Sources/FolioKit/Auth`, `App/Auth`): tokens in the Keychain, a Bearer token on every `/api/v1` call except
+  sign in, refresh, registration and `/site`, and the user ID is the account id. Never send a password or recovery code to a log
+  or store it; the only secret kept on the phone is the session in the Keychain. Face ID is an app lock, not a stored password.
+  Demo data (`-FolioDemo`) skips sign in.
 - Never call a write endpoint (PUT, POST, DELETE) on the live Dev backends from a script or test; tests use the stub
   transport. A live check only reads (`LiveSectorsTests`, `FOLIO_LIVE=1`).
 

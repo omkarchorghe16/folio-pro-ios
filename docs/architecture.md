@@ -18,7 +18,7 @@ an `HTTPTransport`. Tests replace the transport (and the service) with fakes.
 | Backends unchanged | One base address serves both, because the web app's nginx already routes them |
 | iOS 18 deployment target | Builds with the Xcode that is installed and runs on newer iOS |
 | Dev and Production environments | Production is built in but unusable until a hosted https backend exists |
-| No login, user 1 | Same as the web app today; sign-in comes with backend authentication |
+| Sign in with the accounts API; Face ID app lock | Same accounts as the web app. Tokens in the Keychain, renewed one at a time. Face ID only decides who may open the app; no password is stored for it |
 | Plain http only for the local network | `NSAllowsLocalNetworking`; any other address must be https |
 | No third-party packages | Fewer things to maintain and update |
 | Offline copies at the transport, in Caches | Screens need no offline code; only reads are kept, and checks and prompt editing always ask the server |

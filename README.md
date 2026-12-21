@@ -36,7 +36,8 @@ Open the one file that answers your question; `docs/INDEX.md` says which.
 
 ## Known gaps
 
-- There is no login. Every call acts as user 1, as in the web app, and both backends are development-only.
+- Sign in and registration work against folio-accounts-api (no email is sent: a recovery code resets a forgotten password). Face ID
+  can lock the app (More, Account and security). The admin signs in with the name `admin`. Both backends are development-only.
 - Production is configured in the app but unused: there is no hosted backend yet.
 - The app runs on the iPhone 16 Pro Max simulator (iOS 18.6) and its UI tests pass; it has not been run on a physical
   phone yet (see [docs/setup-and-run.md](docs/setup-and-run.md)).

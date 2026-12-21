@@ -118,10 +118,12 @@ public struct APIClient: Sendable {
             throw APIError.network(error.localizedDescription)
         }
         guard (200..<300).contains(response.statusCode) else {
-            throw APIError.server(
-                status: response.statusCode,
-                message: Self.problemMessage(in: data),
-                requestID: response.value(forHTTPHeaderField: "X-Request-ID"))
+            let requestID = response.value(forHTTPHeaderField: "X-Request-ID")
+            if [400, 409].contains(response.statusCode), let fields = Self.fieldProblems(in: data), !fields.isEmpty {
+                throw APIError.fieldProblems(
+                    status: response.statusCode, message: Self.problemMessage(in: data), fields: fields, requestID: requestID)
+            }
+            throw APIError.server(status: response.statusCode, message: Self.problemMessage(in: data), requestID: requestID)
         }
         return data
     }
@@ -166,6 +168,12 @@ public struct APIClient: Sendable {
             return date
         }
         return decoder
+    }
+
+    /// The `details` of a ProblemDetail: field name to message.
+    static func fieldProblems(in data: Data) -> [String: String]? {
+        struct Problem: Decodable { let details: [String: String]? }
+        return (try? JSONDecoder().decode(Problem.self, from: data))?.details
     }
 
     /// The service's ProblemDetail explanation (`detail`, then `title`).

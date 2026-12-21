@@ -15,6 +15,8 @@ public final class AppEnvironmentModel {
     }
     public private(set) var revision = 0
     public let offline: OfflineStatus
+    /// Who is signed in; its access token goes on every portfolio and accounts call.
+    public let session: SessionModel
     private let cache: ResponseCache?
 
     private let store: any SettingsStoring
@@ -24,20 +26,35 @@ public final class AppEnvironmentModel {
     /// `FOLIO_DEV_HOST` from the build settings).
     public init(
         store: any SettingsStoring = UserDefaultsSettingsStore(), transport: any HTTPTransport = URLSessionTransport(),
-        defaultDevHost: String = "localhost:8090", cache: ResponseCache? = nil
+        defaultDevHost: String = "localhost:8090", cache: ResponseCache? = nil,
+        sessionStore: any SessionStoring = InMemorySessionStore()
     ) {
         let offline = OfflineStatus()
         self.offline = offline
         self.store = store
         self.cache = cache
-        self.transport = cache.map { CachingTransport(base: transport, cache: $0, status: offline) } ?? transport
-        self.settings = store.load() ?? EnvironmentSettings(devHost: defaultDevHost)
+        let settings = store.load() ?? EnvironmentSettings(devHost: defaultDevHost)
+        self.settings = settings
+        // Sign in, refresh and sign out use the plain transport: they carry no token and must never come from a saved copy.
+        let session = SessionModel(store: sessionStore, makeCalls: { [store] in
+            (store.load() ?? settings).baseURL.map { AuthCalls(client: APIClient(baseURL: $0, transport: transport)) }
+        })
+        self.session = session
+        let authorized = AuthorizingTransport(base: transport, tokens: session)
+        self.transport = cache.map { CachingTransport(base: authorized, cache: $0, status: offline) } ?? authorized
+        session.onEnded = { [weak self] in self?.clearSavedData(); self?.revision += 1 }
     }
 
     /// Removes the answers kept for offline use.
     public func clearSavedData() {
         cache?.clear()
         offline.reset()
+    }
+
+    /// The accounts service (registration, recovery, password and email), or nil without an address. It sends the access token
+    /// of the signed-in person; registration and recovery need none.
+    public func makeAccountsService() -> (any AccountsServicing)? {
+        client.map { AccountsService(client: $0) }
     }
 
     /// A client for the selected environment, or nil when its address is missing or invalid.
@@ -48,17 +65,17 @@ public final class AppEnvironmentModel {
     /// The sectors service for the selected environment (demo data when switched on), or nil without an address.
     public func makeSectorsService() -> (any SectorsServicing)? {
         if settings.useDemoData { return DemoSectorsService() }
-        return client.map { SectorsService(client: $0) }
+        return client.map { SectorsService(client: $0, userID: session.userID) }
     }
 
     public func makeWatchlistsService() -> (any WatchlistsServicing)? {
         if settings.useDemoData { return DemoWatchlistsService() }
-        return client.map { WatchlistsService(client: $0) }
+        return client.map { WatchlistsService(client: $0, userID: session.userID) }
     }
 
     public func makePortfolioService() -> (any PortfolioServicing)? {
         if settings.useDemoData { return DemoPortfolioService() }
-        return client.map { PortfolioService(client: $0) }
+        return client.map { PortfolioService(client: $0, userID: session.userID) }
     }
 
     public func makeSymbolSearchService() -> (any SymbolSearchServicing)? {
@@ -78,22 +95,22 @@ public final class AppEnvironmentModel {
 
     public func makeEtfCatalogService() -> (any EtfCatalogServicing)? {
         if settings.useDemoData { return DemoEtfCatalogService() }
-        return client.map { EtfCatalogService(client: $0) }
+        return client.map { EtfCatalogService(client: $0, userID: session.userID) }
     }
 
     public func makeCryptoCatalogService() -> (any CryptoCatalogServicing)? {
         if settings.useDemoData { return DemoCryptoCatalogService() }
-        return client.map { CryptoCatalogService(client: $0) }
+        return client.map { CryptoCatalogService(client: $0, userID: session.userID) }
     }
 
     public func makeMutualFundService() -> (any MutualFundServicing)? {
         if settings.useDemoData { return DemoMutualFundService() }
-        return client.map { MutualFundService(client: $0) }
+        return client.map { MutualFundService(client: $0, userID: session.userID) }
     }
 
     public func makeIpoService() -> (any IpoServicing)? {
         if settings.useDemoData { return DemoIpoService() }
-        return client.map { IpoService(client: $0) }
+        return client.map { IpoService(client: $0, userID: session.userID) }
     }
 
     public func makeAdminService() -> (any AdminServicing)? {

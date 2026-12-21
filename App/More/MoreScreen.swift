@@ -1,18 +1,30 @@
 import FolioKit
 import SwiftUI
 
-/// Tools and settings: Admin (developer tools, shown to everyone until login exists), the backend environment, About.
+/// The account, Admin tools (admin account only), the backend environment and the app version.
 struct MoreScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
     var body: some View {
         NavigationStack {
             List {
-                Section("Tools") {
-                    NavigationLink {
-                        AdminScreen()
-                    } label: {
-                        Label("Admin", systemImage: "wrench.and.screwdriver")
+                if !environment.settings.useDemoData {
+                    Section("Account") {
+                        NavigationLink {
+                            AccountScreen()
+                        } label: {
+                            Label("Account and security", systemImage: "person.crop.circle")
+                        }
+                    }
+                }
+                // The admin tools are for the admin account only (demo data shows them for the UI tests).
+                if environment.session.isAdmin || environment.settings.useDemoData {
+                    Section("Tools") {
+                        NavigationLink {
+                            AdminScreen()
+                        } label: {
+                            Label("Admin", systemImage: "wrench.and.screwdriver")
+                        }
                     }
                 }
                 Section("App") {
