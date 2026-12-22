@@ -152,6 +152,7 @@ struct AdminAdminsScreen: View {
     @State private var model: AdminAdminsViewModel
     @State private var adding = false
     @State private var settingPassword: AdminAccountInfo?
+    @State private var switchingOff: AdminAccountInfo?
 
     init(service: any AdminAccountsServicing) {
         _model = State(initialValue: AdminAdminsViewModel(service: service))
@@ -166,9 +167,13 @@ struct AdminAdminsScreen: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(admin.fullName).font(.headline)
                         Text("\(admin.username) · \(admin.email)").font(.subheadline).foregroundStyle(Theme.muted)
+                        if !admin.isActive { Text("Switched off").font(.caption.weight(.semibold)).foregroundStyle(Theme.negative) }
                         HStack {
                             Button("Send invitation again") { Task { await model.resendInvite(admin) } }
                             Button("Set password") { settingPassword = admin }
+                            Button(admin.isActive ? "Switch off" : "Switch on") {
+                                if admin.isActive { switchingOff = admin } else { Task { await model.setEnabled(admin, true) } }
+                            }
                         }
                         .font(.subheadline).buttonStyle(.bordered)
                     }
@@ -188,6 +193,12 @@ struct AdminAdminsScreen: View {
         .task { await model.load() }
         .popup(isPresented: $adding) { AddAdminPopup(model: model) }
         .popup(item: $settingPassword, size: .small) { SetAdminPasswordPopup(model: model, admin: $0) }
+        .confirmPopup("Switch off \(switchingOff?.fullName ?? "this admin")?",
+                      message: "The account is kept, but it cannot sign in and every sign-in of it ends. You can switch it on again.",
+                      isPresented: Binding(get: { switchingOff != nil }, set: { if !$0 { switchingOff = nil } }),
+                      confirmTitle: "Switch off", role: .destructive) {
+            if let admin = switchingOff { Task { await model.setEnabled(admin, false) } }
+        }
     }
 }
 

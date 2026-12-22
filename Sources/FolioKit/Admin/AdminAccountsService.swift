@@ -64,6 +64,8 @@ public struct AdminAccountInfo: Decodable, Equatable, Sendable, Identifiable {
     public let status: String
     public let createdAt: Date?
 
+    public var isActive: Bool { status == "ACTIVE" }
+
     public init(id: Int, username: String, firstName: String, lastName: String, email: String, status: String = "ACTIVE", createdAt: Date? = nil) {
         self.id = id
         self.username = username
@@ -169,6 +171,8 @@ public protocol AdminAccountsServicing: Sendable {
     func addAdmin(_ admin: NewAdmin) async throws -> AdminAccountInfo
     func resendInvite(_ adminID: Int) async throws
     func setAdminPassword(_ adminID: Int, to password: String) async throws
+    /// Switches an admin off (every sign-in ends) or back on; the answer is the admin as it now stands.
+    func setAdmin(_ adminID: Int, enabled: Bool) async throws -> AdminAccountInfo
     func activity(page: Int, size: Int, accountID: Int?) async throws -> ActivityPage
     func signIns() async throws -> [SignInInfo]
     func endSignIn(_ id: String) async throws
@@ -216,6 +220,10 @@ public struct AdminAccountsService: AdminAccountsServicing {
 
     public func resendInvite(_ adminID: Int) async throws {
         try await client.post(path: "\(base)/admins/\(adminID)/invite", body: Empty())
+    }
+
+    public func setAdmin(_ adminID: Int, enabled: Bool) async throws -> AdminAccountInfo {
+        try await client.post(AdminAccountInfo.self, path: "\(base)/admins/\(adminID)/\(enabled ? "enable" : "disable")", body: Empty())
     }
 
     public func setAdminPassword(_ adminID: Int, to password: String) async throws {
@@ -270,6 +278,10 @@ public final class DemoAdminAccountsService: AdminAccountsServicing, @unchecked 
 
     public func resendInvite(_ adminID: Int) async throws {}
     public func setAdminPassword(_ adminID: Int, to password: String) async throws {}
+    public func setAdmin(_ adminID: Int, enabled: Bool) async throws -> AdminAccountInfo {
+        AdminAccountInfo(id: adminID, username: "admin", firstName: "Site", lastName: "Admin", email: "admin@example.com",
+                         status: enabled ? "ACTIVE" : "DISABLED")
+    }
 
     public func activity(page: Int, size: Int, accountID: Int?) async throws -> ActivityPage {
         ActivityPage(activity: [ActivityLine(id: 1, accountId: 7, event: "LOGIN_SUCCESS", ipAddress: "10.0.0.2", occurredAt: .now)])

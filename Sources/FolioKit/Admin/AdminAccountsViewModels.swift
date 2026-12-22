@@ -172,6 +172,22 @@ public final class AdminAdminsViewModel {
         }
     }
 
+    /// Switches an admin off (the service ends every sign-in of it) or back on. It refuses your own account and the last active
+    /// admin, and says so.
+    public func setEnabled(_ admin: AdminAccountInfo, _ enabled: Bool) async {
+        error = nil
+        notice = nil
+        do {
+            let changed = try await service.setAdmin(admin.id, enabled: enabled)
+            if let index = admins.firstIndex(where: { $0.id == changed.id }) { admins[index] = changed }
+            notice = enabled ? "\(admin.fullName) can sign in again." : "\(admin.fullName) is switched off and signed out everywhere."
+        } catch is CancellationError {
+            return
+        } catch {
+            self.error = (enabled ? "The admin could not be switched on. " : "The admin could not be switched off. ") + userMessage(error)
+        }
+    }
+
     /// True when the password was set (it must pass the password rules, which the service also checks).
     public func setPassword(_ admin: AdminAccountInfo, to password: String) async -> Bool {
         error = nil

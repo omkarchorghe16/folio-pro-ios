@@ -124,7 +124,8 @@ extension SessionModel: TokenSource {
 }
 
 /// Adds `Authorization: Bearer …` to the calls of the portfolio and accounts services. Sign in, refresh, sign out,
-/// registration and the public site details need none, and the market data paths (not `/api/v1`) never get one.
+/// registration and the public site details need none, and the market data paths (not `/api/v1`) get none, except the admin
+/// calls the market data service checks: the AI prompts and the job starts.
 public struct AuthorizingTransport: HTTPTransport {
     private let base: any HTTPTransport
     private let tokens: any TokenSource
@@ -134,13 +135,18 @@ public struct AuthorizingTransport: HTTPTransport {
         self.tokens = tokens
     }
 
-    static func needsToken(_ url: URL?) -> Bool {
-        guard let path = url?.path, path.hasPrefix("/api/v1/") else { return false }
+    static func needsToken(_ url: URL?, method: String? = nil) -> Bool {
+        guard let path = url?.path else { return false }
+        if path == "/api/prompts" || path.hasPrefix("/api/prompts/") { return true }
+        if method == "POST", ["/api/digest/run", "/api/india/nse/sync", "/api/us/nasdaq/sync", "/api/mutual-funds/sync"].contains(path) {
+            return true
+        }
+        guard path.hasPrefix("/api/v1/") else { return false }
         return !(path.hasPrefix("/api/v1/auth/") || path.hasPrefix("/api/v1/registration") || path.hasPrefix("/api/v1/site"))
     }
 
     public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        guard Self.needsToken(request.url) else { return try await base.send(request) }
+        guard Self.needsToken(request.url, method: request.httpMethod) else { return try await base.send(request) }
         var signed = request
         let token = await tokens.accessToken()
         if let token { signed.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }

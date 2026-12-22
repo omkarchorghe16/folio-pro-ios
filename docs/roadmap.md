@@ -57,8 +57,8 @@ folio-portfolio-api still answers calls without a token (`ALLOW_ANONYMOUS=true`)
 1. **Sign in and registration: built.** Sign in (email, or `admin`), registration (names, email, password, country), the recovery
    code shown once, forgot password with the code, a forced password change after an admin's temporary password, Account and
    security (change password, new recovery code, change email, Sign out) and a Face ID lock. Tokens are in the Keychain and renewed
-   one at a time. Still to do: set `ALLOW_ANONYMOUS=false` in folio-portfolio-api's k8s deployment once this build is the only
-   client (watch `portfolio_auth_requests_total{result="anonymous"}` fall to 0). The admin session on the phone cannot be renewed
+   one at a time. `ALLOW_ANONYMOUS=false` is set in folio-portfolio-api's k8s deployment and compose file (2026-12-22), so an older
+   build without sign in gets 401. The token also goes to folio-market-feed-svc's admin calls (`/api/prompts*` and the four job-start POSTs). The admin session on the phone cannot be renewed
    (the service gives the admin no refresh token), so it ends after 15 minutes. Date of birth and investment focus are added on the web.
 2. **Per user data:** a new account starts empty, so every screen needs an empty state (no portfolio, no watchlists, no
    holdings) and the demo data and offline cache must be kept per account.

@@ -202,6 +202,26 @@ struct AuthorizingTransportTests {
         }
     }
 
+    @Test func addsTheTokenToTheMarketServicesAdminCallsOnly() async throws {
+        let adminCalls: [(String, String)] = [("GET", "/api/prompts"), ("PUT", "/api/prompts/ipo-analysis"), ("DELETE", "/api/prompts/x"),
+                                              ("POST", "/api/digest/run"), ("POST", "/api/india/nse/sync"),
+                                              ("POST", "/api/us/nasdaq/sync"), ("POST", "/api/mutual-funds/sync")]
+        for (method, path) in adminCalls {
+            let base = StubTransport(json: "{}", status: 200)
+            var request = URLRequest(url: baseURL.appending(path: path))
+            request.httpMethod = method
+            _ = try await AuthorizingTransport(base: base, tokens: Tokens("tok")).send(request)
+            #expect(base.requests.first?.value(forHTTPHeaderField: "Authorization") == "Bearer tok", "\(method) \(path)")
+        }
+        for (method, path) in [("GET", "/api/digest/health"), ("GET", "/api/mutual-funds/sync"), ("POST", "/api/stocks/us/analysis")] {
+            let base = StubTransport(json: "{}", status: 200)
+            var request = URLRequest(url: baseURL.appending(path: path))
+            request.httpMethod = method
+            _ = try await AuthorizingTransport(base: base, tokens: Tokens("tok")).send(request)
+            #expect(base.requests.first?.value(forHTTPHeaderField: "Authorization") == nil, "\(method) \(path)")
+        }
+    }
+
     @Test func tellsTheSessionWhenTheServerRefusesTheToken() async throws {
         let (_, tokens) = try await send("/api/v1/accounts/me", status: 401)
         #expect(await tokens.refused == ["tok"])

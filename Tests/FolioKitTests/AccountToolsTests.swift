@@ -209,6 +209,21 @@ struct AdminAccountsTests {
         #expect(transport.requests[1].url?.path == "/api/v1/admin/admins/3/invite")
     }
 
+    @Test func anAdminIsSwitchedOffAndOn() async throws {
+        let off = #"{"id":3,"username":"ops","firstName":"Op","lastName":"E","email":"o@e.co","status":"DISABLED"}"#
+        let on = #"{"id":3,"username":"ops","firstName":"Op","lastName":"E","email":"o@e.co","status":"ACTIVE"}"#
+        let transport = StubTransport([reply(off), reply(on), reply(#"{"detail":"You cannot switch off your own account"}"#, status: 400)])
+        let model = AdminAdminsViewModel(service: AdminAccountsService(client: client(transport)))
+        let admin = AdminAccountInfo(id: 3, username: "ops", firstName: "Op", lastName: "E", email: "o@e.co")
+        await model.setEnabled(admin, false)
+        #expect(transport.requests[0].httpMethod == "POST" && transport.requests[0].url?.path == "/api/v1/admin/admins/3/disable")
+        #expect(model.notice?.contains("switched off") == true)
+        await model.setEnabled(admin, true)
+        #expect(transport.requests[1].url?.path == "/api/v1/admin/admins/3/enable")
+        await model.setEnabled(admin, false)
+        #expect(model.error?.contains("cannot switch off your own account") == true)
+    }
+
     private let matrix = """
     [{"key":"dashboard","label":"Dashboard","access":{"ADMIN":true,"USER":true}},
      {"key":"sectors","label":"Sectors","access":{"ADMIN":true,"USER":true},"markets":["US","INDIA"],
