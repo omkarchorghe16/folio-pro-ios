@@ -62,15 +62,14 @@ folio-portfolio-api still answers calls without a token (`ALLOW_ANONYMOUS=true`)
    (the service gives the admin no refresh token), so it ends after 15 minutes. Date of birth and investment focus are added on the web.
 2. **Per user data:** a new account starts empty, so every screen needs an empty state (no portfolio, no watchlists, no
    holdings) and the demo data and offline cache must be kept per account.
-3. **Profile:** show and edit the account (GET/PUT `/api/v1/accounts/me`), change password, list and end other sign-ins,
-   recent activity (`/accounts/me/password`, `/sessions`, `/activity`).
+3. **Profile: built (2026-12-22)** with Settings, About, Disclaimer, Privacy and Terms, sign-ins and activity.
 4. **Page switches:** the admin can switch each menu page on or off for everyone (`GET /api/v1/accounts/features`); hide the
    tabs and screens that are off. A role-based version (per role, chosen by the admin) is being built on the web.
 5. **Save to a watchlist:** the web popup now has a find box and checkboxes, so a stock can go to several lists at once.
    Match that in the phone popup.
 6. ~~Stock screener~~ done (2026-12-21): Research, Stock screener.
-7. **Admin on the phone:** the web Admin page is being split (admin accounts, sign-in activity, logs and monitoring, page
-   access by role); decide what, if any, belongs on the phone. The admin tab must show only for an admin account.
+7. **Admin on the phone: built (2026-12-22):** admin accounts, people and recovery, sign-in activity, page access by role and
+   website details. Logs, metrics, architecture, design guide, API coverage, endpoints and feature comparison stay on the web.
 8. Sign out, with the refresh token ended on the server.
 
 ## Ideas for the phone (2026-12-21)
@@ -96,7 +95,10 @@ it once the backend requires tokens. Older items:
 
 ## Known gaps and ideas
 
-- Watchlist column preferences are not used: the phone list has no columns, and saving would change the web table.
+- Watchlist columns: the phone chooses and saves them (shared with the web), but the row shows price and change only; showing the
+  other values needs the quote call with `details: true`.
+- Admin sessions on the phone end after 15 minutes (the service gives the admin no refresh token).
+- The new screens are tested through their view models and fakes only; no UI test of the popups yet.
   Reordering stocks inside a list does not exist (the backend has no order for it).
 - Portfolio still web only: suggesting the sector of a new holding.
 

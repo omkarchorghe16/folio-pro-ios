@@ -1,20 +1,32 @@
 import FolioKit
 import SwiftUI
 
-/// The account, Admin tools (admin account only), the backend environment and the app version.
+/// The profile, settings and security of the account, Admin tools (admin account only), About and the legal pages, the backend
+/// environment and the app version.
 struct MoreScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
     var body: some View {
         NavigationStack {
             List {
-                if !environment.settings.useDemoData {
-                    Section("Account") {
+                Section("Account") {
+                    // The admin account is not a person: it has no profile or settings, only its sign out.
+                    if !environment.session.isAdmin {
                         NavigationLink {
-                            AccountScreen()
+                            ProfileScreen()
                         } label: {
-                            Label("Account and security", systemImage: "person.crop.circle")
+                            Label("Profile", systemImage: "person.crop.circle")
                         }
+                        NavigationLink {
+                            SettingsScreen()
+                        } label: {
+                            Label("Settings", systemImage: "gearshape")
+                        }
+                    }
+                    NavigationLink {
+                        AccountScreen()
+                    } label: {
+                        Label("Account and security", systemImage: "lock")
                     }
                 }
                 // The admin tools are for the admin account only (demo data shows them for the UI tests).
@@ -24,6 +36,15 @@ struct MoreScreen: View {
                             AdminScreen()
                         } label: {
                             Label("Admin", systemImage: "wrench.and.screwdriver")
+                        }
+                    }
+                }
+                Section("About") {
+                    ForEach(SiteInfoScreen.Page.allCases) { page in
+                        NavigationLink {
+                            SiteInfoScreen(page: page)
+                        } label: {
+                            Label(page.rawValue, systemImage: page.systemImage)
                         }
                     }
                 }

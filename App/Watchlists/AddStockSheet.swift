@@ -11,7 +11,7 @@ struct AddStockSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        PopupFrame("Add to \(model.list.name)") {
             Form {
                 Section {
                     TextField("Ticker or company", text: $model.query)
@@ -27,14 +27,11 @@ struct AddStockSheet: View {
                 } footer: {
                     if let note = model.note { Text(note) }
                 }
-                .listRowBackground(Theme.panel)
+                .listRowBackground(Theme.panelRaised)
             }
-            .themedScroll()
-            .navigationTitle("Add to \(model.list.name)")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismissPopup(systemDismiss) } }
-            }
+            .popupScroll()
+        } footer: {
+            Button("Done") { dismissPopup(systemDismiss) }.buttonStyle(.popupPrimary)
         }
     }
 

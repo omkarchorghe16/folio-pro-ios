@@ -13,7 +13,7 @@ struct PromptEditorSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        PopupFrame(model.summary.title) {
             VStack(alignment: .leading, spacing: 8) {
                 if let detail = model.detail {
                     Text(status(detail)).font(.caption).foregroundStyle(Theme.muted)
@@ -35,31 +35,19 @@ struct PromptEditorSheet: View {
                 if let error = model.errorText { Text(error).font(.caption).foregroundStyle(Theme.negative) }
                 if let note = model.note { Text(note).font(.caption) }
             }
-            .padding()
-            .background(Theme.background)
-            .navigationTitle(model.summary.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { if model.isEdited { confirmsClose = true } else { dismissPopup(systemDismiss) } }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { confirmsSave = true }.disabled(!model.canSave)
-                }
-            }
-            .confirmationDialog("Save this prompt? New analyses on the backend use it.", isPresented: $confirmsSave,
-                                titleVisibility: .visible) {
-                Button("Save prompt") { Task { await model.save() } }
-            }
-            .confirmationDialog("Delete the saved prompt? This cannot be undone.", isPresented: $confirmsDelete,
-                                titleVisibility: .visible) {
-                Button("Delete saved prompt", role: .destructive) { Task { await model.deleteSaved() } }
-            }
-            .confirmationDialog("Discard your changes?", isPresented: $confirmsClose, titleVisibility: .visible) {
-                Button("Discard changes", role: .destructive) { dismissPopup(systemDismiss) }
-            }
-            .task { if model.detail == nil { await model.load() } }
+        } footer: {
+            Button("Close") { if model.isEdited { confirmsClose = true } else { dismissPopup(systemDismiss) } }
+                .buttonStyle(.popupSecondary)
+            Button("Save") { confirmsSave = true }.buttonStyle(.popupPrimary).disabled(!model.canSave)
         }
+        .confirmPopup("Save this prompt?", message: "New analyses on the backend use it.", isPresented: $confirmsSave,
+                      confirmTitle: "Save prompt") { Task { await model.save() } }
+        .confirmPopup("Delete the saved prompt?", message: "This cannot be undone.", isPresented: $confirmsDelete,
+                      confirmTitle: "Delete saved prompt", role: .destructive) { Task { await model.deleteSaved() } }
+        .confirmPopup("Discard your changes?", isPresented: $confirmsClose, confirmTitle: "Discard changes", role: .destructive) {
+            dismissPopup(systemDismiss)
+        }
+        .task { if model.detail == nil { await model.load() } }
     }
 
     private func status(_ detail: PromptDetail) -> String {

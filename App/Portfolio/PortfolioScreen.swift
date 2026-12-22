@@ -43,6 +43,7 @@ private struct PortfolioContent: View {
     @State private var basis: AllocationBasis = .currentValue
     @State private var amountsHidden = false
     @State private var editsEntries: PortfolioViewModel?
+    @Environment(AppEnvironmentModel.self) private var environment
 
     init(service: any PortfolioServicing, marketData: any MarketDataServicing) {
         _overview = State(initialValue: PortfolioOverviewModel(service: service, marketData: marketData))
@@ -63,6 +64,12 @@ private struct PortfolioContent: View {
             }
         }
         .background(Theme.background)
+        .task {
+            // The account's "hide amounts when the app opens" choice (Settings); the eye button still toggles it.
+            if let service = environment.makePreferencesService(), let saved = try? await service.preferences(), saved.hideAmounts {
+                amountsHidden = true
+            }
+        }
         .navigationTitle("Portfolio")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -157,9 +164,9 @@ private struct MarketList: View {
             .popup(item: $holdingForm) { form in
                 HoldingEditorSheet(model: form) { await model.load() }
             }
-            .confirmationDialog("Delete \(deletes?.symbol ?? "this holding")?", isPresented: Binding(
-                get: { deletes != nil }, set: { if !$0 { deletes = nil } }), titleVisibility: .visible, presenting: deletes) { holding in
-                Button("Delete holding", role: .destructive) { Task { await model.deleteHolding(id: holding.id) } }
+            .confirmPopup("Delete \(deletes?.symbol ?? "this holding")?", isPresented: Binding(
+                get: { deletes != nil }, set: { if !$0 { deletes = nil } }), confirmTitle: "Delete holding", role: .destructive) {
+                if let holding = deletes { Task { await model.deleteHolding(id: holding.id) } }
             }
     }
 

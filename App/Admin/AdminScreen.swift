@@ -1,7 +1,7 @@
 import FolioKit
 import SwiftUI
 
-/// Developer tools: the AI prompts and the backend's jobs and checks.
+/// The admin tools: accounts and page access, the website details, the AI prompts, and the backend's jobs and checks.
 struct AdminScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
@@ -32,6 +32,7 @@ private struct AdminContent: View {
                     .foregroundStyle(Theme.accent)
                     .listRowBackground(Theme.panel)
             }
+            AdminAccountsLinks()
             Section("Scheduled jobs") {
                 ForEach(AdminAction.all.filter(\.isJob)) { row($0) }
             }
@@ -67,10 +68,9 @@ private struct AdminContent: View {
         .popup(item: $edited, onDismiss: { Task { await model.loadPrompts() } }) {
             PromptEditorSheet(summary: $0, service: model.service)
         }
-        .confirmationDialog(confirming?.confirm ?? "", isPresented: Binding(
-            get: { confirming != nil }, set: { if !$0 { confirming = nil } }), titleVisibility: .visible,
-            presenting: confirming) { action in
-            Button("Run \(action.name)") { Task { await model.run(action) } }
+        .confirmPopup(confirming?.confirm ?? "", isPresented: Binding(
+            get: { confirming != nil }, set: { if !$0 { confirming = nil } }), confirmTitle: "Run \(confirming?.name ?? "")") {
+            if let action = confirming { Task { await model.run(action) } }
         }
     }
 

@@ -58,8 +58,8 @@ private struct AccountContent: View {
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
         .task { if !environment.session.isAdmin { await model.load() } }
-        .confirmationDialog("Sign out of Folio Pro?", isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button("Sign out", role: .destructive) { Task { await environment.session.signOut() } }
+        .confirmPopup("Sign out of Folio Pro?", isPresented: $confirmSignOut, confirmTitle: "Sign out", role: .destructive) {
+            Task { await environment.session.signOut() }
         }
     }
 

@@ -12,6 +12,12 @@ enum Theme {
     static let text = Color(hex: 0xDEDEE6)
     static let muted = Color(hex: 0x92929D)
     static let border = Color(hex: 0x38383E)
+    /// The web buttons: a raised grey with a lighter edge, and the solid blue of the primary button.
+    static let buttonFill = Color(hex: 0x2F2F35)
+    static let buttonBorder = Color(hex: 0x4A4A53)
+    static let primarySolid = Color(hex: 0x2563EB)
+    /// Behind a popup (the web's `#0009` backdrop).
+    static let scrim = Color.black.opacity(0.6)
 
     static let spacing: CGFloat = 12
     static let cornerRadius: CGFloat = 10
@@ -22,6 +28,13 @@ extension View {
     /// pulled, also when its content is shorter than the screen.
     func themedScroll() -> some View {
         scrollContentBackground(.hidden).background(Theme.background).scrollBounceBehavior(.always)
+    }
+}
+
+extension View {
+    /// A list or form inside a popup: the card shows through, and the rows are a little raised.
+    func popupScroll() -> some View {
+        scrollContentBackground(.hidden).background(Color.clear).scrollBounceBehavior(.basedOnSize)
     }
 }
 

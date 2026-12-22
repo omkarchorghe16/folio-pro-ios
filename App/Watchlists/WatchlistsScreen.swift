@@ -25,6 +25,9 @@ struct WatchlistsScreen: View {
 
 private struct WatchlistsContent: View {
     @State private var model: WatchlistsViewModel
+    @State private var importing: CsvImportViewModel?
+    @State private var choosingColumns: ColumnChooserViewModel?
+    @Environment(AppEnvironmentModel.self) private var environment
 
     init(service: any WatchlistsServicing, marketData: any MarketDataServicing) {
         _model = State(initialValue: WatchlistsViewModel(service: service, marketData: marketData))
@@ -45,6 +48,16 @@ private struct WatchlistsContent: View {
         .navigationTitle("Watchlists")
         .navigationBarTitleDisplayMode(.inline)
         .reorderMode(isAvailable: model.lists.count > 1)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("More", systemImage: "ellipsis.circle") {
+                    Button("Import from a CSV file", systemImage: "square.and.arrow.down") { openImport() }
+                    Button("Choose columns", systemImage: "tablecells") { openColumns() }
+                }
+            }
+        }
+        .popup(item: $importing, size: .small) { CsvImportPopup(model: $0) { Task { await model.load() } } }
+        .popup(item: $choosingColumns) { ColumnChooserPopup(model: $0) }
         .onAppear { Task { await model.load() } }
         .navigationDestination(for: WatchlistRoute.self) { WatchlistStocksScreen(model: model, listID: $0.id) }
         .navigationDestination(for: StockRef.self) { StockScreen(stock: $0) }
@@ -110,6 +123,16 @@ private struct WatchlistsContent: View {
         .refreshable { await model.load() }
     }
 
+    private func openImport() {
+        guard let service = environment.makeImportService() else { return }
+        importing = CsvImportViewModel(kind: .watchlists, market: model.market, service: service)
+    }
+
+    private func openColumns() {
+        guard let service = environment.makeColumnPreferencesService() else { return }
+        choosingColumns = ColumnChooserViewModel(service: service)
+    }
+
     private var marketBinding: Binding<WatchlistMarket> {
         Binding(get: { model.market }, set: { market in Task { await model.select(market: market) } })
     }
@@ -150,11 +173,10 @@ private struct WatchlistStocksScreen: View {
             Task { await model.load() }
         }
         .popup(item: $adding, onDismiss: { Task { await model.load() } }) { AddStockSheet(model: $0) }
-        .confirmationDialog("Remove \(removes?.symbol ?? "this stock")?", isPresented: Binding(
-            get: { removes != nil }, set: { if !$0 { removes = nil } }), titleVisibility: .visible, presenting: removes) { item in
-            Button("Remove from \(list?.name ?? "list")", role: .destructive) {
-                if let list { Task { await model.remove(item, from: list) } }
-            }
+        .confirmPopup("Remove \(removes?.symbol ?? "this stock")?", isPresented: Binding(
+            get: { removes != nil }, set: { if !$0 { removes = nil } }), confirmTitle: "Remove from \(list?.name ?? "list")",
+            role: .destructive) {
+            if let list, let item = removes { Task { await model.remove(item, from: list) } }
         }
     }
 

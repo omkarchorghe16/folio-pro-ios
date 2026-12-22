@@ -68,6 +68,26 @@ public struct APIClient: Sendable {
         return try decode(type, from: data, path: path)
     }
 
+    /// Sends a file as `multipart/form-data` (the field is named `file`), such as a CSV import, and decodes the answer.
+    public func upload<Answer: Decodable & Sendable>(
+        _ type: Answer.Type, path: String, query: [String: String] = [:], fileName: String, contents: Data,
+        mimeType: String = "text/csv"
+    ) async throws -> Answer {
+        var request = try makeRequest(method: "POST", path: path, query: query, body: nil as EmptyBody?)
+        let boundary = "folio-" + UUID().uuidString
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        let safeName = fileName.replacingOccurrences(of: "\"", with: "_").replacingOccurrences(of: "\r", with: "").replacingOccurrences(of: "\n", with: "")
+        var body = Data()
+        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(safeName)\"\r\n".utf8))
+        body.append(Data("Content-Type: \(mimeType)\r\n\r\n".utf8))
+        body.append(contents)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        request.httpBody = body
+        request.timeoutInterval = 120
+        let data = try await send(request)
+        return try decode(type, from: data, path: path)
+    }
+
     /// A call without a body whose answer is shown as it is, such as an Admin job; waits longer than a read.
     public func run(method: String, path: String, query: [String: String]) async throws -> Data {
         var request = try makeRequest(method: method, path: path, query: query, body: nil as EmptyBody?)

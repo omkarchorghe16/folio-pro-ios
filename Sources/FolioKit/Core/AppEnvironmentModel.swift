@@ -118,6 +118,37 @@ public final class AppEnvironmentModel {
         return client.map { AdminService(client: $0) }
     }
 
+    public func makeProfileService() -> (any ProfileServicing)? {
+        if settings.useDemoData { return DemoProfileService() }
+        return client.map { ProfileService(client: $0) }
+    }
+
+    public func makePreferencesService() -> (any PreferencesServicing)? {
+        if settings.useDemoData { return DemoPreferencesService() }
+        return client.map { PreferencesService(client: $0) }
+    }
+
+    /// The company details (read by everyone, saved by the admin).
+    public func makeSiteService() -> (any SiteServicing)? {
+        if settings.useDemoData { return DemoSiteService() }
+        return client.map { SiteService(client: $0) }
+    }
+
+    public func makeAdminAccountsService() -> (any AdminAccountsServicing)? {
+        if settings.useDemoData { return DemoAdminAccountsService() }
+        return client.map { AdminAccountsService(client: $0) }
+    }
+
+    public func makeImportService() -> (any ImportServicing)? {
+        if settings.useDemoData { return DemoImportService() }
+        return client.map { ImportService(client: $0, userID: session.userID) }
+    }
+
+    public func makeColumnPreferencesService() -> (any ColumnPreferencesServicing)? {
+        if settings.useDemoData { return DemoColumnPreferencesService() }
+        return client.map { ColumnPreferencesService(client: $0, userID: session.userID) }
+    }
+
     public func makeStockDataService() -> (any StockDataServicing)? {
         if settings.useDemoData { return DemoStockDataService() }
         return client.map { StockDataService(client: $0) }

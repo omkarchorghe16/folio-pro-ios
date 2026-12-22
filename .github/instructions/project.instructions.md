@@ -34,9 +34,14 @@ also apply; where this file is more specific, it wins. Edit this file here.
 ## Screens
 
 - In scope: dashboard, portfolio, US and India watchlists, stock search and stock page, sectors, IPO, ETFs, crypto,
-  mutual funds, and admin (under More; shown to admin users only once login exists).
+  mutual funds, profile, settings (without Download my data), About, Disclaimer, Privacy and Terms, CSV import, the watchlist
+  column chooser, and admin (under More; admin account only): admin accounts, people and recovery, sign-in activity, page
+  access and website details.
 - Stock screener: Research, Stock screener (AI screens with saved results; `/api/screener`).
-- Out of scope while they are mock data in the web app: profile, settings.
+- Not on the phone (web only): logs, metrics, architecture, design guide, API coverage, endpoints, feature comparison, and
+  Download my data.
+- Every popup is built with `PopupFrame` and `.popup` / `.confirmPopup` (`App/Shared/Popup.swift`); no `NavigationStack`
+  toolbars, `confirmationDialog` or `.alert` in a popup, so it looks like the web dialog.
 - Status and phase of each screen: `docs/screens.md`.
 
 ## Verification

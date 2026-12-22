@@ -23,12 +23,10 @@ struct RootGate: View {
                 RootTabView()
                     .id(environment.session.userID)
                     .task(id: environment.session.userID) { await offerRecoveryCode() }
-                    .alert("Make a recovery code?", isPresented: $askRecoveryCode) {
-                        Button("Not now", role: .cancel) {}
-                        Button("Make it") { showAccount = true }
-                    } message: {
-                        Text("You have no recovery code yet. Without it you cannot reset a forgotten password yourself.")
-                    }
+                    .confirmPopup(
+                        "Make a recovery code?",
+                        message: "You have no recovery code yet. Without it you cannot reset a forgotten password yourself.",
+                        isPresented: $askRecoveryCode, confirmTitle: "Make it") { showAccount = true }
                     .fullScreenCover(isPresented: $showAccount) {
                         NavigationStack {
                             AccountScreen().toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close") { showAccount = false } } }

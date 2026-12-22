@@ -48,10 +48,8 @@ private struct SectorsContent: View {
         .reorderMode(isAvailable: !model.sectors.isEmpty)
         .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }
         .task { if model.state == .idle { await model.load() } }
-        .alert("Could not save", isPresented: actionErrorBinding) {
-            Button("OK") { model.clearActionError() }
-        } message: {
-            Text(model.actionError ?? "")
+        .noticePopup("Could not save", message: model.actionError ?? "", isPresented: actionErrorBinding) {
+            model.clearActionError()
         }
     }
 

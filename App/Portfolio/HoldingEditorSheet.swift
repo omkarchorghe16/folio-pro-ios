@@ -13,7 +13,7 @@ struct HoldingEditorSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        PopupFrame(model.holding == nil ? "Add holding" : "Edit holding") {
             Form {
                 if let error = model.error {
                     Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
@@ -24,16 +24,11 @@ struct HoldingEditorSheet: View {
                     searchSection
                 }
             }
-            .themedScroll()
-            .background(Theme.background)
-            .navigationTitle(model.holding == nil ? "Add holding" : "Edit holding")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismissPopup(systemDismiss) } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { await save() } }.disabled(model.choice == nil || model.isSaving)
-                }
-            }
+            .popupScroll()
+        } footer: {
+            Button("Cancel") { dismissPopup(systemDismiss) }.buttonStyle(.popupSecondary)
+            Button("Save") { Task { await save() } }
+                .buttonStyle(.popupPrimary).disabled(model.choice == nil || model.isSaving)
         }
         .task { await model.loadSectors() }
     }
@@ -60,7 +55,7 @@ struct HoldingEditorSheet: View {
         } footer: {
             if let note = model.searchNote { Text(note) }
         }
-        .listRowBackground(Theme.panel)
+        .listRowBackground(Theme.panelRaised)
     }
 
     @ViewBuilder private func positionSections(_ choice: SymbolMatch) -> some View {
@@ -73,7 +68,7 @@ struct HoldingEditorSheet: View {
                 Button("Pick another") { model.choose(nil) }
             }
         }
-        .listRowBackground(Theme.panel)
+        .listRowBackground(Theme.panelRaised)
         Section("Position") {
             numberField("Quantity", text: $model.quantity, prompt: "If known")
             numberField("Average buy price", text: $model.averageCost, prompt: "Per share")
@@ -82,7 +77,7 @@ struct HoldingEditorSheet: View {
                 ForEach(model.sectorChoices, id: \.self) { Text($0).tag($0) }
             }
         }
-        .listRowBackground(Theme.panel)
+        .listRowBackground(Theme.panelRaised)
     }
 
     private func numberField(_ label: String, text: Binding<String>, prompt: String) -> some View {

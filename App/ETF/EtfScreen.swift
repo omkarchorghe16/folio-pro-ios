@@ -17,6 +17,8 @@ struct EtfScreen: View {
 private struct EtfContent: View {
     @State private var model: EtfViewModel
     @State private var opened: Int?
+    @State private var importing: CsvImportViewModel?
+    @Environment(AppEnvironmentModel.self) private var environment
 
     init(service: any EtfCatalogServicing, marketData: any MarketDataServicing) {
         _model = State(initialValue: EtfViewModel(service: service, marketData: marketData))
@@ -39,6 +41,19 @@ private struct EtfContent: View {
         .navigationTitle("ETFs")
         .navigationBarTitleDisplayMode(.inline)
         .reorderMode(isAvailable: model.canReorderTypes && !model.catalog.categories.isEmpty)
+        .toolbar {
+            // Only the admin account may change the shared ETF types.
+            if environment.session.isAdmin || environment.settings.useDemoData {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Import ETF types", systemImage: "square.and.arrow.down") {
+                        if let service = environment.makeImportService() {
+                            importing = CsvImportViewModel(kind: .etfTypes, market: model.market, service: service)
+                        }
+                    }
+                }
+            }
+        }
+        .popup(item: $importing, size: .small) { CsvImportPopup(model: $0) { Task { await model.load() } } }
         .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Type or ticker")
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()

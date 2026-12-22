@@ -1,0 +1,338 @@
+import Foundation
+import Testing
+@testable import FolioKit
+
+private func reply(_ text: String, status: Int = 200) -> StubTransport.Reply { .init(status: status, body: Data(text.utf8)) }
+
+private func client(_ transport: StubTransport) -> APIClient {
+    APIClient(baseURL: URL(string: "http://mac.local:8090")!, transport: transport)
+}
+
+private func body(_ request: URLRequest) -> [String: Any] {
+    (try? JSONSerialization.jsonObject(with: request.httpBody ?? Data())) as? [String: Any] ?? [:]
+}
+
+private let profileJSON = """
+{"id":7,"firstName":"Demo","lastName":"Investor","email":"demo@example.com","dateOfBirth":"1990-04-02","age":36,
+ "countryCode":"US","countryName":"United States","currencyCode":"USD","stateCode":"IL","stateName":"Illinois","city":"Springfield",
+ "profession":{"id":2,"name":"Teacher"},"annualIncome":90000.0,"riskTolerance":6,"retirementTargetYear":2055,
+ "investmentFocus":[{"industryId":10,"industryName":"Software","sectorName":"Technology"}],"createdAt":"2026-12-01T10:00:00"}
+"""
+
+private let optionsJSON = """
+{"countries":[{"code":"US","name":"United States","currencyCode":"USD","states":[{"code":"IL","name":"Illinois"}]}],
+ "professions":[{"id":2,"name":"Teacher"}],
+ "sectors":[{"id":1,"name":"Technology","industries":[{"id":10,"name":"Software"}]}]}
+"""
+
+struct ProfileModelTests {
+    @Test func readsTheWholeProfileAndTheOptionLists() async throws {
+        // Through the client, which reads the services' dates.
+        let profile = try await client(StubTransport(json: profileJSON)).get(Profile.self, path: "/api/v1/accounts/me")
+        #expect(profile.fullName == "Demo Investor" && profile.profession?.name == "Teacher" && profile.investmentFocus.count == 1)
+        #expect(profile.annualIncome == 90_000 && profile.retirementTargetAmount == nil)
+        let options = try JSONDecoder().decode(RegistrationOptions.self, from: Data(optionsJSON.utf8))
+        #expect(options.professions.count == 1 && options.sectors.first?.industries.first?.name == "Software")
+        // An older service without the lists still decodes.
+        let plain = try JSONDecoder().decode(RegistrationOptions.self, from: Data(#"{"countries":[]}"#.utf8))
+        #expect(plain.professions.isEmpty && plain.sectors.isEmpty)
+    }
+
+    @Test func aMissingPreferenceCountsAsItsDefault() throws {
+        let preferences = try JSONDecoder().decode(Preferences.self, from: Data(#"{"hideAmounts":true,"aiProvider":"GROQ"}"#.utf8))
+        #expect(preferences.hideAmounts && preferences.defaultMarket == "US" && preferences.dateFormat == "DMY")
+        #expect(preferences.aiChoice == .groq && Preferences.standard.aiChoice == .auto)
+    }
+
+    @Test func aMissingSiteDetailIsEmptyAndRegistrationStaysOpen() throws {
+        let site = try JSONDecoder().decode(SiteSettings.self, from: Data(#"{"legalName":"Acme","email":"a@b.co"}"#.utf8))
+        #expect(site.registrationOpen && site.phone.isEmpty)
+        #expect(site.contactLines.map(\.label) == ["Company", "Email"])
+    }
+
+    @Test func activityTitlesReadAsWords() {
+        #expect(ActivityLine(id: 1, event: "PASSWORD_CHANGED").title == "Password changed")
+        #expect(ActivityPage(activity: [], page: 0, size: 20, total: 21).hasMore)
+        #expect(!ActivityPage(activity: [], page: 1, size: 20, total: 21).hasMore)
+    }
+}
+
+@MainActor
+struct ProfileViewModelTests {
+    @Test func loadsAndSavesTheWholeForm() async {
+        let transport = StubTransport([reply(optionsJSON), reply(profileJSON), reply(profileJSON.replacingOccurrences(of: "Springfield", with: "Chicago"))])
+        let model = ProfileViewModel(service: ProfileService(client: client(transport)))
+        await model.load()
+        #expect(model.firstName == "Demo" && model.annualIncome == "90000" && model.industryIDs == [10] && model.states.count == 1)
+        model.city = "Chicago"
+        model.annualIncome = "95,000"
+        await model.save()
+        #expect(model.message == "Saved." && model.error == nil)
+        let sent = transport.requests.last.map(body) ?? [:]
+        #expect(transport.requests.last?.httpMethod == "PUT" && transport.requests.last?.url?.path == "/api/v1/accounts/me")
+        #expect(sent["city"] as? String == "Chicago" && sent["annualIncome"] as? Double == 95_000)
+        #expect(sent["professionId"] as? Int == 2 && sent["industryIds"] as? [Int] == [10] && sent["website"] as? String == "")
+        #expect(sent["email"] == nil && sent["password"] == nil)
+    }
+
+    @Test func catchesProblemsBeforeSending() async {
+        let transport = StubTransport([reply(optionsJSON), reply(profileJSON)])
+        let model = ProfileViewModel(service: ProfileService(client: client(transport)))
+        await model.load()
+        model.firstName = " "
+        model.dateOfBirth = "02/04/1990"
+        model.annualIncome = "lots"
+        model.retirementTargetYear = "soon"
+        await model.save()
+        #expect(Set(model.problems().keys) == ["firstName", "dateOfBirth", "annualIncome", "retirementTargetYear"])
+        #expect(model.error != nil && transport.requests.count == 2)
+    }
+
+    @Test func showsTheServicesOwnFieldMessage() async {
+        let refusal = reply(#"{"detail":"Check the form","details":{"city":"Too long"}}"#, status: 400)
+        let transport = StubTransport([reply(optionsJSON), reply(profileJSON), refusal])
+        let model = ProfileViewModel(service: ProfileService(client: client(transport)))
+        await model.load()
+        await model.save()
+        #expect(model.fieldErrors["city"] == "Too long" && model.message == nil)
+    }
+
+    @Test func aFailedLoadSaysSo() async {
+        let model = ProfileViewModel(service: ProfileService(client: client(StubTransport(json: "{}", status: 500))))
+        await model.load()
+        #expect(model.loadError?.hasPrefix("The profile could not be loaded.") == true)
+    }
+}
+
+@MainActor
+struct SettingsViewModelTests {
+    @Test func aChangeIsSavedAndAFailurePutsItBack() async {
+        let saved = #"{"defaultMarket":"INDIA","hideAmounts":true,"dateFormat":"ISO","numberFormat":"INDIAN","compactTables":false,"aiProvider":"GROQ","theme":"DARK"}"#
+        let transport = StubTransport([reply("{}"), reply(saved), reply("{}", status: 500)])
+        let model = SettingsViewModel(service: PreferencesService(client: client(transport)))
+        await model.change { $0.hideAmounts = true }
+        #expect(!model.preferences.hideAmounts && transport.requests.count == 0, "nothing is sent before the settings are loaded")
+        await model.load()
+        await model.change { $0.hideAmounts = true; $0.defaultMarket = "INDIA" }
+        #expect(model.preferences.defaultMarket == "INDIA" && model.preferences.aiProvider == "GROQ")
+        #expect(transport.requests.last?.httpMethod == "PUT" && transport.requests.last?.url?.path == "/api/v1/accounts/me/preferences")
+        await model.change { $0.theme = "LIGHT" }
+        #expect(model.preferences.theme == "DARK" && model.error != nil)
+    }
+}
+
+@MainActor
+struct SiteViewModelTests {
+    @Test func theTextShowsEvenWhenTheDetailsDoNotLoad() async {
+        let model = SiteInfoViewModel(service: SiteService(client: client(StubTransport(json: "{}", status: 500))))
+        await model.load()
+        #expect(model.site == .empty && !SiteInfo.about.isEmpty && !SiteInfo.disclaimer.isEmpty && !SiteInfo.privacy.isEmpty)
+    }
+
+    @Test func theAdminSavesTheDetails() async {
+        let transport = StubTransport([reply(#"{"legalName":"Acme","registrationOpen":true}"#), reply(#"{"legalName":"Acme Ltd","registrationOpen":false}"#)])
+        let model = SiteEditorViewModel(service: SiteService(client: client(transport)))
+        await model.load()
+        #expect(!model.hasChanges)
+        model.draft.legalName = "Acme Ltd"
+        model.draft.registrationOpen = false
+        #expect(model.hasChanges)
+        await model.save()
+        #expect(model.message == "Saved." && !model.hasChanges && !model.saved.registrationOpen)
+        #expect(transport.requests.last?.httpMethod == "PUT" && transport.requests.last?.url?.path == "/api/v1/admin/site")
+        #expect(body(transport.requests.last!)["registrationOpen"] as? Bool == false)
+    }
+}
+
+@MainActor
+struct AdminAccountsTests {
+    private let people = #"{"accounts":[{"id":8,"firstName":"Lo","lastName":"Cked","email":"lo@example.com","status":"ACTIVE","role":"USER","locked":true,"hasRecoveryCode":false,"mustChangePassword":false}],"page":0,"size":25,"total":1}"#
+
+    @Test func unlockTemporaryPasswordAndDelete() async throws {
+        let transport = StubTransport([reply(people), reply(#"{"wasLocked":true}"#), reply(#"{"temporaryPassword":"Temp-1234"}"#), reply("", status: 204)])
+        let model = AdminPeopleViewModel(service: AdminAccountsService(client: client(transport)))
+        await model.reload()
+        let person = try #require(model.people.first)
+        #expect(person.locked && !person.hasRecoveryCode && model.total == 1)
+        await model.unlock(person)
+        #expect(model.people.first?.locked == false && model.notice?.contains("can sign in again") == true)
+        await model.issueTemporaryPassword(person)
+        #expect(model.temporaryPassword?.password == "Temp-1234" && model.people.first?.mustChangePassword == true)
+        model.dismissTemporaryPassword()
+        #expect(model.temporaryPassword == nil)
+        await model.delete(person)
+        #expect(model.people.isEmpty && model.total == 0)
+        #expect(transport.requests.map { "\($0.httpMethod ?? "") \($0.url?.path ?? "")" } == [
+            "GET /api/v1/admin/accounts", "POST /api/v1/admin/accounts/8/unlock",
+            "POST /api/v1/admin/accounts/8/temporary-password", "DELETE /api/v1/admin/accounts/8",
+        ])
+    }
+
+    @Test func searchFiltersTheLoadedPeople() async {
+        let model = AdminPeopleViewModel(service: AdminAccountsService(client: client(StubTransport(json: people))))
+        await model.reload()
+        model.search = "nobody"
+        #expect(model.shown.isEmpty)
+        model.search = "LO@EXAMPLE"
+        #expect(model.shown.count == 1)
+    }
+
+    @Test func aFailureIsShownAndNothingChanges() async throws {
+        let transport = StubTransport([reply(people), reply(#"{"detail":"No."}"#, status: 403)])
+        let model = AdminPeopleViewModel(service: AdminAccountsService(client: client(transport)))
+        await model.reload()
+        await model.delete(try #require(model.people.first))
+        #expect(model.people.count == 1 && model.error?.contains("No.") == true)
+    }
+
+    @Test func addingAnAdminChecksTheAnswersFirst() async {
+        let bad = NewAdmin(username: "ab", firstName: "", lastName: "X", email: "nope")
+        #expect(Set(AdminAdminsViewModel.problems(for: bad).keys) == ["username", "firstName", "email"])
+        let good = NewAdmin(username: "ops", firstName: "Op", lastName: "Erator", email: "ops@example.com")
+        #expect(AdminAdminsViewModel.problems(for: good).isEmpty)
+        let transport = StubTransport([reply(#"{"id":3,"username":"ops","firstName":"Op","lastName":"Erator","email":"ops@example.com","status":"ACTIVE"}"#)])
+        let model = AdminAdminsViewModel(service: AdminAccountsService(client: client(transport)))
+        #expect(await model.add(good))
+        #expect(model.admins.count == 1 && transport.requests[0].url?.path == "/api/v1/admin/admins")
+        #expect(body(transport.requests[0])["password"] == nil, "no password is sent: the new admin gets an email")
+    }
+
+    @Test func anAdminPasswordFollowsTheRules() async throws {
+        let transport = StubTransport([reply("", status: 204)])
+        let model = AdminAdminsViewModel(service: AdminAccountsService(client: client(transport)))
+        let admin = AdminAccountInfo(id: 3, username: "ops", firstName: "Op", lastName: "E", email: "o@e.co")
+        #expect(await model.setPassword(admin, to: "short") == false && transport.requests.isEmpty)
+        #expect(await model.setPassword(admin, to: "Longer-pass-1"))
+        #expect(transport.requests[0].httpMethod == "PUT" && transport.requests[0].url?.path == "/api/v1/admin/admins/3/password")
+        #expect(body(transport.requests[0])["newPassword"] as? String == "Longer-pass-1")
+        await model.resendInvite(admin)
+        #expect(transport.requests[1].url?.path == "/api/v1/admin/admins/3/invite")
+    }
+
+    private let matrix = """
+    [{"key":"dashboard","label":"Dashboard","access":{"ADMIN":true,"USER":true}},
+     {"key":"sectors","label":"Sectors","access":{"ADMIN":true,"USER":true},"markets":["US","INDIA"],
+      "marketAccess":{"US":{"ADMIN":true,"USER":true},"INDIA":{"ADMIN":true,"USER":true}}}]
+    """
+
+    @Test func pageAccessSendsOnlyWhatChanged() async {
+        let transport = StubTransport([reply(matrix), reply(matrix.replacingOccurrences(of: #""USER":true}},"#, with: #""USER":true}},"#))])
+        let model = PageAccessViewModel(service: AdminAccountsService(client: client(transport)))
+        await model.load()
+        #expect(!model.hasChanges)
+        model.setOpen(false, page: "dashboard", role: .user)
+        model.set(false, market: .india, page: "sectors", role: .user)
+        #expect(model.changes.count == 2)
+        let dashboard = model.changes.first { $0.key == "dashboard" }
+        #expect(dashboard?.isEnabled == false && dashboard?.usEnabled == nil)
+        let sectors = model.changes.first { $0.key == "sectors" }
+        #expect(sectors?.indiaEnabled == false && sectors?.isEnabled == nil && sectors?.role == .user)
+        model.discard()
+        #expect(!model.hasChanges)
+        model.setOpen(false, page: "dashboard", role: .user)
+        await model.submit()
+        let sent = body(transport.requests.last!)
+        #expect(transport.requests.last?.httpMethod == "PUT" && transport.requests.last?.url?.path == "/api/v1/admin/features")
+        let changes = sent["changes"] as? [[String: Any]]
+        #expect(changes?.count == 1 && changes?.first?["key"] as? String == "dashboard" && changes?.first?["role"] as? String == "USER")
+        #expect(changes?.first?["isEnabled"] as? Bool == false && changes?.first?["usEnabled"] == nil)
+        #expect(model.notice?.hasPrefix("Saved.") == true)
+    }
+
+    @Test func activityAndSignInsPageThrough() async {
+        let page = #"{"activity":[{"id":1,"event":"LOGIN_SUCCESS","occurredAt":"2026-12-20T10:00:00Z"}],"page":0,"size":20,"total":30}"#
+        let transport = StubTransport([reply(page), reply(page)])
+        let service = AdminAccountsService(client: client(transport))
+        let list = ActivityListModel { page, size in try await service.activity(page: page, size: size, accountID: 7) }
+        await list.reload()
+        #expect(list.lines.count == 1 && list.hasMore)
+        await list.loadMore()
+        #expect(list.lines.count == 2)
+        #expect(transport.requests[1].url?.query?.contains("page=1") == true && transport.requests[1].url?.query?.contains("accountId=7") == true)
+
+        let signIns = SignInsViewModel(loader: { [SignInInfo(id: "a", current: true), SignInInfo(id: "b")] }, ender: { _ in })
+        await signIns.load()
+        await signIns.end(SignInInfo(id: "a", current: true))
+        #expect(signIns.signIns.count == 2, "the sign in being used is never ended from here")
+        await signIns.end(SignInInfo(id: "b"))
+        #expect(signIns.signIns.map(\.id) == ["a"])
+    }
+}
+
+@MainActor
+struct ImportAndColumnsTests {
+    @Test func aCsvFileIsSentAsAMultipartFormWithTheMarketAndUser() async throws {
+        let transport = StubTransport(json: #"{"watchlistsCreated":1,"itemsCreated":4,"itemsSkipped":2}"#)
+        let model = CsvImportViewModel(kind: .watchlists, market: .india, service: ImportService(client: client(transport), userID: 7))
+        await model.run(fileName: "lists.csv", contents: Data("Tech,Banks\nTCS,HDFC\n".utf8))
+        #expect(model.result == "4 stocks added, 1 new list, 2 already there." && model.error == nil)
+        let request = try #require(transport.requests.first)
+        #expect(request.httpMethod == "POST" && request.url?.path == "/api/v1/watchlists/import")
+        #expect(request.url?.query == "market=India&userId=7")
+        let type = request.value(forHTTPHeaderField: "Content-Type") ?? ""
+        #expect(type.hasPrefix("multipart/form-data; boundary="))
+        let text = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
+        #expect(text.contains(#"name="file"; filename="lists.csv""#) && text.contains("Tech,Banks") && text.contains(String(type.dropFirst(30))))
+    }
+
+    @Test func etfTypesGoToTheMarketsCatalogue() async throws {
+        let transport = StubTransport(json: #"{"market":"US","categoriesAdded":2,"etfsAdded":5,"membershipsAdded":5,"rowsSkipped":1}"#)
+        let model = CsvImportViewModel(kind: .etfTypes, market: .us, service: ImportService(client: client(transport), userID: 1))
+        await model.run(fileName: "us.csv", contents: Data("Large cap\nSPY\n".utf8))
+        #expect(model.result == "2 types and 5 ETFs added, 1 rows skipped.")
+        #expect(transport.requests[0].url?.path == "/api/v1/etf-catalog/us/import")
+    }
+
+    @Test func anEmptyOrHugeFileIsNotSent() async {
+        let transport = StubTransport(json: "{}")
+        let model = CsvImportViewModel(kind: .watchlists, market: .us, service: ImportService(client: client(transport), userID: 1))
+        await model.run(fileName: "a.csv", contents: Data())
+        #expect(model.error == "The file is empty.")
+        await model.run(fileName: "a.csv", contents: Data(count: ImportService.maximumBytes + 1))
+        #expect(model.error?.contains("too large") == true && transport.requests.isEmpty)
+        model.fail("No access.")
+        #expect(model.error == "The file could not be read. No access.")
+    }
+
+    @Test func aRefusedImportShowsTheReason() async {
+        let transport = StubTransport(json: #"{"detail":"Admin only"}"#, status: 403)
+        let model = CsvImportViewModel(kind: .etfTypes, market: .us, service: ImportService(client: client(transport), userID: 1))
+        await model.run(fileName: "a.csv", contents: Data("x".utf8))
+        #expect(model.result == nil && model.error?.contains("Admin only") == true)
+    }
+
+    @Test func columnsFallBackToTheDefaultsWhenNoneWereSaved() async throws {
+        let transport = StubTransport([reply(#"{"detail":"none"}"#, status: 404)])
+        let service = ColumnPreferencesService(client: client(transport), userID: 7)
+        #expect(try await service.columns() == WatchlistColumn.defaultKeys)
+        #expect(transport.requests[0].url?.path == "/api/v1/users/7/watchlist-column-preferences")
+    }
+
+    @Test func choosingMovingAndSavingColumns() async throws {
+        let saved = #"{"columns":[{"columnKey":"price","displayOrder":2},{"columnKey":"symbol","displayOrder":1}]}"#
+        let after = #"{"columns":[{"columnKey":"symbol","displayOrder":1},{"columnKey":"peRatio","displayOrder":2},{"columnKey":"price","displayOrder":3}]}"#
+        let transport = StubTransport([reply(saved), reply(after)])
+        let model = ColumnChooserViewModel(service: ColumnPreferencesService(client: client(transport), userID: 7))
+        await model.load()
+        #expect(model.chosen == ["symbol", "price"] && !model.hasChanges, "the saved order wins over the stored order of the rows")
+        model.toggle("peRatio")
+        model.move(from: IndexSet(integer: 2), to: 1)
+        #expect(model.chosen == ["symbol", "peRatio", "price"] && model.hasChanges)
+        #expect(await model.save())
+        let sent = try #require(try JSONSerialization.jsonObject(with: transport.requests[1].httpBody ?? Data()) as? [String: [[String: Any]]])
+        #expect(sent["columns"]?.map { $0["columnKey"] as? String } == ["symbol", "peRatio", "price"])
+        #expect(sent["columns"]?.map { $0["displayOrder"] as? Int } == [1, 2, 3])
+        model.toggle("symbol"); model.toggle("peRatio"); model.toggle("price")
+        #expect(await model.save() == false && model.error == "Choose at least one column.")
+        model.reset()
+        #expect(model.chosen == WatchlistColumn.defaultKeys)
+    }
+
+    @Test func theColumnListIsTheWebsAndKeysAreUnique() {
+        let keys = WatchlistColumn.all.map(\.key)
+        #expect(Set(keys).count == keys.count && keys.count > 100)
+        #expect(WatchlistColumn.groups.first == "Overview" && WatchlistColumn.label(for: "peRatio") == "P/E")
+        #expect(WatchlistColumn.all.first { $0.key == "marketCap" }?.isAmount == true)
+        #expect(WatchlistColumn.all.first { $0.key == "roe" }?.isPercent == true)
+    }
+}

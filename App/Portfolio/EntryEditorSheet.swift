@@ -16,32 +16,26 @@ struct EntryEditorSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        PopupFrame("Update \(model.market.title)") {
             content
-                .background(Theme.background)
-                .navigationTitle("Update \(model.market.title)")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { if model.hasChanges { confirmsDiscard = true } else { dismissPopup(systemDismiss) } }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") { Task { await save() } }.disabled(model.state != .ready || model.isSaving)
-                    }
-                }
-                .confirmationDialog("Discard your unsaved changes?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
-                    Button("Discard", role: .destructive) { dismissPopup(systemDismiss) }
-                }
-                .confirmationDialog("Delete \(deleting?.name ?? "this type")?", isPresented: deletingBinding,
-                                    titleVisibility: .visible, presenting: deleting) { row in
-                    Button("Delete", role: .destructive) { model.delete(row.code) }
-                } message: { _ in
-                    Text("Its amounts are removed from this month, with its sub asset types. Earlier months keep theirs.")
-                }
-                .confirmationDialog("Remove all current \(model.market.title) entries?", isPresented: $confirmsClear,
-                                    titleVisibility: .visible) {
-                    Button("Remove all", role: .destructive) { Task { await save(confirmedClear: true) } }
-                }
+        } footer: {
+            Button("Cancel") { if model.hasChanges { confirmsDiscard = true } else { dismissPopup(systemDismiss) } }
+                .buttonStyle(.popupSecondary)
+            Button("Save") { Task { await save() } }
+                .buttonStyle(.popupPrimary).disabled(model.state != .ready || model.isSaving)
+        }
+        .confirmPopup("Discard your unsaved changes?", isPresented: $confirmsDiscard, confirmTitle: "Discard", role: .destructive) {
+            dismissPopup(systemDismiss)
+        }
+        .confirmPopup("Delete \(deleting?.name ?? "this type")?",
+                      message: "Its amounts are removed from this month, with its sub asset types. Earlier months keep theirs.",
+                      isPresented: deletingBinding, confirmTitle: "Delete", role: .destructive) {
+            if let row = deleting { model.delete(row.code) }
+            deleting = nil
+        }
+        .confirmPopup("Remove all current \(model.market.title) entries?", isPresented: $confirmsClear, confirmTitle: "Remove all",
+                      role: .destructive) {
+            Task { await save(confirmedClear: true) }
         }
         .task { await model.load() }
     }
@@ -99,11 +93,11 @@ struct EntryEditorSheet: View {
                             .accessibilityLabel("Delete \(row.isNew ? "new asset type" : row.name)")
                     }
                 }
-                .listRowBackground(Theme.panel)
+                .listRowBackground(Theme.panelRaised)
             }
-            Button("Add asset type", systemImage: "plus") { model.addAssetType() }.listRowBackground(Theme.panel)
+            Button("Add asset type", systemImage: "plus") { model.addAssetType() }.listRowBackground(Theme.panelRaised)
         }
-        .themedScroll()
+        .popupScroll()
     }
 
     private var deletingBinding: Binding<Bool> {

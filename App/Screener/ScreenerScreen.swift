@@ -133,12 +133,8 @@ private struct ScreenerContent: View {
                     Label("Find stocks", systemImage: "sparkles").frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
-                .confirmationDialog("Find stocks with", isPresented: $choosingProvider, titleVisibility: .visible) {
-                    ForEach(AIProviderChoice.allCases) { choice in
-                        Button(choice.title) { Task { await model.screen(choice) } }
-                    }
-                } message: {
-                    Text("Uses the provider's quota and can take up to two minutes.")
+                .popup(isPresented: $choosingProvider, size: .small) {
+                    ProviderChoicePopup { choice in Task { await model.screen(choice) } }
                 }
             }
             if let message = model.message {
@@ -224,4 +220,28 @@ private struct ScreenerContent: View {
     NavigationStack { ScreenerScreen() }
         .environment(AppEnvironmentModel(store: DemoSettingsStore()))
         .preferredColorScheme(.dark)
+}
+
+/// Asks which AI provider writes the screen; the answer starts it.
+private struct ProviderChoicePopup: View {
+    let onChoose: (AIProviderChoice) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        PopupFrame("Find stocks with", message: "Uses the provider's quota and can take up to two minutes.") {
+            VStack(spacing: 8) {
+                ForEach(AIProviderChoice.allCases) { choice in
+                    Button {
+                        onChoose(choice)
+                        dismissPopup(dismiss)
+                    } label: {
+                        Text(choice.title).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.popupPrimary)
+                }
+            }
+        } footer: {
+            Button("Cancel") { dismissPopup(dismiss) }.buttonStyle(.popupSecondary)
+        }
+    }
 }

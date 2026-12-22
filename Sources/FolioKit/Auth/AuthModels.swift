@@ -95,9 +95,49 @@ public struct CountryOption: Decodable, Equatable, Hashable, Sendable, Identifia
     }
 }
 
-/// The lists of the registration form (only the countries and states are used by the phone).
+public struct NamedOption: Decodable, Equatable, Hashable, Sendable, Identifiable {
+    public let id: Int
+    public let name: String
+
+    public init(id: Int, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+/// A sector with its industries, for the investment focus of the profile.
+public struct SectorOption: Decodable, Equatable, Hashable, Sendable, Identifiable {
+    public let id: Int
+    public let name: String
+    public let industries: [NamedOption]
+
+    public init(id: Int, name: String, industries: [NamedOption] = []) {
+        self.id = id
+        self.name = name
+        self.industries = industries
+    }
+}
+
+/// The lists of the registration form and the profile: countries with their states, professions, and sectors with industries.
 public struct RegistrationOptions: Decodable, Equatable, Sendable {
     public let countries: [CountryOption]
+    public let professions: [NamedOption]
+    public let sectors: [SectorOption]
+
+    public init(countries: [CountryOption], professions: [NamedOption] = [], sectors: [SectorOption] = []) {
+        self.countries = countries
+        self.professions = professions
+        self.sectors = sectors
+    }
+
+    private enum Keys: String, CodingKey { case countries, professions, sectors }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: Keys.self)
+        countries = try container.decode([CountryOption].self, forKey: .countries)
+        professions = try container.decodeIfPresent([NamedOption].self, forKey: .professions) ?? []
+        sectors = try container.decodeIfPresent([SectorOption].self, forKey: .sectors) ?? []
+    }
 }
 
 /// What a new person tells the service. Date of birth and the investment focus are optional on the service and left out

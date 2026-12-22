@@ -55,16 +55,14 @@ private struct SaveToWatchlistPopup: View {
     }
 
     var body: some View {
-        NavigationStack {
+        PopupFrame("Add \(stock.symbol)") {
             Group {
                 if let model { content(model) } else {
                     ContentUnavailableView("No backend address", systemImage: "network.slash")
                 }
             }
-            .background(Theme.background)
-            .navigationTitle("Add \(stock.symbol)")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismissPopup(systemDismiss) } } }
+        } footer: {
+            Button("Done") { dismissPopup(systemDismiss) }.buttonStyle(.popupPrimary)
         }
         .task { await model?.load() }
     }
@@ -90,7 +88,7 @@ private struct SaveToWatchlistPopup: View {
                         Label(warning, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.accent)
                     }
                 }
-                .listRowBackground(Theme.panel)
+                .listRowBackground(Theme.panelRaised)
                 Section {
                     ForEach(model.lists) { list in row(list, model) }
                     if model.lists.isEmpty {
@@ -101,9 +99,9 @@ private struct SaveToWatchlistPopup: View {
                 } footer: {
                     if let note = model.note { Text(note) }
                 }
-                .listRowBackground(Theme.panel)
+                .listRowBackground(Theme.panelRaised)
             }
-            .themedScroll()
+            .popupScroll()
         }
     }
 
