@@ -33,6 +33,16 @@ private struct AdminContent: View {
                     .listRowBackground(Theme.panel)
             }
             AdminAccountsLinks()
+            if let providers = environment.makeAIProvidersService() {
+                Section("AI") {
+                    NavigationLink {
+                        ClaudeSettingsScreen(service: providers)
+                    } label: {
+                        Label("AI providers", systemImage: "sparkles")
+                    }
+                    .listRowBackground(Theme.panel)
+                }
+            }
             Section("Scheduled jobs") {
                 ForEach(AdminAction.all.filter(\.isJob)) { row($0) }
             }

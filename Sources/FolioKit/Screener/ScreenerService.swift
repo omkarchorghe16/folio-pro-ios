@@ -70,6 +70,6 @@ public struct DemoScreenerService: ScreenerServicing {
     public func saved(_ filters: ScreenerFilters) async throws -> [ScreenerResult] { [result(filters, provider: "GEMINI")] }
 
     public func screen(_ filters: ScreenerFilters, choice: AIProviderChoice) async throws -> ScreenerResult {
-        result(filters, provider: choice == .groq ? "GROQ" : "GEMINI")
+        result(filters, provider: choice == .groq ? "GROQ" : choice == .claude ? "CLAUDE" : "GEMINI")
     }
 }

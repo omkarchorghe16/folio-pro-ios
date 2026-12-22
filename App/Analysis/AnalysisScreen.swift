@@ -20,6 +20,7 @@ private struct AnalysisContent: View {
     @State private var reader = SpeechReader()
     @State private var opened: StockRef?
     @State private var saving: SaveRequest?
+    @Environment(AppEnvironmentModel.self) private var environment
 
     init(model: @autoclosure @escaping () -> AnalysisViewModel) {
         _model = State(wrappedValue: model())
@@ -46,6 +47,7 @@ private struct AnalysisContent: View {
                 ToolbarItem(placement: .topBarTrailing) { generateMenu }
             }
             .saveToWatchlistPopup($saving)
+            .task { await environment.refreshClaude() }
             .task { await model.load() }
             .navigationDestination(item: $opened) { StockScreen(stock: $0) }
             .onDisappear { reader.stop() }
@@ -177,9 +179,9 @@ private struct AnalysisContent: View {
 
     private var generateMenu: some View {
         Menu {
-            Section("Uses the provider's quota") {
-                ForEach(AIProviderChoice.allCases) { choice in
-                    Button(choice.title) { Task { await model.generate(choice) } }
+            Section(environment.claude.isAvailable ? "Claude costs money for every analysis" : "Uses the provider's quota") {
+                ForEach(environment.providerChoices) { choice in
+                    Button(choice.title(claudeFirst: environment.claude.isAvailable)) { Task { await model.generate(choice) } }
                 }
             }
         } label: {

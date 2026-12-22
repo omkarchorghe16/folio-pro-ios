@@ -71,7 +71,7 @@ folio-portfolio-api still answers calls without a token (`ALLOW_ANONYMOUS=true`)
 7. **Admin on the phone: built (2026-12-22):** admin accounts, people and recovery, sign-in activity, page access by role and
    website details. Logs, metrics, architecture, design guide, API coverage, endpoints and feature comparison stay on the web.
 8. Sign out, with the refresh token ended on the server.
-9. Claude, the paid AI provider for admins only (web has it since 2026-12-22): a Claude button with a Paid badge on every analysis, shown only to an admin while `GET /api/ai/providers` says it is available, and the admin switch and model choice (`GET` and `PUT /api/ai/providers/claude`). `Analyse` asks Claude first for an admin once it is on; nothing else changes.
+9. ~~Claude, the paid AI provider for admins~~ done (2026-12-22): More, Admin, AI providers (switch and model); Generate and Find stocks list Claude (paid) for an admin while it is on; `Gemini, then Groq` becomes `Claude, then Gemini, then Groq` for that admin.
 
 ## Ideas for the phone (2026-12-21)
 

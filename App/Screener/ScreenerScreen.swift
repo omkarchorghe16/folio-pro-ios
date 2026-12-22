@@ -41,6 +41,7 @@ private struct ScreenerContent: View {
         .navigationBarTitleDisplayMode(.inline)
         .saveToWatchlistPopup($saving)
         .navigationDestination(item: $opened) { StockScreen(stock: $0) }
+        .task { await environment.refreshClaude() }
         .task {
             await model.load()
             if model.shown != nil { filtersOpen = false }
@@ -226,16 +227,19 @@ private struct ScreenerContent: View {
 private struct ProviderChoicePopup: View {
     let onChoose: (AIProviderChoice) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppEnvironmentModel.self) private var environment
 
     var body: some View {
-        PopupFrame("Find stocks with", message: "Uses the provider's quota and can take up to two minutes.") {
+        PopupFrame("Find stocks with", message: environment.claude.isAvailable
+            ? "Gemini and Groq use free quota; Claude costs money. It can take up to two minutes."
+            : "Uses the provider's quota and can take up to two minutes.") {
             VStack(spacing: 8) {
-                ForEach(AIProviderChoice.allCases) { choice in
+                ForEach(environment.providerChoices) { choice in
                     Button {
                         onChoose(choice)
                         dismissPopup(dismiss)
                     } label: {
-                        Text(choice.title).frame(maxWidth: .infinity)
+                        Text(choice.title(claudeFirst: environment.claude.isAvailable)).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.popupPrimary)
                 }

@@ -49,6 +49,7 @@ public struct ResearchSector: Codable, Equatable, Hashable, Identifiable, Sendab
             switch provider.uppercased() {
             case "GEMINI": "Gemini"
             case "GROQ": "Groq"
+            case "CLAUDE": "Claude"
             default: provider.capitalized
             }
         }
