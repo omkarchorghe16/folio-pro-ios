@@ -60,6 +60,32 @@ public struct FundRow: Decodable, Equatable, Identifiable, Sendable {
     }
 }
 
+/// A fund house with its funds (`GET /api/mutual-funds/amcs`).
+public struct FundHouse: Decodable, Equatable, Identifiable, Hashable, Sendable {
+    public let code: String
+    public let name: String
+    public let aumCrore: Double?
+    public let fundCount: Int
+    public var id: String { code }
+
+    public init(code: String, name: String, aumCrore: Double? = nil, fundCount: Int = 0) {
+        self.code = code
+        self.name = name
+        self.aumCrore = aumCrore
+        self.fundCount = fundCount
+    }
+
+    private enum Keys: String, CodingKey { case code, name, aumCrore, fundCount }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        code = try c.decode(String.self, forKey: .code)
+        name = try c.decode(String.self, forKey: .name)
+        aumCrore = try c.decodeIfPresent(Double.self, forKey: .aumCrore)
+        fundCount = try c.decodeIfPresent(Int.self, forKey: .fundCount) ?? 0
+    }
+}
+
 public struct FundPage: Decodable, Equatable, Sendable {
     public let funds: [FundRow]
     public let total: Int

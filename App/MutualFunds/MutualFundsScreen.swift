@@ -20,6 +20,7 @@ private struct MutualFundsContent: View {
     @State private var model: MutualFundsViewModel
     @State private var category: FundCategory?
     @State private var fund: FundRef?
+    @State private var showsTop = false
 
     init(service: any MutualFundServicing) {
         _model = State(initialValue: MutualFundsViewModel(service: service))
@@ -39,6 +40,7 @@ private struct MutualFundsContent: View {
             }
             .task { if model.state == .idle { await model.load() } }
             .navigationDestination(item: $category) { CategoryScreen(model: model, category: $0) }
+            .navigationDestination(isPresented: $showsTop) { TopFundsScreen(model: model) }
             .navigationDestination(item: $fund) { FundScreen(model: model, code: $0.code, name: $0.name) }
     }
 
@@ -70,6 +72,10 @@ private struct MutualFundsContent: View {
                     if let note = model.searchNote { Text(note).foregroundStyle(Theme.muted) }
                 }
             } else {
+                Section {
+                    Button("Top funds and fund houses", systemImage: "building.columns") { showsTop = true }
+                }
+                .listRowBackground(Theme.panel)
                 if !model.favoriteFunds.isEmpty {
                     Section("Favorite funds") { fundRows(model.favoriteFunds) }
                 }
@@ -143,8 +149,10 @@ private struct CategoryScreen: View {
     var body: some View {
         List {
             Section {
-                Button("AI analysis of this category", systemImage: "sparkles") {
-                    analysis = .fundCategory(key: list.category.key, name: list.category.name)
+                if let category = list.category {
+                    Button("AI analysis of this category", systemImage: "sparkles") {
+                        analysis = .fundCategory(key: category.key, name: category.name)
+                    }
                 }
                 Picker("Sort", selection: Binding(get: { list.sort }, set: { sort in Task { await list.select(sort: sort) } })) {
                     ForEach(FundSort.allCases) { Text($0.title).tag($0) }
@@ -171,11 +179,104 @@ private struct CategoryScreen: View {
             }
         }
         .themedScroll()
-        .navigationTitle(list.category.name)
+        .navigationTitle(list.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { if list.funds.isEmpty { await list.load() } }
         .navigationDestination(item: $fund) { FundScreen(model: model, code: $0.code, name: $0.name) }
         .navigationDestination(item: $analysis) { AnalysisScreen(subject: $0) }
+    }
+}
+
+/// The ten largest funds, and the fund houses; a fund house opens the list of its funds.
+private struct TopFundsScreen: View {
+    let model: MutualFundsViewModel
+    @State private var top: TopFundsViewModel
+    @State private var fund: FundRef?
+    @State private var house: FundHouse?
+
+    init(model: MutualFundsViewModel) {
+        self.model = model
+        _top = State(initialValue: TopFundsViewModel(service: model.service))
+    }
+
+    var body: some View {
+        List {
+            if let error = top.errorText {
+                Text(error).foregroundStyle(Theme.negative)
+                Button("Retry") { Task { await top.load() } }
+            }
+            Section("Largest funds") {
+                ForEach(top.funds) { row in
+                    FundListRow(row: row, model: model) { fund = FundRef(code: row.schemeCode, name: row.name) }
+                }
+            }
+            .listRowBackground(Theme.panel)
+            Section("Fund houses") {
+                ForEach(top.houses) { item in
+                    Button { house = item } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.name).font(.headline)
+                            Text("\(item.fundCount) \(item.fundCount == 1 ? "fund" : "funds")" +
+                                 (item.aumCrore.map { " · ₹\(Int($0).formatted()) Cr" } ?? ""))
+                                .font(.subheadline).foregroundStyle(Theme.muted)
+                        }
+                        .frame(minHeight: 44, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .listRowBackground(Theme.panel)
+        }
+        .themedScroll()
+        .navigationTitle("Top funds and houses")
+        .navigationBarTitleDisplayMode(.inline)
+        .overlay { if top.isLoading && top.funds.isEmpty { ProgressView() } }
+        .task { if top.funds.isEmpty { await top.load() } }
+        .navigationDestination(item: $fund) { FundScreen(model: model, code: $0.code, name: $0.name) }
+        .navigationDestination(item: $house) { HouseScreen(model: model, house: $0) }
+    }
+}
+
+/// The funds of one fund house, a page at a time.
+private struct HouseScreen: View {
+    let model: MutualFundsViewModel
+    @State private var list: FundListViewModel
+    @State private var fund: FundRef?
+
+    init(model: MutualFundsViewModel, house: FundHouse) {
+        self.model = model
+        _list = State(initialValue: FundListViewModel(house: house, service: model.service))
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Picker("Sort", selection: Binding(get: { list.sort }, set: { sort in Task { await list.select(sort: sort) } })) {
+                    ForEach(FundSort.allCases) { Text($0.title).tag($0) }
+                }
+            }
+            .listRowBackground(Theme.panel)
+            Section {
+                ForEach(list.funds) { row in
+                    FundListRow(row: row, model: model) { fund = FundRef(code: row.schemeCode, name: row.name) }
+                }
+                if list.isLoading {
+                    ProgressView().frame(maxWidth: .infinity)
+                } else if let error = list.errorText {
+                    Text(error).foregroundStyle(Theme.negative)
+                    Button("Retry") { Task { await (list.funds.isEmpty ? list.load() : list.loadMore()) } }
+                } else if list.hasMore {
+                    Button("Show more (\(list.funds.count) of \(list.total))") { Task { await list.loadMore() } }
+                } else if list.funds.isEmpty {
+                    Text("No funds here.").foregroundStyle(Theme.muted)
+                }
+            }
+        }
+        .themedScroll()
+        .navigationTitle(list.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .task { if list.funds.isEmpty { await list.load() } }
+        .navigationDestination(item: $fund) { FundScreen(model: model, code: $0.code, name: $0.name) }
     }
 }
 

@@ -154,7 +154,7 @@ public final class MutualFundsViewModel {
     }
 }
 
-/// The funds of one category, a page at a time.
+/// The funds of one category or one fund house, a page at a time.
 @MainActor @Observable
 public final class FundListViewModel {
     public private(set) var funds: [FundRow] = []
@@ -163,15 +163,26 @@ public final class FundListViewModel {
     public private(set) var errorText: String?
     public private(set) var sort: FundSort = .size
 
-    public let category: FundCategory
+    /// Set for a category; nil for a fund house.
+    public let category: FundCategory?
+    public let house: FundHouse?
     private let service: any MutualFundServicing
     private var page = 0
     private var request = 0
 
     public init(category: FundCategory, service: any MutualFundServicing) {
         self.category = category
+        self.house = nil
         self.service = service
     }
+
+    public init(house: FundHouse, service: any MutualFundServicing) {
+        self.category = nil
+        self.house = house
+        self.service = service
+    }
+
+    public var title: String { category?.name ?? house?.name ?? "Funds" }
 
     public var hasMore: Bool { funds.count < total }
 
@@ -200,7 +211,12 @@ public final class FundListViewModel {
         isLoading = true
         errorText = nil
         do {
-            let answer = try await service.funds(category: category.key, query: "", codes: [], sort: sort, page: page)
+            let answer: FundPage
+            if let house {
+                answer = try await service.funds(house: house.code, sort: sort, page: page)
+            } else {
+                answer = try await service.funds(category: category?.key, query: "", codes: [], sort: sort, page: page)
+            }
             guard mine == request else { return }
             funds = replacing ? answer.funds : funds + answer.funds
             total = answer.total
@@ -212,5 +228,34 @@ public final class FundListViewModel {
             errorText = MutualFundsViewModel.message(error)
         }
         if mine == request { isLoading = false }
+    }
+}
+
+/// The largest funds and the fund houses, for the screen "Top funds and fund houses".
+@MainActor @Observable
+public final class TopFundsViewModel {
+    public private(set) var funds: [FundRow] = []
+    public private(set) var houses: [FundHouse] = []
+    public private(set) var isLoading = false
+    public private(set) var errorText: String?
+    private let service: any MutualFundServicing
+
+    public init(service: any MutualFundServicing) {
+        self.service = service
+    }
+
+    public func load() async {
+        isLoading = true
+        errorText = nil
+        defer { isLoading = false }
+        do {
+            async let top = service.topFunds(limit: 10)
+            async let all = service.houses(limit: 30)
+            (funds, houses) = try await (top, all)
+        } catch is CancellationError {
+            return
+        } catch {
+            errorText = MutualFundsViewModel.message(error)
+        }
     }
 }

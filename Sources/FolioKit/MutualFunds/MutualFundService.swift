@@ -5,6 +5,12 @@ public protocol MutualFundServicing: Sendable {
     /// Pages start at 0.
     func funds(category: String?, query: String, codes: [String], sort: FundSort, page: Int) async throws -> FundPage
     func fund(code: String) async throws -> FundDetail
+    /// The funds of one fund house, a page at a time.
+    func funds(house: String, sort: FundSort, page: Int) async throws -> FundPage
+    /// The largest funds by assets.
+    func topFunds(limit: Int) async throws -> [FundRow]
+    /// The fund houses, largest first.
+    func houses(limit: Int) async throws -> [FundHouse]
     func preferences() async throws -> FundPreferences
     func setFundFavorite(code: String, isFavorite: Bool) async throws
     func setCategoryFavorite(key: String, isFavorite: Bool) async throws
@@ -43,6 +49,20 @@ public struct MutualFundService: MutualFundServicing {
 
     public func fund(code: String) async throws -> FundDetail {
         try await client.get(FundDetail.self, path: "/api/mutual-funds/funds/\(code)", query: [:])
+    }
+
+    public func funds(house: String, sort: FundSort, page: Int) async throws -> FundPage {
+        try await client.get(FundPage.self, path: "/api/mutual-funds/funds",
+                             query: ["amc": house, "sort": sort.rawValue, "ascending": String(sort.ascending), "page": String(page),
+                                     "size": String(Self.pageSize)])
+    }
+
+    public func topFunds(limit: Int) async throws -> [FundRow] {
+        try await client.get([FundRow].self, path: "/api/mutual-funds/top-funds", query: ["limit": String(limit)])
+    }
+
+    public func houses(limit: Int) async throws -> [FundHouse] {
+        try await client.get([FundHouse].self, path: "/api/mutual-funds/amcs", query: ["limit": String(limit)])
     }
 
     public func preferences() async throws -> FundPreferences {
@@ -90,6 +110,16 @@ public struct DemoMutualFundService: MutualFundServicing {
     public func fund(code: String) async throws -> FundDetail {
         let json = Data(#"{"name":"Demo Flexi Cap Fund","nav":42.5,"aumCrore":1200,"returns":{"return1y":9.5},"holdings":[{"companyName":"Gamma Ltd","weightPercent":8}]}"#.utf8)
         return try JSONDecoder().decode(FundDetail.self, from: json)
+    }
+
+    public func funds(house: String, sort: FundSort, page: Int) async throws -> FundPage {
+        FundPage(funds: Array(rows.prefix(1)), total: 1)
+    }
+
+    public func topFunds(limit: Int) async throws -> [FundRow] { Array(rows.prefix(limit)) }
+
+    public func houses(limit: Int) async throws -> [FundHouse] {
+        [FundHouse(code: "DEMO", name: "Demo Mutual Fund", aumCrore: 2000, fundCount: 2)]
     }
 
     public func preferences() async throws -> FundPreferences { FundPreferences() }

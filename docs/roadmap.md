@@ -106,6 +106,6 @@ it once the backend requires tokens. Older items:
 - Git history of the first two commits contains the owner's Mac hostname and LAN IP; harmless, not rewritten.
 - ETFs, web only: adding types and ETFs, notes. CSV import and export are left out of the app on purpose (a phone has no file workflow).
 - Crypto, web only: adding groups and coins, notes.
-- Mutual Funds, web only: reordering funds inside a category, the fund house filter, top funds, fund houses.
+- Mutual Funds, web only: reordering funds inside a category, and the fund house filter inside a category table. Top funds and fund houses (with each house's funds) are on the phone (2026-12-22).
 - Admin: no links to the log dashboard or Swagger.
 - Analyses: no charts, PDF, reading speed or industry analyses.

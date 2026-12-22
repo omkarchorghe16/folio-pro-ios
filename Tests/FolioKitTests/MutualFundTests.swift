@@ -103,3 +103,37 @@ struct MutualFundDetailTests {
         #expect(report.map(\.title) == ["Summary", "Funds to know"])
     }
 }
+
+@MainActor
+struct FundHouseTests {
+    private let housesJSON = #"[{"code":"PPFAS","name":"PPFAS Mutual Fund","aumCrore":150000,"rank":7,"fundCount":6},{"code":"X","name":"Other"}]"#
+    private let topJSON = #"[{"schemeCode":"9","name":"Biggest fund","aumCrore":130000}]"#
+
+    @Test func readsTheTopFundsAndTheFundHouses() async throws {
+        let transport = StubTransport([reply(topJSON), reply(housesJSON)])
+        let top = TopFundsViewModel(service: service(transport))
+        await top.load()
+        #expect(top.funds.map(\.name) == ["Biggest fund"])
+        #expect(top.houses.map(\.name) == ["PPFAS Mutual Fund", "Other"] && top.houses[1].fundCount == 0)
+        let paths = transport.requests.compactMap { $0.url?.path }
+        #expect(Set(paths) == ["/api/mutual-funds/top-funds", "/api/mutual-funds/amcs"])
+        #expect(transport.requests.allSatisfy { $0.httpMethod == "GET" })
+    }
+
+    @Test func aFundHouseListsItsFundsPageByPage() async {
+        let transport = StubTransport([reply(pageJSON), reply(pageJSON)])
+        let list = FundListViewModel(house: FundHouse(code: "PPFAS", name: "PPFAS Mutual Fund"), service: service(transport))
+        #expect(list.title == "PPFAS Mutual Fund" && list.category == nil)
+        await list.load()
+        await list.loadMore()
+        let query = transport.requests[0].url?.query ?? ""
+        #expect(query.contains("amc=PPFAS") && query.contains("sort=AUM") && !query.contains("category"))
+        #expect(transport.requests[1].url?.query?.contains("page=1") == true)
+    }
+
+    @Test func aFailedLoadIsShownNotThrown() async {
+        let top = TopFundsViewModel(service: service(StubTransport(json: "{}", status: 500)))
+        await top.load()
+        #expect(top.errorText != nil && top.funds.isEmpty)
+    }
+}
