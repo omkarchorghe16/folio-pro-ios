@@ -31,7 +31,7 @@ private struct MutualFundsContent: View {
             .navigationTitle("Mutual Funds")
             .navigationBarTitleDisplayMode(.inline)
             .reorderMode(isAvailable: !model.groups.isEmpty)
-            .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Fund name")
+            .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Fund name or fund house")
             .autocorrectionDisabled()
             .task(id: model.query) {
                 try? await Task.sleep(for: .milliseconds(300))

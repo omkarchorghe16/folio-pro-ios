@@ -22,6 +22,7 @@ private struct ScreenerContent: View {
     /// The filters take most of the screen, so they fold away once a screen is shown.
     @State private var filtersOpen = true
     @State private var choosingProvider = false
+    @Environment(AppEnvironmentModel.self) private var environment
 
     init(service: any ScreenerServicing) {
         _model = State(initialValue: ScreenerViewModel(service: service))
@@ -54,10 +55,9 @@ private struct ScreenerContent: View {
 
     private var marketSection: some View {
         Section {
-            Picker("Market", selection: Binding(get: { model.filters.market }, set: { market in Task { await model.setMarket(market) } })) {
-                ForEach(ResearchMarket.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
+            MarketPicker(allowed: environment.switches.markets(for: "stocks", of: ResearchMarket.self),
+                         selection: Binding(get: { model.filters.market }, set: { market in Task { await model.setMarket(market) } }),
+                         title: \.title, select: { market in Task { await model.setMarket(market) } }, padded: false)
             .listRowBackground(Theme.panel)
         }
     }

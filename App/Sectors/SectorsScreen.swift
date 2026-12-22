@@ -24,6 +24,7 @@ struct SectorsScreen: View {
 private struct SectorsContent: View {
     @State private var model: SectorsViewModel
     @State private var opened: AnalysisSubject?
+    @Environment(AppEnvironmentModel.self) private var environment
 
     init(service: any SectorsServicing) {
         _model = State(initialValue: SectorsViewModel(service: service))
@@ -31,14 +32,8 @@ private struct SectorsContent: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Market", selection: marketBinding) {
-                ForEach(ResearchMarket.allCases) { market in
-                    Text(market.title).tag(market)
-                }
-            }
-            .pickerStyle(.segmented)
-            .padding([.horizontal, .top])
-            .padding(.bottom, 8)
+            MarketPicker(allowed: environment.switches.markets(for: "sectors", of: ResearchMarket.self), selection: marketBinding,
+                         title: \.title) { market in Task { await model.select(market: market) } }
 
             content
         }

@@ -64,7 +64,7 @@ folio-portfolio-api still answers calls without a token (`ALLOW_ANONYMOUS=true`)
    whenever a sign in ends (sign out, expiry, refusal), so the next person never sees the last person's data (tested).
 3. **Profile: built (2026-12-22)** with Settings, About, Disclaimer, Privacy and Terms, sign-ins and activity.
 4. **Page switches: built (2026-12-22).** `GET /api/v1/accounts/features` (per role) hides the Portfolio, Watchlists and Research tabs and
-   the Research rows that are off; a missing or failed list hides nothing. Still open: the markets (US/India) switches inside a screen.
+   the Research rows that are off; a missing or failed list hides nothing. The US/India switches inside Sectors, Stock screener, IPO, ETFs and Watchlists show only the markets left on (one market left: no picker; a market switched off while shown moves to the other).
 5. **Save to a watchlist: built (2026-12-22).** The popup has a find box (with more than four lists), a tick box per list (lists that
    hold the stock show ticked and locked) and Save for all ticked lists at once.
 6. ~~Stock screener~~ done (2026-12-21): Research, Stock screener.

@@ -35,12 +35,9 @@ private struct WatchlistsContent: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Market", selection: marketBinding) {
-                ForEach(WatchlistMarket.allCases) { Text($0.title).tag($0) }
+            MarketPicker(allowed: environment.switches.watchlistMarkets(), selection: marketBinding, title: \.title) { market in
+                Task { await model.select(market: market) }
             }
-            .pickerStyle(.segmented)
-            .padding([.horizontal, .top])
-            .padding(.bottom, 8)
 
             content
         }

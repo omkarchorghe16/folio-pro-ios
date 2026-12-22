@@ -88,6 +88,17 @@ public final class PageSwitches {
         return feature.isEnabled && feature.marketOn(market)
     }
 
+    /// The markets of a page the admin left on for this role, in the usual order (US, India).
+    public func markets<Market: CaseIterable & RawRepresentable>(for key: String, of type: Market.Type = Market.self) -> [Market]
+    where Market.RawValue == String {
+        Market.allCases.filter { isOn(key, market: $0.rawValue) }
+    }
+
+    /// The markets whose watchlist page is on (the web has one page key for each: `watchlist-us` and `watchlist-india`).
+    public func watchlistMarkets() -> [WatchlistMarket] {
+        WatchlistMarket.allCases.filter { isOn($0 == .us ? "watchlist-us" : "watchlist-india") }
+    }
+
     /// Asks again unless the list is under 30 seconds old; a failure keeps the list there is.
     public func refresh(using service: (any FeaturesServicing)?, force: Bool = false) async {
         guard let service else { return }

@@ -17,6 +17,7 @@ struct IpoScreen: View {
 private struct IpoContent: View {
     @State private var model: IpoViewModel
     @State private var opened: IpoListing?
+    @Environment(AppEnvironmentModel.self) private var environment
 
     init(service: any IpoServicing) {
         _model = State(initialValue: IpoViewModel(service: service))
@@ -24,14 +25,9 @@ private struct IpoContent: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Market", selection: Binding(get: { model.market }, set: { market in
-                Task { await model.select(market: market) }
-            })) {
-                ForEach(WatchlistMarket.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .padding([.horizontal, .top])
-            .padding(.bottom, 8)
+            MarketPicker(allowed: environment.switches.markets(for: "ipo", of: WatchlistMarket.self),
+                         selection: Binding(get: { model.market }, set: { market in Task { await model.select(market: market) } }),
+                         title: \.title) { market in Task { await model.select(market: market) } }
 
             list
         }

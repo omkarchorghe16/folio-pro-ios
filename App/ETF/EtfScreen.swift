@@ -26,14 +26,9 @@ private struct EtfContent: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Market", selection: Binding(get: { model.market }, set: { market in
-                Task { await model.select(market: market) }
-            })) {
-                ForEach(WatchlistMarket.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .padding([.horizontal, .top])
-            .padding(.bottom, 8)
+            MarketPicker(allowed: environment.switches.markets(for: "etfs", of: WatchlistMarket.self),
+                         selection: Binding(get: { model.market }, set: { market in Task { await model.select(market: market) } }),
+                         title: \.title) { market in Task { await model.select(market: market) } }
 
             content
         }

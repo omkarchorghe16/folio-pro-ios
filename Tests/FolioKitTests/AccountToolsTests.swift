@@ -407,6 +407,22 @@ struct PageSwitchesTests {
         #expect(switches.isAnyOn(["portfolio", "crypto"]) && !switches.isAnyOn(["portfolio", "ipo"]))
     }
 
+    @Test func listsTheMarketsOfAPageThatAreLeftOn() async {
+        let json = """
+        [{"key":"sectors","isEnabled":true,"usEnabled":false,"indiaEnabled":true,"markets":["US","INDIA"]},
+         {"key":"etfs","isEnabled":true,"markets":["US","INDIA"]},
+         {"key":"ipo","isEnabled":false,"markets":["US","INDIA"]},
+         {"key":"watchlist-us","isEnabled":false}]
+        """
+        let switches = PageSwitches()
+        #expect(switches.markets(for: "sectors", of: ResearchMarket.self) == [.us, .india], "everything is on before the list arrives")
+        await switches.refresh(using: FeaturesService(client: client(StubTransport(json: json))))
+        #expect(switches.markets(for: "sectors", of: ResearchMarket.self) == [.india])
+        #expect(switches.markets(for: "etfs", of: WatchlistMarket.self) == [.us, .india])
+        #expect(switches.markets(for: "ipo", of: WatchlistMarket.self).isEmpty)
+        #expect(switches.watchlistMarkets() == [.india])
+    }
+
     @Test func aFailedOrRecentLoadChangesNothing() async throws {
         let switches = PageSwitches()
         await switches.refresh(using: FeaturesService(client: client(StubTransport(json: json))))
