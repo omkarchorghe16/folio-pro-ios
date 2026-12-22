@@ -79,7 +79,7 @@ Not started; each is small enough for one sitting. They use what a phone has and
 1. **Home Screen widget** with the Portfolio total and day change (WidgetKit), and a Lock Screen widget for one watchlist.
 2. **Price alerts as notifications** (needs a backend job; the app only sets the level). Start by listing what the backend has.
 3. **Face ID** to open the app is built (an app lock). Still an idea: Face ID to show amounts, next to the existing Hide amounts switch.
-4. **Share** an analysis as text or PDF from the stock page (the system share sheet), and a Spotlight search for saved tickers.
+4. **Share** an analysis: built as text (2026-12-22, a share button on every analysis screen, the system share sheet). Still an idea: PDF, and a Spotlight search for saved tickers.
 5. **Screener extras:** keep the last filters between launches, save a screen's filters as a named preset, compare two stocks.
 6. **Pull the news into one place:** the analyses now carry news; a Today list of news for the stocks in the favorite watchlist.
 7. **Quicker offline start:** show the saved copy at once and refresh behind it, instead of waiting for the request to time out.
@@ -96,7 +96,7 @@ it once the backend requires tokens. Older items:
 ## Known gaps and ideas
 
 - Watchlist columns: built (2026-12-22). Each row shows price and change, then the first three other chosen columns (the quote call
-  adds `details: true` only when such columns are chosen). Still open: a sortable table view of all chosen columns.
+  adds `details: true` only when such columns are chosen). The toolbar button **Show as a table** shows all chosen columns as a sortable table (tap a header: ascending, descending, usual order).
 - The new screens are tested through their view models and fakes only; no UI test of the popups yet.
   Reordering stocks inside a list does not exist (the backend has no order for it).
 - Portfolio still web only: suggesting the sector of a new holding.

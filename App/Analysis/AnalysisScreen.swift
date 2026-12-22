@@ -36,6 +36,13 @@ private struct AnalysisContent: View {
                         AddToWatchlistButton(stock: stock) { saving = SaveRequest(stock: stock) }
                     }
                 }
+                if let text = model.shareText {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        ShareLink(item: text, subject: Text(model.subject.title)) {
+                            Label("Share this analysis", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) { generateMenu }
             }
             .saveToWatchlistPopup($saving)

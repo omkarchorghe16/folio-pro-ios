@@ -49,6 +49,26 @@ public final class AnalysisViewModel {
         }
     }
 
+    /// The shown analysis as plain text for the share sheet: the title, who wrote it and when, then each section with its points,
+    /// and the reminder that it is AI text and no advice. Nil when there is nothing to share.
+    public var shareText: String? {
+        guard let shown, !sections.isEmpty else { return nil }
+        var lines = [subject.title, "Written by \(shown.providerName)" + (shown.generatedAt.map { " on " + $0.formatted(date: .abbreviated, time: .omitted) } ?? "")]
+        for section in sections {
+            lines.append("")
+            lines.append(section.title.uppercased())
+            for line in section.lines {
+                let facts = line.facts.map(\.display).joined(separator: ", ")
+                let head = [line.title, facts.isEmpty ? nil : "(\(facts))"].compactMap { $0 }.joined(separator: " ")
+                let body = [head.isEmpty ? nil : head, line.text.isEmpty ? nil : line.text].compactMap { $0 }.joined(separator: ": ")
+                if !body.isEmpty { lines.append("- " + body) }
+            }
+        }
+        lines.append("")
+        lines.append("AI-generated from the model's training data, not live market data. Not investment advice.")
+        return lines.joined(separator: "\n")
+    }
+
     public func load() async {
         if analyses.isEmpty { state = .loading }
         do {

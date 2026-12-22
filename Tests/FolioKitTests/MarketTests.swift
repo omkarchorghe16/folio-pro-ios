@@ -151,3 +151,68 @@ struct WatchlistColumnValuesTests {
         #expect(quote.price == 10.5 && quote.extras["peRatio"] == .number(21.5) && quote.extras["sector"] == .text("Tech"))
     }
 }
+
+@MainActor
+struct WatchlistTableTests {
+    private let items = [
+        WatchlistItem(id: 1, symbol: "AAA", name: "Alpha", isFavorite: false),
+        WatchlistItem(id: 2, symbol: "BBB", name: "Beta", isFavorite: true),
+        WatchlistItem(id: 3, symbol: "CCC", name: "Gamma", isFavorite: false),
+        WatchlistItem(id: 4, symbol: "DDD", name: "Delta", isFavorite: false),
+    ]
+    private var quotes: [String: Quote] {
+        [
+            "AAA": Quote(symbol: "AAA", price: 30, changePercent: 1.5, extras: ["peRatio": .number(12), "sector": .text("Tech")]),
+            "BBB": Quote(symbol: "BBB", price: 10, changePercent: -2, extras: ["peRatio": .number(40), "sector": .text("Energy")]),
+            "CCC": Quote(symbol: "CCC", price: 20, changePercent: 0.5, extras: ["peRatio": .number(5)]),
+        ]
+    }
+    private func column(_ key: String) -> WatchlistColumn { WatchlistColumn.all.first { $0.key == key }! }
+    private func order(_ key: String?, ascending: Bool) -> [String] {
+        WatchlistTable.sorted(items, by: key.map(column), ascending: ascending) { quotes[$0.symbol] }.map(\.symbol)
+    }
+
+    @Test func usesTheChosenColumnsThatHaveACell() {
+        let columns = WatchlistTable.columns(for: ["symbol", "trend", "price", "nope", "peRatio", "description"])
+        #expect(columns.map(\.key) == ["symbol", "price", "peRatio"])
+    }
+
+    @Test func sortsByNumbersAndTextWithEmptyCellsLast() {
+        #expect(order(nil, ascending: true) == ["BBB", "AAA", "CCC", "DDD"], "favorites first, then by symbol")
+        #expect(order("price", ascending: true) == ["BBB", "CCC", "AAA", "DDD"])
+        #expect(order("price", ascending: false) == ["AAA", "CCC", "BBB", "DDD"])
+        #expect(order("peRatio", ascending: false) == ["BBB", "AAA", "CCC", "DDD"])
+        #expect(order("sector", ascending: true) == ["BBB", "AAA", "CCC", "DDD"], "text sorts as text; CCC and DDD have none")
+        #expect(order("change", ascending: true) == ["BBB", "CCC", "AAA", "DDD"])
+    }
+
+    @Test func writesTheCells() {
+        let quote = quotes["AAA"]
+        let item = items[0]
+        #expect(WatchlistTable.cell(item, column("symbol"), quote: quote, currency: "USD", market: .us) == "AAA")
+        #expect(WatchlistTable.cell(item, column("peRatio"), quote: quote, currency: "USD", market: .us) == "12")
+        #expect(WatchlistTable.cell(item, column("sector"), quote: quote, currency: "USD", market: .us) == "Tech")
+        #expect(WatchlistTable.cell(item, column("peRatio"), quote: nil, currency: "USD", market: .us) == "—")
+        #expect(WatchlistTable.cell(item, column("name"), quote: nil, currency: "USD", market: .us) == "Alpha")
+    }
+
+    @Test func aHeaderTapSortsTurnsRoundAndThenClears() async {
+        struct Columns: ColumnPreferencesServicing {
+            func columns() async throws -> [String] { ["symbol", "price", "peRatio"] }
+            func save(_ keys: [String]) async throws -> [String] { keys }
+        }
+        let data = ScriptedMarketData([.success(QuoteBatch(quotes: [Quote(symbol: "MSFT", price: 400, extras: ["peRatio": .number(30)])], refreshing: []))])
+        let model = WatchlistsViewModel(service: DemoWatchlistsService(), marketData: data, repollDelay: .zero, columns: Columns())
+        await model.load()
+        await model.waitForPrices()
+        #expect(model.tableColumns.map(\.key) == ["symbol", "price", "peRatio"])
+        #expect(data.detailsAsked.allSatisfy { $0 }, "a chosen ratio column asks for the details")
+        let pe = model.tableColumns[2]
+        model.toggleSort(pe)
+        #expect(model.sortKey == "peRatio" && model.sortAscending)
+        model.toggleSort(pe)
+        #expect(model.sortKey == "peRatio" && !model.sortAscending)
+        model.toggleSort(pe)
+        #expect(model.sortKey == nil)
+    }
+}

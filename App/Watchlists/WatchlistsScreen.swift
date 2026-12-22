@@ -143,19 +143,25 @@ private struct WatchlistStocksScreen: View {
     let listID: Int
     @State private var adding: AddStockViewModel?
     @State private var removes: WatchlistItem?
+    @State private var showsTable = false
     @Environment(AppEnvironmentModel.self) private var environment
 
     private var list: Watchlist? { model.lists.first { $0.id == listID } }
 
     var body: some View {
         Group {
-            if let list { stocks(of: list) } else { ContentUnavailableView("This list is gone", systemImage: "tray") }
+            if let list { if showsTable { WatchlistTableView(model: model, list: list) } else { stocks(of: list) } } else { ContentUnavailableView("This list is gone", systemImage: "tray") }
         }
         .background(Theme.background)
         .navigationTitle(list?.name ?? "Watchlist")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let list {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(showsTable ? "Show as a list" : "Show as a table", systemImage: showsTable ? "list.bullet" : "tablecells") {
+                        showsTable.toggle()
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Add stock", systemImage: "plus") { openAdd(list) }
                 }

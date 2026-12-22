@@ -33,6 +33,11 @@ public final class WatchlistsViewModel {
     private let columnPreferences: (any ColumnPreferencesServicing)?
     /// The first columns the person chose that the row does not show already, in order; each row shows these under its price.
     public private(set) var extraColumns: [WatchlistColumn] = []
+    /// Every column the person chose, in order, for the table view.
+    public private(set) var chosenKeys: [String] = WatchlistColumn.defaultKeys
+    /// The column the table is sorted by (its key) and the direction; nil is favorites first, then by symbol.
+    public private(set) var sortKey: String?
+    public private(set) var sortAscending = true
 
     public init(service: any WatchlistsServicing, marketData: any MarketDataServicing = DemoMarketDataService(),
                 market: WatchlistMarket = .us, repollDelay: Duration = .seconds(3),
@@ -57,9 +62,40 @@ public final class WatchlistsViewModel {
         guard let columnPreferences, let keys = try? await columnPreferences.columns() else { return }
         let wanted = keys.filter { !WatchlistColumn.rowKeys.contains($0) }.prefix(WatchlistColumn.rowExtras)
             .compactMap { key in WatchlistColumn.all.first { $0.key == key } }
-        guard wanted != extraColumns else { return }
+        guard wanted != extraColumns || keys != chosenKeys else { return }
+        // Prices are asked for again only when the columns need, or needed, more than the price.
+        let affectsPrices = hasChosenDetails(keys) || hasChosenDetails(chosenKeys)
+        chosenKeys = keys
+        if sortKey != nil, !tableColumns.contains(where: { $0.key == sortKey }) { sortKey = nil }
         extraColumns = wanted
-        if refresh, state == .loaded { refreshPrices() }
+        if refresh, affectsPrices, state == .loaded { refreshPrices() }
+    }
+
+    private func hasChosenDetails(_ keys: [String]) -> Bool { keys.contains { !WatchlistColumn.rowKeys.contains($0) } }
+
+    /// The columns of the table view: all the chosen ones that have a cell.
+    public var tableColumns: [WatchlistColumn] { WatchlistTable.columns(for: chosenKeys) }
+
+    /// The items of a list as the table shows them, sorted by the tapped column.
+    public func tableItems(of list: Watchlist) -> [WatchlistItem] {
+        WatchlistTable.sorted(list.items, by: tableColumns.first { $0.key == sortKey }, ascending: sortAscending) { quote(for: $0) }
+    }
+
+    public func cell(_ item: WatchlistItem, _ column: WatchlistColumn, currency: String) -> String {
+        WatchlistTable.cell(item, column, quote: quote(for: item), currency: currency, market: market)
+    }
+
+    /// A tap on a column header: sorts by it, a second tap turns the direction round, a third goes back to the usual order.
+    public func toggleSort(_ column: WatchlistColumn) {
+        if sortKey != column.key {
+            sortKey = column.key
+            sortAscending = true
+        } else if sortAscending {
+            sortAscending = false
+        } else {
+            sortKey = nil
+            sortAscending = true
+        }
     }
 
     public var selected: Watchlist? { lists.first { $0.id == selectedID } ?? lists.first }
@@ -183,7 +219,7 @@ public final class WatchlistsViewModel {
         }
         let market = market
         let symbols = list.items.map(\.symbol)
-        let details = !extraColumns.isEmpty
+        let details = hasChosenDetails(chosenKeys)
         isUpdatingPrices = true
         priceError = nil
         priceTask = Task { [weak self] in

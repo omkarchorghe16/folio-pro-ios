@@ -69,6 +69,19 @@ struct AnalysisViewModelTests {
         #expect(transport.requests[0].url?.query?.contains("provider=GEMINI") == true)
     }
 
+    @Test func theShownAnalysisCanBeSharedAsText() async {
+        let empty = AnalysisViewModel(subject: stock, service: service(StubTransport(json: #"{"analyses":[],"pending":[],"failures":[]}"#)))
+        await empty.load()
+        #expect(empty.shareText == nil, "nothing to share before an analysis is saved")
+
+        let model = AnalysisViewModel(subject: stock, service: service(StubTransport(json: written)))
+        await model.load()
+        let text = model.shareText ?? ""
+        #expect(text.hasPrefix("Alpha\nWritten by Gemini on "))
+        #expect(text.contains("SUMMARY") && text.contains("- Short."))
+        #expect(text.hasSuffix("Not investment advice."))
+    }
+
     @Test func failuresAreExplained() async {
         let quota = AnalysisViewModel(subject: stock, service: service(StubTransport(json:
             #"{"analyses":[],"pending":[],"failures":[{"provider":"GEMINI","message":"Quota used up."}]}"#)))
