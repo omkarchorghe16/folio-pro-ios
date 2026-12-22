@@ -188,21 +188,21 @@ struct AuthorizingTransportTests {
     }
 
     @Test func addsTheTokenToPortfolioAndAccountsCalls() async throws {
-        for path in ["/api/v1/users/7/portfolio-entries/us", "/api/v1/accounts/me", "/api/v1/admin/accounts", "/api/v1/watchlist-stocks"] {
+        for path in ["/api/v1/users/7/portfolio-entries/us", "/api/v1/accounts/me", "/api/v1/admin/accounts", "/api/v1/watchlist-stocks", "/api/market/us"] {
             let (request, _) = try await send(path)
             #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer tok", "\(path)")
         }
     }
 
-    @Test func leavesSignInRegistrationSiteAndMarketCallsAlone() async throws {
+    @Test func leavesSignInRegistrationAndSiteCallsAlone() async throws {
         for path in ["/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/registration", "/api/v1/registration/options", "/api/v1/site",
-                     "/api/market/us", "/healthz"] {
+                     "/api/digest/health", "/healthz"] {
             let (request, _) = try await send(path)
             #expect(request.value(forHTTPHeaderField: "Authorization") == nil, "\(path)")
         }
     }
 
-    @Test func addsTheTokenToTheMarketServicesAdminCallsOnly() async throws {
+    @Test func addsTheTokenToEveryCallOfTheMarketService() async throws {
         let adminCalls: [(String, String)] = [("GET", "/api/prompts"), ("PUT", "/api/prompts/ipo-analysis"), ("DELETE", "/api/prompts/x"),
                                               ("POST", "/api/digest/run"), ("POST", "/api/india/nse/sync"),
                                               ("POST", "/api/us/nasdaq/sync"), ("POST", "/api/mutual-funds/sync")]
@@ -213,7 +213,14 @@ struct AuthorizingTransportTests {
             _ = try await AuthorizingTransport(base: base, tokens: Tokens("tok")).send(request)
             #expect(base.requests.first?.value(forHTTPHeaderField: "Authorization") == "Bearer tok", "\(method) \(path)")
         }
-        for (method, path) in [("GET", "/api/digest/health"), ("GET", "/api/mutual-funds/sync"), ("POST", "/api/stocks/us/analysis")] {
+        for (method, path) in [("GET", "/api/mutual-funds/sync"), ("POST", "/api/stocks/us/analysis"), ("GET", "/api/market/us")] {
+            let base = StubTransport(json: "{}", status: 200)
+            var request = URLRequest(url: baseURL.appending(path: path))
+            request.httpMethod = method
+            _ = try await AuthorizingTransport(base: base, tokens: Tokens("tok")).send(request)
+            #expect(base.requests.first?.value(forHTTPHeaderField: "Authorization") == "Bearer tok", "\(method) \(path)")
+        }
+        for (method, path) in [("GET", "/api/digest/health")] {
             let base = StubTransport(json: "{}", status: 200)
             var request = URLRequest(url: baseURL.appending(path: path))
             request.httpMethod = method

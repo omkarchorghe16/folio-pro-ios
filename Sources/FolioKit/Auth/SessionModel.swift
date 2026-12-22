@@ -135,13 +135,12 @@ public struct AuthorizingTransport: HTTPTransport {
         self.tokens = tokens
     }
 
+    /// Every call of the three services carries the token, except the open ones: sign in and registration, the public
+    /// website details, and the market service's deploy health check. The market service checks the token on every call.
     static func needsToken(_ url: URL?, method: String? = nil) -> Bool {
-        guard let path = url?.path else { return false }
-        if path == "/api/prompts" || path.hasPrefix("/api/prompts/") { return true }
-        if method == "POST", ["/api/digest/run", "/api/india/nse/sync", "/api/us/nasdaq/sync", "/api/mutual-funds/sync"].contains(path) {
-            return true
-        }
-        guard path.hasPrefix("/api/v1/") else { return false }
+        guard let path = url?.path, path.hasPrefix("/api/") else { return false }
+        if path == "/api/digest/health" { return false }
+        guard path.hasPrefix("/api/v1/") else { return true }
         return !(path.hasPrefix("/api/v1/auth/") || path.hasPrefix("/api/v1/registration") || path.hasPrefix("/api/v1/site"))
     }
 
