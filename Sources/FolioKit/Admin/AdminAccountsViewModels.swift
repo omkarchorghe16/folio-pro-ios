@@ -21,13 +21,7 @@ public final class AdminPeopleViewModel {
         self.service = service
     }
 
-    /// The loaded people whose name or email holds the search text.
-    public var shown: [AdminPerson] {
-        let text = search.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !text.isEmpty else { return people }
-        return people.filter { "\($0.fullName) \($0.email)".lowercased().contains(text) }
-    }
-
+    /// Starts again from the first page for the current search text; the service searches every page by name or email.
     public func reload() async {
         page = 0
         people = []
@@ -39,8 +33,11 @@ public final class AdminPeopleViewModel {
         isLoading = true
         error = nil
         defer { isLoading = false }
+        let asked = search
         do {
-            let answer = try await service.people(page: page, size: size)
+            let answer = try await service.people(page: page, size: size, search: asked)
+            // The search changed while this page was on its way: the next reload brings the right people.
+            guard asked == search else { return }
             people += answer.accounts
             total = answer.total
             hasMore = answer.hasMore
@@ -185,6 +182,23 @@ public final class AdminAdminsViewModel {
             return
         } catch {
             self.error = (enabled ? "The admin could not be switched on. " : "The admin could not be switched off. ") + userMessage(error)
+        }
+    }
+
+    /// True when the details were saved. The same four answers as a new admin, all required.
+    public func update(_ admin: AdminAccountInfo, to details: NewAdmin) async -> Bool {
+        error = nil
+        notice = nil
+        do {
+            let changed = try await service.updateAdmin(admin.id, to: details)
+            if let index = admins.firstIndex(where: { $0.id == changed.id }) { admins[index] = changed }
+            notice = "The details of \(changed.fullName) were saved."
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            self.error = "The details could not be saved. " + userMessage(error)
+            return false
         }
     }
 

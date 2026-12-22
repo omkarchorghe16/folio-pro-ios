@@ -17,6 +17,8 @@ public final class AppEnvironmentModel {
     public let offline: OfflineStatus
     /// Who is signed in; its access token goes on every portfolio and accounts call.
     public let session: SessionModel
+    /// Which pages the admin switched on for the signed-in person's role.
+    public let switches = PageSwitches()
     private let cache: ResponseCache?
 
     private let store: any SettingsStoring
@@ -42,7 +44,7 @@ public final class AppEnvironmentModel {
         self.session = session
         let authorized = AuthorizingTransport(base: transport, tokens: session)
         self.transport = cache.map { CachingTransport(base: authorized, cache: $0, status: offline) } ?? authorized
-        session.onEnded = { [weak self] in self?.clearSavedData(); self?.revision += 1 }
+        session.onEnded = { [weak self] in self?.clearSavedData(); self?.switches.reset(); self?.revision += 1 }
     }
 
     /// Removes the answers kept for offline use.
@@ -132,6 +134,11 @@ public final class AppEnvironmentModel {
     public func makeSiteService() -> (any SiteServicing)? {
         if settings.useDemoData { return DemoSiteService() }
         return client.map { SiteService(client: $0) }
+    }
+
+    public func makeFeaturesService() -> (any FeaturesServicing)? {
+        if settings.useDemoData { return DemoFeaturesService() }
+        return client.map { FeaturesService(client: $0) }
     }
 
     public func makeAdminAccountsService() -> (any AdminAccountsServicing)? {

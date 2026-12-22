@@ -16,7 +16,7 @@ struct TokenAnswer: Decodable, Sendable {
     let mustChangePassword: Bool?
 }
 
-/// A sign in as the phone keeps it (in the Keychain). The admin has no account id and no refresh token.
+/// A sign in as the phone keeps it (in the Keychain). The admin has no account id; like anyone it gets a refresh token.
 public struct AuthSession: Codable, Equatable, Sendable {
     public var accessToken: String
     public var refreshToken: String?

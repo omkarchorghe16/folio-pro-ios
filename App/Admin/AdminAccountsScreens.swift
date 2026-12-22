@@ -50,7 +50,7 @@ struct PeopleScreen: View {
             if let error = model.error { Text(error).foregroundStyle(Theme.negative).listRowBackground(Theme.panel) }
             if let notice = model.notice { Text(notice).foregroundStyle(Theme.positive).listRowBackground(Theme.panel) }
             Section {
-                ForEach(model.shown) { person in
+                ForEach(model.people) { person in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(person.fullName).font(.headline)
                         Text(person.email).font(.subheadline).foregroundStyle(Theme.muted)
@@ -67,11 +67,11 @@ struct PeopleScreen: View {
                     .padding(.vertical, 4)
                     .accessibilityElement(children: .contain)
                 }
-                if model.hasMore && model.search.isEmpty {
+                if model.hasMore {
                     Button(model.isLoading ? "Loading…" : "Show more") { Task { await model.loadMore() } }
                         .frame(minHeight: 44).disabled(model.isLoading)
                 }
-                if model.shown.isEmpty && !model.isLoading && model.error == nil {
+                if model.people.isEmpty && !model.isLoading && model.error == nil {
                     Text(model.search.isEmpty ? "Nobody has registered yet." : "Nobody matches.").foregroundStyle(Theme.muted)
                 }
             } header: {
@@ -85,7 +85,11 @@ struct PeopleScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .overlay { if model.isLoading && model.people.isEmpty { ProgressView() } }
         .refreshable { await model.reload() }
-        .task { if model.people.isEmpty { await model.reload() } }
+        // Loads at once, and again a moment after the search text stops changing (the service searches every page).
+        .task(id: model.search) {
+            if !model.search.isEmpty { try? await Task.sleep(for: .milliseconds(350)) }
+            if !Task.isCancelled { await model.reload() }
+        }
         .confirmPopup("Unlock \(unlocking?.fullName ?? "this person")?", message: "They can try to sign in again at once.",
                       isPresented: flag($unlocking), confirmTitle: "Unlock") {
             if let person = unlocking { Task { await model.unlock(person) } }
@@ -112,7 +116,7 @@ struct PeopleScreen: View {
 
     @ViewBuilder private func flags(_ person: AdminPerson) -> some View {
         HStack(spacing: 8) {
-            if person.locked { tag("Locked", Theme.negative) }
+            tag(person.statusTitle, person.statusTitle == "Active" ? Theme.positive : (person.locked ? Theme.negative : Theme.accent))
             if !person.hasRecoveryCode { tag("No recovery code", Theme.accent) }
             if person.mustChangePassword { tag("Temporary password waiting", Theme.accent) }
         }
@@ -153,6 +157,7 @@ struct AdminAdminsScreen: View {
     @State private var adding = false
     @State private var settingPassword: AdminAccountInfo?
     @State private var switchingOff: AdminAccountInfo?
+    @State private var editing: AdminAccountInfo?
 
     init(service: any AdminAccountsServicing) {
         _model = State(initialValue: AdminAdminsViewModel(service: service))
@@ -170,6 +175,7 @@ struct AdminAdminsScreen: View {
                         if !admin.isActive { Text("Switched off").font(.caption.weight(.semibold)).foregroundStyle(Theme.negative) }
                         HStack {
                             Button("Send invitation again") { Task { await model.resendInvite(admin) } }
+                            Button("Edit") { editing = admin }
                             Button("Set password") { settingPassword = admin }
                             Button(admin.isActive ? "Switch off" : "Switch on") {
                                 if admin.isActive { switchingOff = admin } else { Task { await model.setEnabled(admin, true) } }
@@ -192,6 +198,7 @@ struct AdminAdminsScreen: View {
         .refreshable { await model.load() }
         .task { await model.load() }
         .popup(isPresented: $adding) { AddAdminPopup(model: model) }
+        .popup(item: $editing) { AddAdminPopup(model: model, editing: $0) }
         .popup(item: $settingPassword, size: .small) { SetAdminPasswordPopup(model: model, admin: $0) }
         .confirmPopup("Switch off \(switchingOff?.fullName ?? "this admin")?",
                       message: "The account is kept, but it cannot sign in and every sign-in of it ends. You can switch it on again.",
@@ -204,18 +211,31 @@ struct AdminAdminsScreen: View {
 
 private struct AddAdminPopup: View {
     let model: AdminAdminsViewModel
-    @State private var admin = NewAdmin(username: "", firstName: "", lastName: "", email: "")
+    /// Set to change this admin instead of adding one.
+    var editing: AdminAccountInfo?
+    @State private var admin: NewAdmin
     @State private var problems: [String: String] = [:]
     @Environment(\.dismiss) private var dismiss
 
+    init(model: AdminAdminsViewModel, editing: AdminAccountInfo? = nil) {
+        self.model = model
+        self.editing = editing
+        _admin = State(initialValue: editing.map {
+            NewAdmin(username: $0.username, firstName: $0.firstName, lastName: $0.lastName, email: $0.email)
+        } ?? NewAdmin(username: "", firstName: "", lastName: "", email: ""))
+    }
+
     var body: some View {
-        PopupFrame("Add an admin", message: "We email them their username and a link, valid 24 hours, to choose their own password. No password is sent or shown.") {
+        PopupFrame(editing == nil ? "Add an admin" : "Edit \(editing?.username ?? "admin")",
+                   message: editing == nil
+                       ? "We email them their username and a link, valid 24 hours, to choose their own password. No password is sent or shown. All four boxes are required (*)."
+                       : "The new username works from the next sign in; the password stays. All four boxes are required (*).") {
             Form {
                 Section {
-                    field("Username (used to sign in)", "username", $admin.username, capitalization: false)
-                    field("First name", "firstName", $admin.firstName)
-                    field("Last name", "lastName", $admin.lastName)
-                    field("Email", "email", $admin.email, capitalization: false, keyboard: .emailAddress)
+                    field("Username (used to sign in) *", "username", $admin.username, capitalization: false)
+                    field("First name *", "firstName", $admin.firstName)
+                    field("Last name *", "lastName", $admin.lastName)
+                    field("Email *", "email", $admin.email, capitalization: false, keyboard: .emailAddress)
                 } footer: {
                     if let error = model.error { Text(error).foregroundStyle(Theme.negative) }
                 }
@@ -224,10 +244,14 @@ private struct AddAdminPopup: View {
             .popupScroll()
         } footer: {
             Button("Cancel") { dismissPopup(dismiss) }.buttonStyle(.popupSecondary)
-            Button("Add admin") {
+            Button(editing == nil ? "Add admin" : "Save changes") {
                 problems = AdminAdminsViewModel.problems(for: admin)
                 guard problems.isEmpty else { return }
-                Task { if await model.add(admin) { dismissPopup(dismiss) } }
+                Task {
+                    let saved: Bool
+                    if let editing { saved = await model.update(editing, to: admin) } else { saved = await model.add(admin) }
+                    if saved { dismissPopup(dismiss) }
+                }
             }
             .buttonStyle(.popupPrimary)
         }

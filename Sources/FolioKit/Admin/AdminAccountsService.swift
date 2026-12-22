@@ -36,6 +36,13 @@ public struct AdminPerson: Decodable, Equatable, Sendable, Identifiable {
     }
 
     public var fullName: String { "\(firstName) \(lastName)" }
+
+    /// The one status of the account: Deleted, Switched off, Locked (too many wrong passwords) or Active.
+    public var statusTitle: String {
+        if status == "DELETED" { return "Deleted" }
+        if status == "DISABLED" { return "Switched off" }
+        return locked ? "Locked" : "Active"
+    }
 }
 
 public struct AdminPeoplePage: Decodable, Equatable, Sendable {
@@ -161,7 +168,8 @@ public struct AccessChange: Encodable, Equatable, Sendable {
 
 /// The admin calls of folio-accounts-api: people, admin accounts, sign-ins, activity and page access. Every call needs the admin token.
 public protocol AdminAccountsServicing: Sendable {
-    func people(page: Int, size: Int) async throws -> AdminPeoplePage
+    /// One page, newest first; with `search`, only the people whose email or name contains it (the service searches every page).
+    func people(page: Int, size: Int, search: String) async throws -> AdminPeoplePage
     /// Answers whether anything was locked.
     func unlock(_ accountID: Int) async throws -> Bool
     /// Answers the temporary password, shown only now.
@@ -170,6 +178,8 @@ public protocol AdminAccountsServicing: Sendable {
     func admins() async throws -> [AdminAccountInfo]
     func addAdmin(_ admin: NewAdmin) async throws -> AdminAccountInfo
     func resendInvite(_ adminID: Int) async throws
+    /// Changes an admin's username, name and email (all required); the service refuses a username or email another account has.
+    func updateAdmin(_ adminID: Int, to details: NewAdmin) async throws -> AdminAccountInfo
     func setAdminPassword(_ adminID: Int, to password: String) async throws
     /// Switches an admin off (every sign-in ends) or back on; the answer is the admin as it now stands.
     func setAdmin(_ adminID: Int, enabled: Bool) async throws -> AdminAccountInfo
@@ -194,8 +204,11 @@ public struct AdminAccountsService: AdminAccountsServicing {
     private struct Empty: Encodable, Sendable {}
     private struct Changes: Encodable, Sendable { let changes: [AccessChange] }
 
-    public func people(page: Int, size: Int) async throws -> AdminPeoplePage {
-        try await client.get(AdminPeoplePage.self, path: "\(base)/accounts", query: ["page": String(page), "size": String(size)])
+    public func people(page: Int, size: Int, search: String) async throws -> AdminPeoplePage {
+        var query = ["page": String(page), "size": String(size)]
+        let text = search.trimmingCharacters(in: .whitespaces)
+        if !text.isEmpty { query["q"] = text }
+        return try await client.get(AdminPeoplePage.self, path: "\(base)/accounts", query: query)
     }
 
     public func unlock(_ accountID: Int) async throws -> Bool {
@@ -220,6 +233,10 @@ public struct AdminAccountsService: AdminAccountsServicing {
 
     public func resendInvite(_ adminID: Int) async throws {
         try await client.post(path: "\(base)/admins/\(adminID)/invite", body: Empty())
+    }
+
+    public func updateAdmin(_ adminID: Int, to details: NewAdmin) async throws -> AdminAccountInfo {
+        try await client.put(AdminAccountInfo.self, path: "\(base)/admins/\(adminID)", body: details)
     }
 
     public func setAdmin(_ adminID: Int, enabled: Bool) async throws -> AdminAccountInfo {
@@ -257,7 +274,7 @@ public struct AdminAccountsService: AdminAccountsServicing {
 public final class DemoAdminAccountsService: AdminAccountsServicing, @unchecked Sendable {
     public init() {}
 
-    public func people(page: Int, size: Int) async throws -> AdminPeoplePage {
+    public func people(page: Int, size: Int, search: String) async throws -> AdminPeoplePage {
         AdminPeoplePage(accounts: [
             AdminPerson(id: 7, firstName: "Demo", lastName: "Investor", email: "demo@example.com", countryCode: "US", createdAt: .now),
             AdminPerson(id: 8, firstName: "Locked", lastName: "Person", email: "locked@example.com", countryCode: "IN", locked: true, hasRecoveryCode: false),
@@ -277,6 +294,9 @@ public final class DemoAdminAccountsService: AdminAccountsServicing, @unchecked 
     }
 
     public func resendInvite(_ adminID: Int) async throws {}
+    public func updateAdmin(_ adminID: Int, to details: NewAdmin) async throws -> AdminAccountInfo {
+        AdminAccountInfo(id: adminID, username: details.username, firstName: details.firstName, lastName: details.lastName, email: details.email)
+    }
     public func setAdminPassword(_ adminID: Int, to password: String) async throws {}
     public func setAdmin(_ adminID: Int, enabled: Bool) async throws -> AdminAccountInfo {
         AdminAccountInfo(id: adminID, username: "admin", firstName: "Site", lastName: "Admin", email: "admin@example.com",

@@ -58,13 +58,13 @@ folio-portfolio-api still answers calls without a token (`ALLOW_ANONYMOUS=true`)
    code shown once, forgot password with the code, a forced password change after an admin's temporary password, Account and
    security (change password, new recovery code, change email, Sign out) and a Face ID lock. Tokens are in the Keychain and renewed
    one at a time. `ALLOW_ANONYMOUS=false` is set in folio-portfolio-api's k8s deployment and compose file (2026-12-22), so an older
-   build without sign in gets 401. The token goes on every call of folio-market-feed-svc too (it checks it on all of them; only `GET /api/digest/health` is open). The admin session on the phone cannot be renewed
-   (the service gives the admin no refresh token), so it ends after 15 minutes. Date of birth and investment focus are added on the web.
+   build without sign in gets 401. The token goes on every call of folio-market-feed-svc too (it checks it on all of them; only `GET /api/digest/health` is open). The admin session is renewed like anyone's (the
+   service gives the admin a refresh token too; checked 2026-12-22). Date of birth and investment focus are added on the web.
 2. **Per user data:** a new account starts empty, so every screen needs an empty state (no portfolio, no watchlists, no
    holdings) and the demo data and offline cache must be kept per account.
 3. **Profile: built (2026-12-22)** with Settings, About, Disclaimer, Privacy and Terms, sign-ins and activity.
-4. **Page switches:** the admin can switch each menu page on or off for everyone (`GET /api/v1/accounts/features`); hide the
-   tabs and screens that are off. A role-based version (per role, chosen by the admin) is being built on the web.
+4. **Page switches: built (2026-12-22).** `GET /api/v1/accounts/features` (per role) hides the Portfolio, Watchlists and Research tabs and
+   the Research rows that are off; a missing or failed list hides nothing. Still open: the markets (US/India) switches inside a screen.
 5. **Save to a watchlist:** the web popup now has a find box and checkboxes, so a stock can go to several lists at once.
    Match that in the phone popup.
 6. ~~Stock screener~~ done (2026-12-21): Research, Stock screener.
@@ -97,7 +97,6 @@ it once the backend requires tokens. Older items:
 
 - Watchlist columns: the phone chooses and saves them (shared with the web), but the row shows price and change only; showing the
   other values needs the quote call with `details: true`.
-- Admin sessions on the phone end after 15 minutes (the service gives the admin no refresh token).
 - The new screens are tested through their view models and fakes only; no UI test of the popups yet.
   Reordering stocks inside a list does not exist (the backend has no order for it).
 - Portfolio still web only: suggesting the sector of a new holding.

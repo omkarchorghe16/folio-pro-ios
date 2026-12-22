@@ -168,13 +168,46 @@ struct AdminAccountsTests {
         ])
     }
 
-    @Test func searchFiltersTheLoadedPeople() async {
-        let model = AdminPeopleViewModel(service: AdminAccountsService(client: client(StubTransport(json: people))))
+    @Test func theServiceSearchesEveryPageAndEachPersonHasOneStatus() async throws {
+        let transport = StubTransport(json: people)
+        let model = AdminPeopleViewModel(service: AdminAccountsService(client: client(transport)))
+        model.search = " Lo@example "
         await model.reload()
-        model.search = "nobody"
-        #expect(model.shown.isEmpty)
-        model.search = "LO@EXAMPLE"
-        #expect(model.shown.count == 1)
+        let query = URLComponents(url: try #require(transport.requests.first?.url), resolvingAgainstBaseURL: false)?.queryItems ?? []
+        #expect(query.first { $0.name == "q" }?.value == "Lo@example" && query.first { $0.name == "page" }?.value == "0")
+        #expect(model.people.first?.statusTitle == "Locked")
+        #expect(AdminPerson(id: 1, firstName: "A", lastName: "B", email: "a@b.co").statusTitle == "Active")
+        #expect(AdminPerson(id: 1, firstName: "A", lastName: "B", email: "a@b.co", status: "DELETED").statusTitle == "Deleted")
+        #expect(AdminPerson(id: 1, firstName: "A", lastName: "B", email: "a@b.co", status: "DISABLED").statusTitle == "Switched off")
+        // No search text: no q at all.
+        let plain = StubTransport(json: people)
+        await AdminPeopleViewModel(service: AdminAccountsService(client: client(plain))).reload()
+        #expect(plain.requests.first?.url?.query?.contains("q=") == false)
+    }
+
+    @Test func anAdminsDetailsAreChangedWithPut() async throws {
+        let transport = StubTransport([
+            reply(#"{"id":3,"username":"ops","firstName":"Op","lastName":"Erator","email":"ops@example.com","status":"ACTIVE"}"#),
+            reply(#"{"id":3,"username":"ops2","firstName":"Op","lastName":"Erator","email":"new@example.com","status":"ACTIVE"}"#),
+        ])
+        let model = AdminAdminsViewModel(service: AdminAccountsService(client: client(transport)))
+        _ = await model.add(NewAdmin(username: "ops", firstName: "Op", lastName: "Erator", email: "ops@example.com"))
+        let admin = try #require(model.admins.first)
+        #expect(await model.update(admin, to: NewAdmin(username: "ops2", firstName: "Op", lastName: "Erator", email: "new@example.com")))
+        #expect(transport.requests[1].httpMethod == "PUT" && transport.requests[1].url?.path == "/api/v1/admin/admins/3")
+        #expect(body(transport.requests[1])["username"] as? String == "ops2" && model.admins.first?.email == "new@example.com")
+    }
+
+    @Test func anAdminChangeThatTheServiceRefusesIsShown() async throws {
+        let transport = StubTransport([
+            reply(#"{"id":3,"username":"ops","firstName":"Op","lastName":"Erator","email":"ops@example.com","status":"ACTIVE"}"#),
+            reply(#"{"detail":"An admin with this username already exists"}"#, status: 409),
+        ])
+        let model = AdminAdminsViewModel(service: AdminAccountsService(client: client(transport)))
+        _ = await model.add(NewAdmin(username: "ops", firstName: "Op", lastName: "Erator", email: "ops@example.com"))
+        let admin = try #require(model.admins.first)
+        #expect(await model.update(admin, to: NewAdmin(username: "admin", firstName: "Op", lastName: "Erator", email: "ops@example.com")) == false)
+        #expect(model.error?.contains("already exists") == true && model.admins.first?.username == "ops")
     }
 
     @Test func aFailureIsShownAndNothingChanges() async throws {
@@ -349,5 +382,41 @@ struct ImportAndColumnsTests {
         #expect(WatchlistColumn.groups.first == "Overview" && WatchlistColumn.label(for: "peRatio") == "P/E")
         #expect(WatchlistColumn.all.first { $0.key == "marketCap" }?.isAmount == true)
         #expect(WatchlistColumn.all.first { $0.key == "roe" }?.isPercent == true)
+    }
+}
+
+@MainActor
+struct PageSwitchesTests {
+    private let json = """
+    [{"key":"portfolio","label":"Portfolio","isEnabled":false},
+     {"key":"sectors","label":"Sectors","isEnabled":true,"usEnabled":false,"indiaEnabled":true,"markets":["US","INDIA"]},
+     {"key":"ipo","label":"IPO","isEnabled":true,"usEnabled":false,"indiaEnabled":false,"markets":["US","INDIA"]},
+     {"key":"crypto","label":"Crypto"}]
+    """
+
+    @Test func aPageIsOnUntilTheListSaysOtherwise() async throws {
+        let switches = PageSwitches()
+        #expect(switches.isOn("portfolio") && switches.isOn("anything"), "nothing is hidden before the list arrives")
+        let transport = StubTransport(json: json)
+        await switches.refresh(using: FeaturesService(client: client(transport)))
+        #expect(transport.requests.first?.url?.path == "/api/v1/accounts/features")
+        #expect(!switches.isOn("portfolio"))
+        #expect(switches.isOn("sectors") && switches.isOn("sectors", market: "INDIA") && !switches.isOn("sectors", market: "US"))
+        #expect(!switches.isOn("ipo"), "a page with every market off is closed")
+        #expect(switches.isOn("crypto"), "a missing isEnabled counts as on")
+        #expect(switches.isAnyOn(["portfolio", "crypto"]) && !switches.isAnyOn(["portfolio", "ipo"]))
+    }
+
+    @Test func aFailedOrRecentLoadChangesNothing() async throws {
+        let switches = PageSwitches()
+        await switches.refresh(using: FeaturesService(client: client(StubTransport(json: json))))
+        let failing = StubTransport(json: "{}", status: 500)
+        await switches.refresh(using: FeaturesService(client: client(failing)), force: true)
+        #expect(!switches.isOn("portfolio"), "the list there is stays when a load fails")
+        let again = StubTransport(json: "[]")
+        await switches.refresh(using: FeaturesService(client: client(again)))
+        #expect(again.requests.isEmpty, "a list under 30 seconds old is not asked for again")
+        switches.reset()
+        #expect(switches.isOn("portfolio"))
     }
 }
