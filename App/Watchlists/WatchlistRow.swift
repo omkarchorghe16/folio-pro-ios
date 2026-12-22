@@ -7,6 +7,8 @@ struct WatchlistRow: View {
     let quote: Quote?
     let currency: String
     let isLoading: Bool
+    /// The person's chosen columns beyond the price and change, as label and value.
+    var extras: [(label: String, value: String)] = []
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
@@ -30,6 +32,9 @@ struct WatchlistRow: View {
                     Text(PriceFormat.price(quote?.price, currency: currency)).font(.headline).monospacedDigit()
                     Text("\(PriceFormat.change(quote?.change)) (\(PriceFormat.percent(quote?.changePercent)))")
                         .font(.caption).monospacedDigit().foregroundStyle(color)
+                    ForEach(extras, id: \.label) { extra in
+                        Text("\(extra.label) \(extra.value)").font(.caption2).monospacedDigit().foregroundStyle(Theme.muted)
+                    }
                 }
             }
         }

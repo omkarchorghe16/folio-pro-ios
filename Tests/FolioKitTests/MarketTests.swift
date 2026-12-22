@@ -59,9 +59,12 @@ private final class ScriptedMarketData: MarketDataServicing, @unchecked Sendable
 
     init(_ batches: [Result<QuoteBatch, APIError>]) { self.batches = batches }
 
-    func quotes(market: WatchlistMarket, symbols: [String]) async throws -> QuoteBatch {
+    private(set) var detailsAsked: [Bool] = []
+
+    func quotes(market: WatchlistMarket, symbols: [String], details: Bool) async throws -> QuoteBatch {
         try lock.withLock {
             calls += 1
+            detailsAsked.append(details)
             return try (batches.count > 1 ? batches.removeFirst() : batches[0]).get()
         }
     }
@@ -105,5 +108,46 @@ struct WatchlistPricesTests {
         model.select(list: model.lists[1])
         await model.waitForPrices()
         #expect(data.calls == 2)
+    }
+}
+
+@MainActor
+struct WatchlistColumnValuesTests {
+    private struct Columns: ColumnPreferencesServicing {
+        let keys: [String]
+        func columns() async throws -> [String] { keys }
+        func save(_ keys: [String]) async throws -> [String] { keys }
+    }
+
+    @Test func aRowShowsTheFirstThreeChosenColumnsItDoesNotShowAlready() async {
+        let data = ScriptedMarketData([.success(QuoteBatch(quotes: [
+            Quote(symbol: "MSFT", price: 400, extras: ["marketCap": .number(3.1e12), "roe": .number(35.456), "sector": .text("Technology"), "peRatio": .number(31.2)]),
+        ], refreshing: []))])
+        let keys = ["symbol", "price", "marketCap", "roe", "sector", "peRatio"]
+        let model = WatchlistsViewModel(service: DemoWatchlistsService(), marketData: data, repollDelay: .zero, columns: Columns(keys: keys))
+        await model.load()
+        await model.waitForPrices()
+        #expect(model.extraColumns.map(\.key) == ["marketCap", "roe", "sector"])
+        #expect(data.detailsAsked.allSatisfy { $0 }, "the details are asked for from the first call, once the columns are known")
+        let item = WatchlistItem(id: 1, symbol: "MSFT", name: "Microsoft", isFavorite: false)
+        let shown = model.extras(for: item)
+        #expect(shown.map(\.label) == ["Market Cap", "Return on equity", "Sector / industry"])
+        #expect(shown.map(\.value) == ["$3.10T", "35.46%", "Technology"])
+    }
+
+    @Test func withoutExtraColumnsTheDetailsAreNotAskedFor() async {
+        let data = ScriptedMarketData([.success(QuoteBatch(quotes: [Quote(symbol: "MSFT", price: 400)], refreshing: []))])
+        let model = WatchlistsViewModel(service: DemoWatchlistsService(), marketData: data, repollDelay: .zero,
+                                        columns: Columns(keys: WatchlistColumn.defaultKeys))
+        await model.load()
+        await model.waitForPrices()
+        #expect(model.extraColumns.isEmpty && data.detailsAsked.allSatisfy { !$0 })
+        #expect(WatchlistColumn.all.first { $0.key == "peRatio" }?.text(nil, market: .us) == "—")
+    }
+
+    @Test func aRowOfTheMarketFeedKeepsItsOtherValues() throws {
+        let json = #"{"symbol":"AAA","price":{"value":10.5},"peRatio":{"value":21.5},"company":{"value":{"sector":"Tech"}}}"#
+        let quote = try JSONDecoder().decode(Quote.self, from: Data(json.utf8))
+        #expect(quote.price == 10.5 && quote.extras["peRatio"] == .number(21.5) && quote.extras["sector"] == .text("Tech"))
     }
 }

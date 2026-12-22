@@ -18,6 +18,20 @@ public struct WatchlistColumn: Equatable, Hashable, Sendable, Identifiable {
     /// The columns the row of the phone already shows, so they are not repeated as extra values.
     public static let rowKeys: Set<String> = ["symbol", "name", "price", "change", "trend", "assetType", "image", "description", "pros", "cons"]
 
+    /// A value of this column as short text for a phone row: T / B / M (crores in India) for amounts, a percent sign for
+    /// percentages, up to two decimals for other numbers, the text as it is; a dash when the feed has nothing.
+    public func text(_ value: MarketValue?, market: WatchlistMarket) -> String {
+        guard let value else { return PriceFormat.missing }
+        guard case let .number(number) = value else { return value.text ?? PriceFormat.missing }
+        if isAmount { return StockFigures.money(number, market: market) }
+        let locale = Locale(identifier: market == .us ? "en_US" : "en_IN")
+        let plain = number.formatted(.number.precision(.fractionLength(0...2)).locale(locale))
+        return isPercent ? number.formatted(.number.precision(.fractionLength(2)).locale(Locale(identifier: "en_US"))) + "%" : plain
+    }
+
+    /// How many extra values a phone row shows under the price.
+    public static let rowExtras = 3
+
     public static let defaultKeys: [String] = ["symbol", "name", "assetType", "price", "change", "trend"]
 
     static let amountKeys: Set<String> = ["marketCap", "salesTtm", "netProfitTtm"]

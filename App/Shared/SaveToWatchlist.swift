@@ -43,7 +43,8 @@ private struct SaveToWatchlistPopupModifier: ViewModifier {
     }
 }
 
-/// Asks which watchlist of the stock's market to save it to; lists that hold it already are marked.
+/// Asks which watchlists of the stock's market to save it to: a find box (with many lists), a tick box per list, lists that hold it
+/// already shown ticked and locked, and Save for all the ticked ones at once.
 private struct SaveToWatchlistPopup: View {
     @State private var model: SaveToWatchlistModel?
     let stock: StockRef
@@ -62,7 +63,10 @@ private struct SaveToWatchlistPopup: View {
                 }
             }
         } footer: {
-            Button("Done") { dismissPopup(systemDismiss) }.buttonStyle(.popupPrimary)
+            Button("Close") { dismissPopup(systemDismiss) }.buttonStyle(.popupSecondary)
+            Button(model?.isSaving == true ? "Saving…" : "Save") { Task { await model?.saveSelected() } }
+                .buttonStyle(.popupPrimary)
+                .disabled(model?.selected.isEmpty != false || model?.isSaving == true)
         }
         .task { await model?.load() }
     }
@@ -90,12 +94,18 @@ private struct SaveToWatchlistPopup: View {
                 }
                 .listRowBackground(Theme.panelRaised)
                 Section {
-                    ForEach(model.lists) { list in row(list, model) }
+                    if model.lists.count > 4 {
+                        TextField("Find a watchlist", text: Bindable(model).query)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().frame(minHeight: 44)
+                    }
+                    ForEach(model.shown) { list in row(list, model) }
                     if model.lists.isEmpty {
                         Text("You have no \(stock.market.title) watchlists yet.").foregroundStyle(Theme.muted)
+                    } else if model.shown.isEmpty {
+                        Text("No watchlist matches.").foregroundStyle(Theme.muted)
                     }
                 } header: {
-                    Text("Save to which \(stock.market.title) watchlist?")
+                    Text("Tick the \(stock.market.title) watchlists to save it to")
                 } footer: {
                     if let note = model.note { Text(note) }
                 }
@@ -107,24 +117,25 @@ private struct SaveToWatchlistPopup: View {
 
     private func row(_ list: Watchlist, _ model: SaveToWatchlistModel) -> some View {
         let holds = model.holds(list)
+        let ticked = holds || model.isSelected(list)
+        let tickedWord = ticked ? "ticked" : "not ticked"
         return Button {
-            Task { await model.add(to: list) }
+            model.toggle(list)
         } label: {
             HStack {
+                Image(systemName: ticked ? "checkmark.square.fill" : "square")
+                    .foregroundStyle(holds ? Theme.muted : Theme.primary)
                 Text(list.name)
                 if list.isFavorite { Image(systemName: "star.fill").foregroundStyle(Theme.accent) }
                 Spacer()
-                if holds {
-                    Label("Already in it", systemImage: "checkmark").labelStyle(.titleAndIcon).font(.caption).foregroundStyle(Theme.muted)
-                } else {
-                    Image(systemName: "plus.circle").foregroundStyle(Theme.primary)
-                }
+                if holds { Text("Already in it").font(.caption).foregroundStyle(Theme.muted) }
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(holds || model.isSaving)
-        .accessibilityLabel(holds ? "\(list.name), already holds \(stock.symbol)" : "Add \(stock.symbol) to \(list.name)")
+        .accessibilityLabel(holds ? "\(list.name), already holds \(stock.symbol)" : "\(list.name), \(tickedWord)")
+        .accessibilityAddTraits(ticked ? .isSelected : [])
     }
 }

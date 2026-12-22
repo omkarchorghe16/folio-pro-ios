@@ -140,6 +140,26 @@ struct SaveToWatchlistTests {
         #expect(model.addedTo.isEmpty)
     }
 
+    @Test func ticksSeveralListsAndSavesThemTogether() async throws {
+        let three = #"[{"id":4,"name":"Ideas","market":"India","currency":"INR","isFavorite":false,"items":[{"id":1,"symbol":"CCC.NS","name":"Gamma","isFavorite":false}]},{"id":5,"name":"Core","market":"India","currency":"INR","isFavorite":false,"items":[]},{"id":6,"name":"Income","market":"India","currency":"INR","isFavorite":false,"items":[]}]"#
+        let saved = #"[{"id":9,"symbol":"CCC","name":"Gamma Ltd","isFavorite":false}]"#
+        let transport = StubTransport([reply(three), reply(saved), reply("{}", status: 500)])
+        let model = SaveToWatchlistModel(stock: stock, watchlists: service(transport))
+        await model.load()
+        model.query = "  COR "
+        #expect(model.shown.map(\.name) == ["Core"])
+        model.query = ""
+        model.toggle(model.lists[0])
+        #expect(model.selected.isEmpty, "a list that holds it cannot be ticked")
+        model.toggle(model.lists[1]); model.toggle(model.lists[2])
+        model.toggle(model.lists[2]); model.toggle(model.lists[2])
+        #expect(model.selected == [5, 6])
+        await model.saveSelected()
+        #expect(transport.requests.count == 3 && model.addedTo == ["Core"])
+        #expect(model.selected == [6], "the list that failed stays ticked")
+        #expect(model.note?.contains("added to Core.") == true && model.note?.contains("was not added to Income.") == true)
+    }
+
     @Test func aFailedLoadIsReported() async {
         let model = SaveToWatchlistModel(stock: stock, watchlists: service(StubTransport(json: "{}", status: 500)))
         await model.load()

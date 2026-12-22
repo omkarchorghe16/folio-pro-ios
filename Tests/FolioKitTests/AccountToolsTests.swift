@@ -420,3 +420,20 @@ struct PageSwitchesTests {
         #expect(switches.isOn("portfolio"))
     }
 }
+
+@MainActor
+struct NextPersonStartsCleanTests {
+    @Test func signingOutRemovesTheSavedAnswersAndThePageSwitches() async {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "folio-cache-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let cache = ResponseCache(directory: directory)
+        let environment = AppEnvironmentModel(store: MemorySettingsStore(EnvironmentSettings(devHost: "mac.local:8090")), cache: cache)
+        cache.store(Data("one person's portfolio".utf8), key: "k")
+        await environment.switches.refresh(using: FeaturesService(client: client(StubTransport(json: #"[{"key":"portfolio","isEnabled":false}]"#))))
+        #expect(cache.load("k") != nil && !environment.switches.isOn("portfolio"))
+
+        await environment.session.signOut()
+
+        #expect(cache.load("k") == nil, "the next person never sees the last person's saved answers")
+        #expect(environment.switches.isOn("portfolio") && environment.switches.features == nil)
+    }
+}

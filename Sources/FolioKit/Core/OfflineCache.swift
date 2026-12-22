@@ -64,6 +64,8 @@ public struct CachingTransport: HTTPTransport {
     private let base: any HTTPTransport
     private let cache: ResponseCache
     private let status: OfflineStatus
+    /// Seconds a read with a saved copy waits for the server before the copy is shown.
+    static let quickLook: TimeInterval = 8
 
     public init(base: any HTTPTransport, cache: ResponseCache, status: OfflineStatus) {
         self.base = base
@@ -73,6 +75,9 @@ public struct CachingTransport: HTTPTransport {
 
     public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let key = ResponseCache.key(for: request)
+        var request = request
+        // With a saved copy at hand, an unreachable server is given a few seconds, not 30, before the copy is shown.
+        if let key, cache.load(key) != nil { request.timeoutInterval = min(request.timeoutInterval, Self.quickLook) }
         do {
             let (data, response) = try await base.send(request)
             if let key, (200..<300).contains(response.statusCode) {

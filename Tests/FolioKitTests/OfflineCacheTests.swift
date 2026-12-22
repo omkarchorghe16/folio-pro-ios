@@ -7,8 +7,10 @@ private final class Switchable: HTTPTransport, @unchecked Sendable {
     var offline = false
     var status = 200
     var body = "first"
+    var timeouts: [TimeInterval] = []
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        timeouts.append(request.timeoutInterval)
         if offline { throw URLError(.cannotConnectToHost) }
         return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
     }
@@ -35,6 +37,16 @@ struct OfflineCacheTests {
         base.offline = false
         _ = try await client.getData(path: "/api/v1/watchlists", query: ["market": "US"])
         #expect(status.savedAt == nil)
+    }
+
+    @Test func aReadWithASavedCopyWaitsOnlyAFewSecondsForTheServer() async throws {
+        defer { cache.clear() }
+        _ = try await client.getData(path: "/api/v1/watchlists", query: ["market": "US"])
+        _ = try await client.getData(path: "/api/v1/watchlists", query: ["market": "US"])
+        _ = try await client.getData(path: "/api/other")
+        #expect(base.timeouts[0] == 30, "no copy yet: the usual wait")
+        #expect(base.timeouts[1] == CachingTransport.quickLook, "a copy exists: a short wait, then the copy is shown")
+        #expect(base.timeouts[2] == 30)
     }
 
     @Test func checksWritesAndErrorAnswersAreNeverReplaced() async throws {

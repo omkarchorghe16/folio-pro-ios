@@ -1,7 +1,14 @@
 import Foundation
 
 public protocol MarketDataServicing: Sendable {
-    func quotes(market: WatchlistMarket, symbols: [String]) async throws -> QuoteBatch
+    /// `details` also asks for the ratios and profile of each row (`Quote.extras`), which the watchlist columns need.
+    func quotes(market: WatchlistMarket, symbols: [String], details: Bool) async throws -> QuoteBatch
+}
+
+extension MarketDataServicing {
+    public func quotes(market: WatchlistMarket, symbols: [String]) async throws -> QuoteBatch {
+        try await quotes(market: market, symbols: symbols, details: false)
+    }
 }
 
 /// Prices from folio-market-feed-svc: `POST /api/market/us` and `/api/market/india` with `{symbols, details}`.
@@ -13,10 +20,10 @@ public struct MarketDataService: MarketDataServicing {
         self.client = client
     }
 
-    public func quotes(market: WatchlistMarket, symbols: [String]) async throws -> QuoteBatch {
+    public func quotes(market: WatchlistMarket, symbols: [String], details: Bool) async throws -> QuoteBatch {
         guard !symbols.isEmpty else { return QuoteBatch(quotes: [], refreshing: []) }
         let path = market == .us ? "/api/market/us" : "/api/market/india"
-        let answer = try await client.post(Answer.self, path: path, body: Request(symbols: symbols, details: false))
+        let answer = try await client.post(Answer.self, path: path, body: Request(symbols: symbols, details: details))
         return QuoteBatch(quotes: answer.rows, refreshing: answer.refreshing ?? [])
     }
 
@@ -27,10 +34,11 @@ public struct MarketDataService: MarketDataServicing {
 public struct DemoMarketDataService: MarketDataServicing {
     public init() {}
 
-    public func quotes(market: WatchlistMarket, symbols: [String]) async throws -> QuoteBatch {
+    public func quotes(market: WatchlistMarket, symbols: [String], details: Bool) async throws -> QuoteBatch {
         let quotes = symbols.enumerated().map { index, symbol in
             Quote(symbol: symbol, price: 100 + Double(index) * 25.5, change: index.isMultiple(of: 2) ? 1.25 : -0.8,
-                  changePercent: index.isMultiple(of: 2) ? 1.2 : -0.8, companyName: symbol)
+                  changePercent: index.isMultiple(of: 2) ? 1.2 : -0.8, companyName: symbol,
+                  extras: details ? ["peRatio": .number(21.5), "marketCap": .number(2_500_000_000), "sector": .text("Technology")] : [:])
         }
         return QuoteBatch(quotes: quotes, refreshing: [])
     }

@@ -30,7 +30,58 @@ public final class SaveToWatchlistModel {
         self.symbols = symbols
     }
 
+    /// The find box: keeps the lists whose name holds the text (any case).
+    public var query = ""
+    /// The lists ticked for saving (ids); a list that holds the stock already cannot be ticked.
+    public private(set) var selected: Set<Int> = []
+
     public func holds(_ list: Watchlist) -> Bool { list.holds(stock.symbol) }
+
+    /// The lists the find box lets through.
+    public var shown: [Watchlist] {
+        let text = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return text.isEmpty ? lists : lists.filter { $0.name.lowercased().contains(text) }
+    }
+
+    public func isSelected(_ list: Watchlist) -> Bool { selected.contains(list.id) }
+
+    public func toggle(_ list: Watchlist) {
+        guard !holds(list) else { return }
+        if selected.contains(list.id) { selected.remove(list.id) } else { selected.insert(list.id) }
+        note = nil
+    }
+
+    /// Saves the stock to every ticked list, one after the other; a list that fails stays ticked and is named in the note.
+    public func saveSelected() async {
+        let chosen = lists.filter { selected.contains($0.id) && !holds($0) }
+        guard !chosen.isEmpty, !isSaving else { return }
+        isSaving = true
+        defer { isSaving = false }
+        note = nil
+        var failed: [String] = []
+        var reason = ""
+        var saved: [String] = []
+        for list in chosen {
+            do {
+                let items = try await watchlists.add(symbol: stock.symbol, name: stock.name, to: list)
+                lists = lists.map { $0.id == list.id ? $0.with(items: $0.items + items) : $0 }
+                selected.remove(list.id)
+                addedTo.append(list.name)
+                saved.append(list.name)
+            } catch is CancellationError {
+                return
+            } catch {
+                failed.append(list.name)
+                reason = Self.message(error)
+            }
+        }
+        if failed.isEmpty {
+            note = "\(stock.symbol) added to \(saved.joined(separator: ", "))."
+        } else {
+            note = (saved.isEmpty ? "" : "\(stock.symbol) added to \(saved.joined(separator: ", ")). ")
+                + "\(stock.symbol) was not added to \(failed.joined(separator: ", ")). " + reason
+        }
+    }
 
     public func load() async {
         async let check: Void = checkTicker()

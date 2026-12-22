@@ -9,9 +9,12 @@ public struct Quote: Equatable, Sendable {
     public let changePercent: Double?
     public let companyName: String?
     public let asOf: Date?
+    /// Every other value of the row, by the web's column key; only filled by a call with `details: true`.
+    public let extras: [String: MarketValue]
 
     public init(symbol: String, price: Double? = nil, change: Double? = nil, changePercent: Double? = nil,
-                companyName: String? = nil, asOf: Date? = nil) {
+                companyName: String? = nil, asOf: Date? = nil, extras: [String: MarketValue] = [:]) {
+        self.extras = extras
         self.symbol = symbol
         self.price = price
         self.change = change
@@ -45,6 +48,7 @@ extension Quote: Decodable {
         change = try container.decodeIfPresent(Value<Double>.self, forKey: .change)?.value
         changePercent = try container.decodeIfPresent(Value<Double>.self, forKey: .changePercentage)?.value
         companyName = try container.decodeIfPresent(Value<String>.self, forKey: .companyName)?.value
+        extras = (try? MarketRow(from: decoder))?.data.values ?? [:]
     }
 }
 

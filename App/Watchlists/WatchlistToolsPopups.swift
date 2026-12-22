@@ -51,7 +51,7 @@ struct ColumnChooserPopup: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        PopupFrame("Watchlist columns", message: "The same choice as on the web app. The phone shows the price and change on each row, and the chosen columns on the web table.") {
+        PopupFrame("Watchlist columns", message: "The same choice as on the web app. Each row shows the price and change, then the first three other chosen columns; the web table shows all of them.") {
             List {
                 if let error = model.error { Text(error).foregroundStyle(Theme.negative).listRowBackground(Theme.panelRaised) }
                 Section("Shown, in this order") {

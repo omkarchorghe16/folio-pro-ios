@@ -30,16 +30,37 @@ public final class WatchlistsViewModel {
     public let service: any WatchlistsServicing
     private let marketData: any MarketDataServicing
     private let repollDelay: Duration
+    private let columnPreferences: (any ColumnPreferencesServicing)?
+    /// The first columns the person chose that the row does not show already, in order; each row shows these under its price.
+    public private(set) var extraColumns: [WatchlistColumn] = []
 
     public init(service: any WatchlistsServicing, marketData: any MarketDataServicing = DemoMarketDataService(),
-                market: WatchlistMarket = .us, repollDelay: Duration = .seconds(3)) {
+                market: WatchlistMarket = .us, repollDelay: Duration = .seconds(3),
+                columns: (any ColumnPreferencesServicing)? = nil) {
         self.service = service
+        self.columnPreferences = columns
         self.marketData = marketData
         self.market = market
         self.repollDelay = repollDelay
     }
 
     public func quote(for item: WatchlistItem) -> Quote? { quotes[item.symbol.uppercased()] }
+
+    /// The extra values of a row as label and text, in the order of the person's columns; empty without chosen columns.
+    public func extras(for item: WatchlistItem) -> [(label: String, value: String)] {
+        guard let quote = quote(for: item) else { return [] }
+        return extraColumns.map { ($0.label, $0.text(quote.extras[$0.key], market: market)) }
+    }
+
+    /// Reads the person's chosen columns (the same choice as on the web) and, when they changed, asks for the prices again.
+    public func loadColumns(refresh: Bool = true) async {
+        guard let columnPreferences, let keys = try? await columnPreferences.columns() else { return }
+        let wanted = keys.filter { !WatchlistColumn.rowKeys.contains($0) }.prefix(WatchlistColumn.rowExtras)
+            .compactMap { key in WatchlistColumn.all.first { $0.key == key } }
+        guard wanted != extraColumns else { return }
+        extraColumns = wanted
+        if refresh, state == .loaded { refreshPrices() }
+    }
 
     public var selected: Watchlist? { lists.first { $0.id == selectedID } ?? lists.first }
     public var isEmpty: Bool { state == .loaded && lists.isEmpty }
@@ -71,6 +92,7 @@ public final class WatchlistsViewModel {
             lists = loaded
             if !loaded.contains(where: { $0.id == selectedID }) { selectedID = loaded.first?.id }
             state = .loaded
+            await loadColumns(refresh: false)
             refreshPrices()
         } catch is CancellationError {
             if thisLoad == loadCount { state = lists.isEmpty ? .idle : .loaded }
@@ -161,20 +183,21 @@ public final class WatchlistsViewModel {
         }
         let market = market
         let symbols = list.items.map(\.symbol)
+        let details = !extraColumns.isEmpty
         isUpdatingPrices = true
         priceError = nil
         priceTask = Task { [weak self] in
             guard let self else { return }
-            await self.pollPrices(market: market, symbols: symbols)
+            await self.pollPrices(market: market, symbols: symbols, details: details)
         }
     }
 
     /// Waits for the current price update to end (used by tests and pull to refresh).
     public func waitForPrices() async { await priceTask?.value }
 
-    private func pollPrices(market: WatchlistMarket, symbols: [String]) async {
+    private func pollPrices(market: WatchlistMarket, symbols: [String], details: Bool) async {
         do {
-            try await QuotePolling.poll(service: marketData, market: market, symbols: symbols, repollDelay: repollDelay) { batch in
+            try await QuotePolling.poll(service: marketData, market: market, symbols: symbols, repollDelay: repollDelay, details: details) { batch in
                 guard market == self.market else { return }
                 for quote in batch.quotes { self.quotes[quote.symbol.uppercased()] = quote }
             }

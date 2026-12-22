@@ -60,13 +60,13 @@ folio-portfolio-api still answers calls without a token (`ALLOW_ANONYMOUS=true`)
    one at a time. `ALLOW_ANONYMOUS=false` is set in folio-portfolio-api's k8s deployment and compose file (2026-12-22), so an older
    build without sign in gets 401. The token goes on every call of folio-market-feed-svc too (it checks it on all of them; only `GET /api/digest/health` is open). The admin session is renewed like anyone's (the
    service gives the admin a refresh token too; checked 2026-12-22). Date of birth and investment focus are added on the web.
-2. **Per user data:** a new account starts empty, so every screen needs an empty state (no portfolio, no watchlists, no
-   holdings) and the demo data and offline cache must be kept per account.
+2. **Per user data: done (2026-12-22).** Portfolio and Watchlists have empty states; the saved answers and page switches are removed
+   whenever a sign in ends (sign out, expiry, refusal), so the next person never sees the last person's data (tested).
 3. **Profile: built (2026-12-22)** with Settings, About, Disclaimer, Privacy and Terms, sign-ins and activity.
 4. **Page switches: built (2026-12-22).** `GET /api/v1/accounts/features` (per role) hides the Portfolio, Watchlists and Research tabs and
    the Research rows that are off; a missing or failed list hides nothing. Still open: the markets (US/India) switches inside a screen.
-5. **Save to a watchlist:** the web popup now has a find box and checkboxes, so a stock can go to several lists at once.
-   Match that in the phone popup.
+5. **Save to a watchlist: built (2026-12-22).** The popup has a find box (with more than four lists), a tick box per list (lists that
+   hold the stock show ticked and locked) and Save for all ticked lists at once.
 6. ~~Stock screener~~ done (2026-12-21): Research, Stock screener.
 7. **Admin on the phone: built (2026-12-22):** admin accounts, people and recovery, sign-in activity, page access by role and
    website details. Logs, metrics, architecture, design guide, API coverage, endpoints and feature comparison stay on the web.
@@ -90,13 +90,13 @@ The owner picks at the start of the next session. Suggested: the sign in work ab
 it once the backend requires tokens. Older items:
 
 1. Finish the accessibility checks above.
-2. Shorten the wait before saved data is shown when offline.
+2. ~~Shorten the wait before saved data is shown when offline~~ done (2026-12-22): a read that has a saved copy waits 8 seconds, not 30.
 3. Close another known gap (the Portfolio entry gaps are done).
 
 ## Known gaps and ideas
 
-- Watchlist columns: the phone chooses and saves them (shared with the web), but the row shows price and change only; showing the
-  other values needs the quote call with `details: true`.
+- Watchlist columns: built (2026-12-22). Each row shows price and change, then the first three other chosen columns (the quote call
+  adds `details: true` only when such columns are chosen). Still open: a sortable table view of all chosen columns.
 - The new screens are tested through their view models and fakes only; no UI test of the popups yet.
   Reordering stocks inside a list does not exist (the backend has no order for it).
 - Portfolio still web only: suggesting the sector of a new holding.

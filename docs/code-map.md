@@ -36,7 +36,7 @@ folio-portfolio-api, every other `/api/...` is folio-market-feed-svc. Contracts:
 |---|---|
 | `Sources/FolioKit/Core/APIClient.swift` | Builds requests, sends them through an `HTTPTransport`, decodes answers, maps failures to `APIError` |
 | `Sources/FolioKit/Analysis/OpenSections.swift` | The `sections` a provider adds to a stock, ETF or sector analysis (title, text, bullets, table) and its `news` (headline, publisher, date; no links), shown after the fixed parts |
-| `Sources/FolioKit/Core/OfflineCache.swift` | `CachingTransport`, `ResponseCache` and `OfflineStatus`: saved answers shown when the backend cannot be reached |
+| `Sources/FolioKit/Core/OfflineCache.swift` | `CachingTransport`, `ResponseCache` and `OfflineStatus`: saved answers shown when the backend cannot be reached (a read with a saved copy waits 8 s for the server); cleared whenever a sign in ends |
 | `Sources/FolioKit/Core/APIError.swift` | Network, server (status, message, `X-Request-ID`) and decoding failures with a user message |
 | `Sources/FolioKit/Core/FolioDate.swift` | Parses both backends' date formats |
 | `Sources/FolioKit/Core/EnvironmentSettings.swift` | Dev and Production addresses, normalizing, persistence |
@@ -44,6 +44,6 @@ folio-portfolio-api, every other `/api/...` is folio-market-feed-svc. Contracts:
 | `Sources/FolioKit/Auth/` | Sign in models, Keychain session store, accounts calls, session with one-at-a-time renewal, Bearer transport, Face ID app lock, form view models |
 | `Sources/FolioKit/Core/ListOrder.swift` | Moves rows as a drag reports it; used by every reorder (saved at once, put back if saving fails) |
 | `App/Shared/ReorderMode.swift`, `App/Analysis/FactChips.swift` | The Reorder/Done button for drag reorder (`.reorderMode`), and the wrapping chips of an analysis point (`ReportFact`) |
-| `App/Shared/SaveToWatchlist.swift`, `Sources/FolioKit/Watchlists/SaveToWatchlistModel.swift` | The "+" beside a ticker and its watchlist picker popup (GET `/api/v1/watchlists?market=`, POST `…/{us\|india}/{id}/items`, symbol search for the unknown-ticker warning) |
+| `App/Shared/SaveToWatchlist.swift`, `Sources/FolioKit/Watchlists/SaveToWatchlistModel.swift` | The "+" beside a ticker and its watchlist picker popup (find box, tick boxes, Save for several lists) (GET `/api/v1/watchlists?market=`, POST `…/{us\|india}/{id}/items`, symbol search for the unknown-ticker warning) |
 | `App/Shared/Popup.swift` | `.popup(item:)`: a centered card over a dimmed page, used by the editors and the list order instead of sheets |
 | `App/Theme.swift` | Dark colors of the web app |

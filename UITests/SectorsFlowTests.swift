@@ -235,13 +235,15 @@ final class SectorsFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["A made-up analysis for demos."].waitForExistence(timeout: 5))
         app.buttons["Add CCC to a watchlist"].tap()
         XCTAssertTrue(app.navigationBars["Add CCC"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["Add CCC to Core"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Core, not ticked"].waitForExistence(timeout: 3))
         attach(app, "save-to-watchlist-popup")
-        app.buttons["Add CCC to Core"].tap()
+        app.buttons["Core, not ticked"].tap()
+        XCTAssertTrue(app.buttons["Core, ticked"].waitForExistence(timeout: 3))
+        app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["CCC added to Core."].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Core, already holds CCC"].waitForExistence(timeout: 3))
         attach(app, "save-to-watchlist-saved")
-        app.buttons["Done"].tap()
+        app.buttons["Close"].tap()
         XCTAssertFalse(app.navigationBars["Add CCC"].waitForExistence(timeout: 2))
     }
 

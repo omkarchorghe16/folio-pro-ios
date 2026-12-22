@@ -9,7 +9,7 @@ struct WatchlistsScreen: View {
     var body: some View {
         NavigationStack {
             if let service = environment.makeWatchlistsService(), let marketData = environment.makeMarketDataService() {
-                WatchlistsContent(service: service, marketData: marketData)
+                WatchlistsContent(service: service, marketData: marketData, columns: environment.makeColumnPreferencesService())
                     .id(environment.revision)
             } else {
                 ContentUnavailableView {
@@ -29,8 +29,8 @@ private struct WatchlistsContent: View {
     @State private var choosingColumns: ColumnChooserViewModel?
     @Environment(AppEnvironmentModel.self) private var environment
 
-    init(service: any WatchlistsServicing, marketData: any MarketDataServicing) {
-        _model = State(initialValue: WatchlistsViewModel(service: service, marketData: marketData))
+    init(service: any WatchlistsServicing, marketData: any MarketDataServicing, columns: (any ColumnPreferencesServicing)?) {
+        _model = State(initialValue: WatchlistsViewModel(service: service, marketData: marketData, columns: columns))
     }
 
     var body: some View {
@@ -57,7 +57,7 @@ private struct WatchlistsContent: View {
             }
         }
         .popup(item: $importing, size: .small) { CsvImportPopup(model: $0) { Task { await model.load() } } }
-        .popup(item: $choosingColumns) { ColumnChooserPopup(model: $0) }
+        .popup(item: $choosingColumns, onDismiss: { Task { await model.loadColumns() } }) { ColumnChooserPopup(model: $0) }
         .onAppear { Task { await model.load() } }
         .navigationDestination(for: WatchlistRoute.self) { WatchlistStocksScreen(model: model, listID: $0.id) }
         .navigationDestination(for: StockRef.self) { StockScreen(stock: $0) }
@@ -196,7 +196,7 @@ private struct WatchlistStocksScreen: View {
                                                    symbol: WatchlistSymbol.normalized(item.symbol, market: list.market),
                                                    name: item.name)) {
                         WatchlistRow(item: item, quote: model.quote(for: item), currency: list.currency,
-                                     isLoading: model.isUpdatingPrices)
+                                     isLoading: model.isUpdatingPrices, extras: model.extras(for: item))
                     }
                     .swipeActions(allowsFullSwipe: false) {
                         Button("Remove", systemImage: "trash") { removes = item }
