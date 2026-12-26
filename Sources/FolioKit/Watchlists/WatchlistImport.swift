@@ -150,14 +150,14 @@ public struct ColumnPreferencesService: ColumnPreferencesServicing {
     }
 
     private static func keys(_ columns: [Column]) -> [String] {
-        let keys = columns.sorted { $0.displayOrder < $1.displayOrder }.map(\.columnKey)
+        let keys = WatchlistColumn.current(columns.sorted { $0.displayOrder < $1.displayOrder }.map(\.columnKey))
         return keys.isEmpty ? WatchlistColumn.defaultKeys : keys
     }
 }
 
 public final class DemoColumnPreferencesService: ColumnPreferencesServicing, @unchecked Sendable {
     private let lock = NSLock()
-    private var keys = WatchlistColumn.defaultKeys
+    private var keys = WatchlistColumn.defaultKeys + [WeekRange.columnKey]
 
     public init() {}
 

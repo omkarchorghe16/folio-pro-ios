@@ -77,6 +77,14 @@ final class SectorsFlowTests: XCTestCase {
         listRow(app, "Core").tap()
         XCTAssertTrue(app.staticTexts["AAPL"].waitForExistence(timeout: 3))
         attach(app, "watchlist-stocks")
+        // The demo account chose the 52-week range: a bar under each price, and a column of the table.
+        let range = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "52-week range: low 80.00")).firstMatch
+        XCTAssertTrue(range.waitForExistence(timeout: 5))
+        app.buttons["Show as a table"].tap()
+        XCTAssertTrue(app.buttons["Sort by 52-week range"].waitForExistence(timeout: 3))
+        app.swipeLeft()
+        XCTAssertTrue(range.exists)
+        attach(app, "watchlist-table")
     }
 
     @MainActor func testReorderPopupOpensInTheMiddleAndEditModeShowsHandles() {

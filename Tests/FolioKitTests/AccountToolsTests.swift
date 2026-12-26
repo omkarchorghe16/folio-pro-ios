@@ -355,6 +355,12 @@ struct ImportAndColumnsTests {
         #expect(transport.requests[0].url?.path == "/api/v1/users/7/watchlist-column-preferences")
     }
 
+    @Test func aSavedHighAndLowAreReadAsTheRangeColumn() async throws {
+        let saved = #"{"columns":[{"columnKey":"week52Low","displayOrder":3},{"columnKey":"symbol","displayOrder":1},{"columnKey":"week52High","displayOrder":2}]}"#
+        let service = ColumnPreferencesService(client: client(StubTransport([reply(saved)])), userID: 7)
+        #expect(try await service.columns() == ["symbol", "week52Range"])
+    }
+
     @Test func choosingMovingAndSavingColumns() async throws {
         let saved = #"{"columns":[{"columnKey":"price","displayOrder":2},{"columnKey":"symbol","displayOrder":1}]}"#
         let after = #"{"columns":[{"columnKey":"symbol","displayOrder":1},{"columnKey":"peRatio","displayOrder":2},{"columnKey":"price","displayOrder":3}]}"#

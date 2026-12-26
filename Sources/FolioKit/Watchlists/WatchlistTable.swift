@@ -11,13 +11,14 @@ public enum WatchlistTable {
         keys.compactMap { key in skipped.contains(key) ? nil : WatchlistColumn.all.first { $0.key == key } }
     }
 
-    /// The text of one cell; a dash when the feed has nothing.
+    /// The text of one cell; a dash when the feed has nothing. The 52-week range is a sentence here; the screen draws it as a bar.
     public static func cell(_ item: WatchlistItem, _ column: WatchlistColumn, quote: Quote?, currency: String, market: WatchlistMarket) -> String {
         switch column.key {
         case "symbol": return item.symbol
         case "name": return quote?.companyName ?? (item.name.isEmpty ? PriceFormat.missing : item.name)
         case "price": return PriceFormat.price(quote?.price, currency: currency)
         case "change": return PriceFormat.percent(quote?.changePercent)
+        case WeekRange.columnKey: return WeekRange(quote: quote)?.summary(market: market) ?? PriceFormat.missing
         default: return column.text(quote?.extras[column.key], market: market)
         }
     }
@@ -29,6 +30,7 @@ public enum WatchlistTable {
         case "name": return (nil, quote?.companyName ?? item.name)
         case "price": return (quote?.price, nil)
         case "change": return (quote?.changePercent, nil)
+        case WeekRange.columnKey: return (WeekRange(quote: quote)?.fraction, nil)
         default:
             switch quote?.extras[column.key] {
             case let .number(value)?: return (value, nil)

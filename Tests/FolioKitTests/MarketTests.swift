@@ -153,6 +153,64 @@ struct WatchlistColumnValuesTests {
 }
 
 @MainActor
+struct WeekRangeTests {
+    private struct Columns: ColumnPreferencesServicing {
+        func columns() async throws -> [String] { ["symbol", "price", WeekRange.columnKey, "roe"] }
+        func save(_ keys: [String]) async throws -> [String] { keys }
+    }
+    private func quote(_ symbol: String = "MSFT", price: Double?, low: Double? = 100, high: Double? = 200) -> Quote {
+        var extras: [String: MarketValue] = [:]
+        if let low { extras["week52Low"] = .number(low) }
+        if let high { extras["week52High"] = .number(high) }
+        return Quote(symbol: symbol, price: price, extras: extras)
+    }
+
+    @Test func placesThePriceAndHoldsItInsideTheRange() {
+        #expect(WeekRange(quote: quote(price: 150))?.fraction == 0.5)
+        #expect(WeekRange(quote: quote(price: 90))?.fraction == 0)
+        #expect(WeekRange(quote: quote(price: 210))?.fraction == 1)
+    }
+
+    @Test func thereIsNoRangeWhenAValueIsMissingOrTheRangeIsEmpty() {
+        #expect(WeekRange(quote: nil) == nil)
+        #expect(WeekRange(quote: quote(price: nil)) == nil)
+        #expect(WeekRange(quote: quote(price: 150, low: nil)) == nil)
+        #expect(WeekRange(quote: quote(price: 150, high: nil)) == nil)
+        #expect(WeekRange(quote: quote(price: 100, high: 100)) == nil)
+    }
+
+    @Test func readsTheHighAndLowOfAnIndianStockFromItsCompanyFacts() throws {
+        let json = #"{"symbol":"AAA","price":{"value":150000},"company":{"value":{"week52Low":100000,"week52High":200000}}}"#
+        let range = try #require(WeekRange(quote: try JSONDecoder().decode(Quote.self, from: Data(json.utf8))))
+        #expect(range.summary(market: .india)
+            == "52-week range: low 1,00,000.00, price 1,50,000.00, high 2,00,000.00; 50 percent of the way from the low to the high")
+    }
+
+    @Test func aSavedHighAndLowBecomeOneRangeColumnInThePlaceOfTheFirst() {
+        #expect(WatchlistColumn.current(["price", "week52High", "week52Low", "sector"]) == ["price", "week52Range", "sector"])
+        #expect(WatchlistColumn.current(["week52Low", "price", "week52Range"]) == ["week52Range", "price"])
+        #expect(!WatchlistColumn.all.contains { ["week52High", "week52Low"].contains($0.key) })
+    }
+
+    @Test func theRowGetsTheRangeToDrawAndTheTableSortsByIt() async {
+        let data = ScriptedMarketData([.success(QuoteBatch(quotes: [quote(price: 150)], refreshing: []))])
+        let model = WatchlistsViewModel(service: DemoWatchlistsService(), marketData: data, repollDelay: .zero, columns: Columns())
+        await model.load()
+        await model.waitForPrices()
+        let item = WatchlistItem(id: 1, symbol: "MSFT", name: "Microsoft", isFavorite: false)
+        #expect(model.extras(for: item).map { $0.range?.fraction } == [0.5, nil])
+        #expect(model.weekRange(for: item)?.high == 200)
+
+        let column = WatchlistColumn.all.first { $0.key == WeekRange.columnKey }!
+        let quotes = ["AAA": quote("AAA", price: 190), "BBB": quote("BBB", price: 110), "CCC": quote("CCC", price: 150, low: nil)]
+        let items = ["AAA", "BBB", "CCC"].enumerated().map { WatchlistItem(id: $0.offset, symbol: $0.element, name: "", isFavorite: false) }
+        let sorted = WatchlistTable.sorted(items, by: column, ascending: true) { quotes[$0.symbol] }
+        #expect(sorted.map(\.symbol) == ["BBB", "AAA", "CCC"], "nearest the low first, without a range last")
+        #expect(WatchlistTable.cell(items[2], column, quote: quotes["CCC"], currency: "USD", market: .us) == "—")
+    }
+}
+
+@MainActor
 struct WatchlistTableTests {
     private let items = [
         WatchlistItem(id: 1, symbol: "AAA", name: "Alpha", isFavorite: false),

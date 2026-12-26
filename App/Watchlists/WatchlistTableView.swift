@@ -9,6 +9,12 @@ struct WatchlistTableView: View {
 
     private let symbolWidth: CGFloat = 92
     private let columnWidth: CGFloat = 116
+    /// The 52-week range bar and the space before it; grows with the text size like the bar.
+    @ScaledMetric(relativeTo: .caption2) private var rangeWidth: CGFloat = 152
+
+    private func width(of column: WatchlistColumn) -> CGFloat {
+        column.key == WeekRange.columnKey ? min(rangeWidth, WeekRangeBar.maximumWidth + 20) : columnWidth
+    }
 
     var body: some View {
         let columns = model.tableColumns.filter { $0.key != "symbol" }
@@ -25,9 +31,7 @@ struct WatchlistTableView: View {
                             }
                             .buttonStyle(.plain)
                             ForEach(columns) { column in
-                                Text(model.cell(item, column, currency: list.currency))
-                                    .font(.subheadline).monospacedDigit().lineLimit(2)
-                                    .frame(width: columnWidth, alignment: .trailing)
+                                cell(item, column).frame(width: width(of: column), alignment: .trailing)
                             }
                         }
                         .padding(.vertical, 10)
@@ -38,7 +42,7 @@ struct WatchlistTableView: View {
                 } header: {
                     HStack(spacing: 0) {
                         heading("Symbol", key: "symbol", width: symbolWidth, alignment: .leading)
-                        ForEach(columns) { heading($0.label, key: $0.key, width: columnWidth, alignment: .trailing) }
+                        ForEach(columns) { heading($0.label, key: $0.key, width: width(of: $0), alignment: .trailing) }
                     }
                     .background(Theme.background)
                 }
@@ -46,6 +50,14 @@ struct WatchlistTableView: View {
             .padding(.horizontal)
         }
         .background(Theme.background)
+    }
+
+    @ViewBuilder private func cell(_ item: WatchlistItem, _ column: WatchlistColumn) -> some View {
+        if column.key == WeekRange.columnKey, let range = model.weekRange(for: item) {
+            WeekRangeBar(range: range, market: list.market)
+        } else {
+            Text(model.cell(item, column, currency: list.currency)).font(.subheadline).monospacedDigit().lineLimit(2)
+        }
     }
 
     private func heading(_ title: String, key: String, width: CGFloat, alignment: Alignment) -> some View {

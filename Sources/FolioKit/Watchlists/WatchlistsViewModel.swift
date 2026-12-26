@@ -1,6 +1,13 @@
 import Foundation
 import Observation
 
+/// One chosen column under a row's price: its label and text, or the 52-week range, which the row draws as a bar.
+public struct WatchlistExtra: Equatable, Sendable {
+    public let label: String
+    public let value: String
+    public let range: WeekRange?
+}
+
 @MainActor @Observable
 public final class WatchlistsViewModel {
     public enum State: Equatable, Sendable {
@@ -51,10 +58,16 @@ public final class WatchlistsViewModel {
 
     public func quote(for item: WatchlistItem) -> Quote? { quotes[item.symbol.uppercased()] }
 
-    /// The extra values of a row as label and text, in the order of the person's columns; empty without chosen columns.
-    public func extras(for item: WatchlistItem) -> [(label: String, value: String)] {
+    /// The 52-week range of a stock; nil while the price, the low or the high is missing.
+    public func weekRange(for item: WatchlistItem) -> WeekRange? { WeekRange(quote: quote(for: item)) }
+
+    /// The extra values of a row, in the order of the person's columns; empty without chosen columns.
+    public func extras(for item: WatchlistItem) -> [WatchlistExtra] {
         guard let quote = quote(for: item) else { return [] }
-        return extraColumns.map { ($0.label, $0.text(quote.extras[$0.key], market: market)) }
+        return extraColumns.map { column in
+            WatchlistExtra(label: column.label, value: column.text(quote.extras[column.key], market: market),
+                           range: column.key == WeekRange.columnKey ? WeekRange(quote: quote) : nil)
+        }
     }
 
     /// Reads the person's chosen columns (the same choice as on the web) and, when they changed, asks for the prices again.

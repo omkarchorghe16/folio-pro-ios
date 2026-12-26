@@ -29,6 +29,15 @@ public struct WatchlistColumn: Equatable, Hashable, Sendable, Identifiable {
         return isPercent ? number.formatted(.number.precision(.fractionLength(2)).locale(Locale(identifier: "en_US"))) + "%" : plain
     }
 
+    /// Columns no longer offered, and the one that shows their values: the 52-week high and low are drawn as one range bar.
+    private static let replaced = ["week52High": WeekRange.columnKey, "week52Low": WeekRange.columnKey]
+
+    /// Saved keys with each replaced column swapped for the one that took over, in the place of the first, each key once.
+    public static func current(_ keys: [String]) -> [String] {
+        var seen = Set<String>()
+        return keys.map { replaced[$0] ?? $0 }.filter { seen.insert($0).inserted }
+    }
+
     /// How many extra values a phone row shows under the price.
     public static let rowExtras = 3
 
@@ -75,8 +84,6 @@ public struct WatchlistColumn: Equatable, Hashable, Sendable, Identifiable {
         WatchlistColumn(key: "freeCashFlow", label: "Free cash flow", group: "Fundamentals"),
         WatchlistColumn(key: "analystTarget", label: "Analyst target", group: "Fundamentals"),
         WatchlistColumn(key: "week52Range", label: "52-week range", group: "Technical"),
-        WatchlistColumn(key: "week52High", label: "52-week high", group: "Technical"),
-        WatchlistColumn(key: "week52Low", label: "52-week low", group: "Technical"),
         WatchlistColumn(key: "movingAverage50", label: "50-day moving average", group: "Technical"),
         WatchlistColumn(key: "movingAverage200", label: "200-day moving average", group: "Technical"),
         WatchlistColumn(key: "rsi14", label: "RSI (14)", group: "Technical"),
