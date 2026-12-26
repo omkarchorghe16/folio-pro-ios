@@ -110,7 +110,9 @@ struct FundHouseTests {
     private let topJSON = #"[{"schemeCode":"9","name":"Biggest fund","aumCrore":130000}]"#
 
     @Test func readsTheTopFundsAndTheFundHouses() async throws {
-        let transport = StubTransport([reply(topJSON), reply(housesJSON)])
+        let transport = StubTransport(byPath: [
+            "/api/mutual-funds/top-funds": reply(topJSON), "/api/mutual-funds/amcs": reply(housesJSON),
+        ])
         let top = TopFundsViewModel(service: service(transport))
         await top.load()
         #expect(top.funds.map(\.name) == ["Biggest fund"])

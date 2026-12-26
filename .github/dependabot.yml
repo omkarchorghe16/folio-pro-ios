@@ -1,0 +1,14 @@
+# Weekly pull requests with newer versions, grouped so one pull request holds the small updates of one kind. The pipeline
+# tests each one; nothing merges by itself, and a pull request never deploys. Security fixes come at once, outside the
+# weekly run, when "Dependabot security updates" is on in the repository settings.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: saturday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

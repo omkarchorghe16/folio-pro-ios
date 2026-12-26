@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import FolioKit
 
-/// A transport that answers from a queue and remembers every request, so tests need no network.
+/// A transport that answers from a queue and remembers every request, so tests need no network. For calls that run at the
+/// same time (`async let`) use `init(byPath:)`: their order is not fixed, so a queue could swap the answers.
 final class StubTransport: HTTPTransport, @unchecked Sendable {
     struct Reply {
         var status: Int = 200
@@ -13,10 +14,17 @@ final class StubTransport: HTTPTransport, @unchecked Sendable {
 
     private let lock = NSLock()
     private var replies: [Reply]
+    private let repliesByPath: [String: Reply]
     private var seen: [URLRequest] = []
 
     init(_ replies: [Reply]) {
         self.replies = replies
+        repliesByPath = [:]
+    }
+
+    init(byPath replies: [String: Reply]) {
+        self.replies = []
+        repliesByPath = replies
     }
 
     convenience init(json: String, status: Int = 200, headers: [String: String] = [:]) {
@@ -31,6 +39,7 @@ final class StubTransport: HTTPTransport, @unchecked Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let reply: Reply = lock.withLock {
             seen.append(request)
+            if let path = request.url?.path, let reply = repliesByPath[path] { return reply }
             return replies.count > 1 ? replies.removeFirst() : (replies.first ?? Reply())
         }
         if let error = reply.error { throw error }
