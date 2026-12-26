@@ -16,7 +16,8 @@ Read these before writing code:
 
 - `.github/copilot-instructions.md`: product context and repository overview.
 - Every `.github/instructions/*.instructions.md` file whose `applyTo` matches the files you will
-  change: at least `change-hygiene`, `swiftui-coding-standards`, `ios-ui-and-accessibility` and `project`.
+  change: at least `change-hygiene`, `swiftui-coding-standards`, `ios-ui-and-accessibility`,
+  `swiftui-design-system`, `swiftui-app-patterns`, `design-language` and `project`.
   `project.instructions.md` holds this app's backends, environments and screens, and wins where it is more specific.
 
 Then read the task-specific workflow from `.github/skills/`:

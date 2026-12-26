@@ -1,15 +1,18 @@
 # Written by dev-standards/sync.sh. Do not edit; run sync.sh instead.
 source https://github.com/omkarchorghe16/dev-standards
-commit a6ad378
+commit 6f7d4aa
 stacks common swiftui ai-llm
 file .claude/skills/swiftui-coding-standards/SKILL.md
 file .github/instructions/ai-llm.instructions.md
 file .github/instructions/change-hygiene.instructions.md
+file .github/instructions/design-language.instructions.md
 file .github/instructions/documentation-layout.instructions.md
 file .github/instructions/ios-ui-and-accessibility.instructions.md
 file .github/instructions/observability.instructions.md
 file .github/instructions/quality-gates.instructions.md
+file .github/instructions/swiftui-app-patterns.instructions.md
 file .github/instructions/swiftui-coding-standards.instructions.md
+file .github/instructions/swiftui-design-system.instructions.md
 file .github/skills/ai-analysis-feature/SKILL.md
 file .github/skills/ai-prompt-and-evaluation/SKILL.md
 file .github/skills/swift-api-client/SKILL.md

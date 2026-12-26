@@ -10,6 +10,41 @@
 A screen reads a view model; the view model calls a service protocol; the service uses `APIClient`, which sends through
 an `HTTPTransport`. Tests replace the transport (and the service) with fakes.
 
+```mermaid
+flowchart TB
+    subgraph app[App target: SwiftUI]
+        screen[Screen]
+    end
+    subgraph kit[FolioKit: Swift package, tested on macOS]
+        vm[View model<br/>MainActor, Observable] --> proto[Service protocol]
+        vm --> rules[Pure rules<br/>sorting, formatting]
+        proto --> live[Live service] --> client[APIClient]
+        proto --> demo[Demo service]
+        client --> cache[CachingTransport<br/>offline copies of reads]
+        cache --> auth[Bearer transport<br/>adds and renews the token]
+    end
+    screen --> vm
+    auth --> nginx[One address: nginx of folio-pro-ui]
+    nginx --> services[accounts, portfolio, market feed]
+```
+
+## Main flow: opening the app
+
+```mermaid
+flowchart LR
+    open[App opens] --> session{Session in<br/>the Keychain?}
+    session -->|no| signin[Sign in screen]
+    session -->|yes| lock{Face ID lock on?}
+    lock -->|yes| face[Face ID] --> tabs[Tabs]
+    lock -->|no| tabs
+    signin --> tabs
+    tabs --> read[Read]
+    read -->|backend reachable| fresh[Fresh data, kept as offline copy]
+    read -->|not reachable| offline[Offline copy with its time]
+```
+
+The backends and the flows behind them: `../folio-pro-ui/docs/architecture.md`.
+
 ## Decisions
 
 | Decision | Why |
@@ -26,4 +61,4 @@ an `HTTPTransport`. Tests replace the transport (and the service) with fakes.
 
 ## Not done yet
 
-Charts (Swift Charts), authentication, a hosted backend.
+Charts (Swift Charts) and a hosted backend. What comes next: [roadmap.md](roadmap.md).
