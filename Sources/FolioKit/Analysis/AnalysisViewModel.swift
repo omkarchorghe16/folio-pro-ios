@@ -14,7 +14,6 @@ public final class AnalysisViewModel {
     public private(set) var isWriting = false
     /// Why the last request gave nothing.
     public private(set) var message: String?
-    public var provider: String?
 
     public let subject: AnalysisSubject
     private let service: any AnalysisServicing
@@ -29,7 +28,7 @@ public final class AnalysisViewModel {
         self.pollLimit = pollLimit
     }
 
-    public var shown: SavedAnalysis? { analyses.first { $0.provider == provider } ?? analyses.first }
+    public var shown: SavedAnalysis? { AIAnswers.latest(analyses, generatedAt: \.generatedAt) }
 
     public var sections: [ReportSection] {
         guard let shown else { return [] }
@@ -81,17 +80,17 @@ public final class AnalysisViewModel {
         }
     }
 
-    public func generate(_ choice: AIProviderChoice) async {
+    public func generate() async {
         guard !isWriting else { return }
         isWriting = true
         message = nil
         do {
-            try await follow(try await service.generate(subject, choice: choice))
+            try await follow(try await service.generate(subject))
         } catch is CancellationError {
             isWriting = false
         } catch {
             isWriting = false
-            message = Self.message(error)
+            message = AIAnswers.withoutProviderNames(Self.message(error))
         }
     }
 
@@ -102,8 +101,9 @@ public final class AnalysisViewModel {
             analyses = current.analyses
             state = .loaded
             isWriting = !current.pending.isEmpty && attempt < pollLimit
-            if let failures = current.failures, !failures.isEmpty {
-                message = failures.map(\.message).joined(separator: " ")
+            // While the next provider is writing, the first one's failure is no news yet.
+            if !isWriting, let failures = current.failures, !failures.isEmpty {
+                message = AIAnswers.failureMessage(failures.map(\.message), hasSaved: !analyses.isEmpty)
             }
             guard isWriting else { return }
             try await Task.sleep(for: pollDelay)

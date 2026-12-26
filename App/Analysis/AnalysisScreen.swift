@@ -44,10 +44,9 @@ private struct AnalysisContent: View {
                         }
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) { generateMenu }
+                ToolbarItem(placement: .topBarTrailing) { fetchButton }
             }
             .saveToWatchlistPopup($saving)
-            .task { await environment.refreshClaude() }
             .task { await model.load() }
             .navigationDestination(item: $opened) { StockScreen(stock: $0) }
             .onDisappear { reader.stop() }
@@ -79,16 +78,10 @@ private struct AnalysisContent: View {
                     Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
                 }
                 if let shown = model.shown {
-                    if model.analyses.count > 1 {
-                        Picker("Written by", selection: Binding(get: { shown.provider }, set: { model.provider = $0 })) {
-                            ForEach(model.analyses, id: \.provider) { Text($0.providerName).tag($0.provider) }
-                        }
-                        .pickerStyle(.segmented)
-                    }
                     Text(caption(shown)).font(.caption).foregroundStyle(Theme.muted)
                     listenControls
                 } else if !model.isWriting {
-                    Text("No saved analysis yet. Use Generate to ask for one.").foregroundStyle(Theme.muted)
+                    Text("No saved analysis yet. Use Fetch AI to ask for one.").foregroundStyle(Theme.muted)
                 }
             }
             .listRowBackground(Theme.panel)
@@ -177,15 +170,11 @@ private struct AnalysisContent: View {
         }
     }
 
-    private var generateMenu: some View {
-        Menu {
-            Section(environment.claude.isAvailable ? "Claude costs money for every analysis" : "Uses the provider's quota") {
-                ForEach(environment.providerChoices) { choice in
-                    Button(choice.title(claudeFirst: environment.claude.isAvailable)) { Task { await model.generate(choice) } }
-                }
-            }
+    private var fetchButton: some View {
+        Button {
+            Task { await model.generate() }
         } label: {
-            Label("Generate", systemImage: "sparkles")
+            Label("Fetch AI", systemImage: "sparkles")
         }
         .disabled(model.isWriting)
     }

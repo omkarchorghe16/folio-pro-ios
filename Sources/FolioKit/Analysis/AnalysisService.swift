@@ -40,42 +40,6 @@ public enum AnalysisSubject: Hashable, Sendable {
     }
 }
 
-public enum AIProviderChoice: String, CaseIterable, Identifiable, Sendable {
-    case auto = "AUTO", gemini = "GEMINI", groq = "GROQ", claude = "CLAUDE"
-
-    public var id: String { rawValue }
-
-    /// Gemini, then Groq. For an admin with Claude on the backend asks Claude first (see `title(claudeFirst:)`).
-    public var title: String { title(claudeFirst: false) }
-
-    /// The name to show; Claude is marked paid because each request costs money.
-    public func title(claudeFirst: Bool) -> String {
-        switch self {
-        case .auto: claudeFirst ? "Claude, then Gemini, then Groq" : "Gemini, then Groq"
-        case .gemini: "Gemini"
-        case .groq: "Groq"
-        case .claude: "Claude (paid)"
-        }
-    }
-
-    /// The plain name, as used in a saved analysis.
-    public var name: String {
-        switch self {
-        case .auto: "Gemini, then Groq"
-        case .gemini: "Gemini"
-        case .groq: "Groq"
-        case .claude: "Claude"
-        }
-    }
-
-    public var isPaid: Bool { self == .claude }
-
-    /// What to offer: the free choices, and Claude last when the signed-in person may use it. Claude is for admins only.
-    public static func offered(claude: Bool) -> [AIProviderChoice] {
-        claude ? [.auto, .gemini, .groq, .claude] : [.auto, .gemini, .groq]
-    }
-}
-
 public struct SavedAnalysis: Decodable, Equatable, Sendable {
     public let provider: String
     public let model: String?
@@ -83,7 +47,7 @@ public struct SavedAnalysis: Decodable, Equatable, Sendable {
     public let generatedAt: Date?
     public let content: JSONValue
 
-    public var providerName: String { AIProviderChoice(rawValue: provider)?.name ?? provider }
+    public var providerName: String { AIAnswers.providerName(provider) }
 }
 
 public struct AnalysisState: Decodable, Equatable, Sendable {
@@ -103,8 +67,8 @@ public struct AnalysisState: Decodable, Equatable, Sendable {
 public protocol AnalysisServicing: Sendable {
     /// The saved analyses; never calls an AI provider.
     func saved(_ subject: AnalysisSubject) async throws -> AnalysisState
-    /// Asks a provider to write one. Uses its quota.
-    func generate(_ subject: AnalysisSubject, choice: AIProviderChoice) async throws -> AnalysisState
+    /// Asks for a new one, which replaces the saved one. Uses the providers' quota.
+    func generate(_ subject: AnalysisSubject) async throws -> AnalysisState
 }
 
 /// AI analyses kept by folio-market-feed-svc.
@@ -131,8 +95,8 @@ public struct AnalysisService: AnalysisServicing {
         return try await client.get(AnalysisState.self, path: path(subject), query: query)
     }
 
-    public func generate(_ subject: AnalysisSubject, choice: AIProviderChoice) async throws -> AnalysisState {
-        var query = ["provider": choice.rawValue]
+    public func generate(_ subject: AnalysisSubject) async throws -> AnalysisState {
+        var query = ["provider": "AUTO"]
         var body = Request()
         switch subject {
         case let .stock(stock): body = Request(symbol: stock.symbol, name: stock.name)
@@ -192,5 +156,5 @@ public struct DemoAnalysisService: AnalysisServicing {
     }
 
     public func saved(_ subject: AnalysisSubject) async throws -> AnalysisState { state }
-    public func generate(_ subject: AnalysisSubject, choice: AIProviderChoice) async throws -> AnalysisState { state }
+    public func generate(_ subject: AnalysisSubject) async throws -> AnalysisState { state }
 }

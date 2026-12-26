@@ -94,12 +94,12 @@ struct EtfAnalysisTests {
         let type = AnalysisSubject.etfType(name: "Gold", market: .us, symbols: ["AAA"])
         _ = try await service.saved(etf)
         _ = try await service.saved(type)
-        _ = try await service.generate(etf, choice: .groq)
-        _ = try await service.generate(type, choice: .auto)
+        _ = try await service.generate(etf)
+        _ = try await service.generate(type)
 
         let urls = transport.requests.map { "\($0.url?.path ?? "")?\($0.url?.query ?? "")" }
         #expect(urls == ["/api/etfs/india/analysis?symbol=AAA", "/api/etf-types/us/analysis?name=Gold",
-                         "/api/etfs/india/analysis?provider=GROQ", "/api/etf-types/us/analysis?provider=AUTO"])
+                         "/api/etfs/india/analysis?provider=AUTO", "/api/etf-types/us/analysis?provider=AUTO"])
         let body = String(decoding: transport.requests[2].httpBody ?? Data(), as: UTF8.self)
         #expect(body.contains(#""types":["Gold"]"#))
         #expect(String(decoding: transport.requests[3].httpBody ?? Data(), as: UTF8.self).contains(#""symbols":["AAA"]"#))

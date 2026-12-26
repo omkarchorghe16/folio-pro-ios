@@ -19,8 +19,6 @@ public final class AppEnvironmentModel {
     public let session: SessionModel
     /// Which pages the admin switched on for the signed-in person's role.
     public let switches = PageSwitches()
-    /// Whether Claude, the paid AI provider, is offered to the signed-in person (an admin, while it is switched on).
-    public let claude = ClaudeAccess()
     private let cache: ResponseCache?
 
     private let store: any SettingsStoring
@@ -46,7 +44,7 @@ public final class AppEnvironmentModel {
         self.session = session
         let authorized = AuthorizingTransport(base: transport, tokens: session)
         self.transport = cache.map { CachingTransport(base: authorized, cache: $0, status: offline) } ?? authorized
-        session.onEnded = { [weak self] in self?.clearSavedData(); self?.switches.reset(); self?.claude.reset(); self?.revision += 1 }
+        session.onEnded = { [weak self] in self?.clearSavedData(); self?.switches.reset(); self?.revision += 1 }
     }
 
     /// Removes the answers kept for offline use.
@@ -122,13 +120,6 @@ public final class AppEnvironmentModel {
         return client.map { AIProvidersService(client: $0) }
     }
 
-    /// Asks the backend whether the signed-in admin may use Claude now; call when an analysis screen opens or the switch changed.
-    public func refreshClaude() async {
-        await claude.refresh(using: makeAIProvidersService(), isAdmin: session.isAdmin)
-    }
-
-    /// The choices to offer for a new analysis.
-    public var providerChoices: [AIProviderChoice] { AIProviderChoice.offered(claude: claude.isAvailable) }
 
     public func makeAdminService() -> (any AdminServicing)? {
         if settings.useDemoData { return DemoAdminService() }

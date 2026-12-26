@@ -21,7 +21,6 @@ private struct ScreenerContent: View {
     @State private var saving: SaveRequest?
     /// The filters take most of the screen, so they fold away once a screen is shown.
     @State private var filtersOpen = true
-    @State private var choosingProvider = false
     @Environment(AppEnvironmentModel.self) private var environment
 
     init(service: any ScreenerServicing) {
@@ -41,7 +40,6 @@ private struct ScreenerContent: View {
         .navigationBarTitleDisplayMode(.inline)
         .saveToWatchlistPopup($saving)
         .navigationDestination(item: $opened) { StockScreen(stock: $0) }
-        .task { await environment.refreshClaude() }
         .task {
             await model.load()
             if model.shown != nil { filtersOpen = false }
@@ -129,14 +127,11 @@ private struct ScreenerContent: View {
                 }
             } else {
                 Button {
-                    choosingProvider = true
+                    Task { await model.screen() }
                 } label: {
                     Label("Find stocks", systemImage: "sparkles").frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
-                .popup(isPresented: $choosingProvider, size: .small) {
-                    ProviderChoicePopup { choice in Task { await model.screen(choice) } }
-                }
             }
             if let message = model.message {
                 Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
@@ -152,12 +147,6 @@ private struct ScreenerContent: View {
     @ViewBuilder private var resultSections: some View {
         if let shown = model.shown {
             Section {
-                if model.results.count > 1 {
-                    Picker("Written by", selection: Binding(get: { shown.provider }, set: { model.provider = $0 })) {
-                        ForEach(model.results, id: \.provider) { Text($0.providerName).tag($0.provider) }
-                    }
-                    .pickerStyle(.segmented)
-                }
                 Text(caption(shown)).font(.caption).foregroundStyle(Theme.muted)
                 if !shown.summary.isEmpty { Text(shown.summary) }
             }
@@ -221,31 +210,4 @@ private struct ScreenerContent: View {
     NavigationStack { ScreenerScreen() }
         .environment(AppEnvironmentModel(store: DemoSettingsStore()))
         .preferredColorScheme(.dark)
-}
-
-/// Asks which AI provider writes the screen; the answer starts it.
-private struct ProviderChoicePopup: View {
-    let onChoose: (AIProviderChoice) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @Environment(AppEnvironmentModel.self) private var environment
-
-    var body: some View {
-        PopupFrame("Find stocks with", message: environment.claude.isAvailable
-            ? "Gemini and Groq use free quota; Claude costs money. It can take up to two minutes."
-            : "Uses the provider's quota and can take up to two minutes.") {
-            VStack(spacing: 8) {
-                ForEach(environment.providerChoices) { choice in
-                    Button {
-                        onChoose(choice)
-                        dismissPopup(dismiss)
-                    } label: {
-                        Text(choice.title(claudeFirst: environment.claude.isAvailable)).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.popupPrimary)
-                }
-            }
-        } footer: {
-            Button("Cancel") { dismissPopup(dismiss) }.buttonStyle(.popupSecondary)
-        }
-    }
 }

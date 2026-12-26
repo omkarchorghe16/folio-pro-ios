@@ -93,7 +93,7 @@ struct MutualFundDetailTests {
         let transport = StubTransport(json: #"{"analyses":[],"pending":[]}"#)
         let analyses = AnalysisService(client: APIClient(baseURL: URL(string: "http://mac.local:8090")!, transport: transport))
         _ = try await analyses.saved(.fund(code: "120503", name: "F"))
-        _ = try await analyses.generate(.fundCategory(key: "equity-elss", name: "ELSS"), choice: .auto)
+        _ = try await analyses.generate(.fundCategory(key: "equity-elss", name: "ELSS"))
         let query = transport.requests[0].url?.query ?? ""
         #expect(query.contains("kind=FUND") && query.contains("key=120503"))
         let second = transport.requests[1].url?.query ?? ""

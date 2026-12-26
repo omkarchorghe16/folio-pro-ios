@@ -184,15 +184,6 @@ public struct Preferences: Codable, Equatable, Sendable {
     private enum Keys: String, CodingKey {
         case startPage, defaultMarket, hideAmounts, dateFormat, numberFormat, compactTables, aiProvider, theme
     }
-
-    /// What a new analysis asks for. Claude counts only for someone who may use it (`ClaudeAccess`); the backend refuses anyone else.
-    public var aiChoice: AIProviderChoice {
-        switch aiProvider {
-        case "GROQ": .groq
-        case "CLAUDE": .claude
-        default: .auto
-        }
-    }
 }
 
 /// One active sign in of an account.

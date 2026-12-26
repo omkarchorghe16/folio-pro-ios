@@ -110,3 +110,7 @@ it once the backend requires tokens. Older items:
 - Mutual Funds, web only: reordering funds inside a category, and the fund house filter inside a category table. Top funds and fund houses (with each house's funds) are on the phone (2026-12-22).
 - Admin: no links to the log dashboard or Swagger.
 - Analyses: no charts, PDF, reading speed or industry analyses.
+
+Since 2026-12-25, as on the web: every analysis has one **Fetch AI** button and the screener **Find stocks**, both asking
+Gemini, then Groq; the provider choices (Claude's too) and the Settings choice are gone, one analysis is shown per
+subject, and a request no provider can answer says so in plain words.

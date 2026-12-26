@@ -98,7 +98,7 @@ struct IpoViewModelTests {
         let transport = StubTransport([reply("", status: 204), reply(#"{"analyses":[],"pending":[]}"#)])
         let ipo = IpoListing(id: "A", symbol: "A", name: "Early", status: "priced")
         #expect(try await IpoService(client: client(transport)).detail(market: .us, ipo: ipo) == nil)
-        _ = try await AnalysisService(client: client(transport)).generate(.ipo(market: .us, id: "A", name: "Early"), choice: .auto)
+        _ = try await AnalysisService(client: client(transport)).generate(.ipo(market: .us, id: "A", name: "Early"))
         #expect(transport.requests[1].url?.absoluteString == "http://mac.local:8090/api/ipo/us/A/analysis?provider=AUTO")
         let report = AnalysisReport.ipo(try JSONDecoder().decode(JSONValue.self,
             from: Data(#"{"summary":"S","verdict":{"riskLevel":"HIGH"},"redFlags":["Losses"]}"#.utf8)))

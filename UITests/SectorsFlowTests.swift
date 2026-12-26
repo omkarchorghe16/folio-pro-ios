@@ -323,8 +323,6 @@ final class SectorsFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Add AAA to a watchlist"].exists)
         attach(app, "screener")
         app.buttons["Find stocks"].tap()
-        XCTAssertTrue(app.sheets.buttons["Gemini"].waitForExistence(timeout: 5), "asks which provider first")
-        app.sheets.buttons["Gemini"].tap()
         XCTAssertTrue(app.staticTexts["Made-up companies for demos."].waitForExistence(timeout: 5))
         app.buttons["Add AAA to a watchlist"].tap()
         XCTAssertTrue(app.navigationBars["Add AAA"].waitForExistence(timeout: 3))

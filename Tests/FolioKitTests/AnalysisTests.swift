@@ -62,11 +62,11 @@ struct AnalysisViewModelTests {
     @Test func generatingAsksAgainUntilWritten() async {
         let transport = StubTransport([reply(#"{"analyses":[],"pending":["GEMINI"]}"#), reply(written)])
         let model = AnalysisViewModel(subject: sector, service: service(transport), pollDelay: .zero)
-        await model.generate(.gemini)
+        await model.generate()
         #expect(!model.isWriting && model.analyses.count == 1)
         #expect(transport.requests.map { $0.httpMethod } == ["POST", "GET"])
         #expect(transport.requests[0].url?.path == "/api/research/sectors/3/analyses")
-        #expect(transport.requests[0].url?.query?.contains("provider=GEMINI") == true)
+        #expect(transport.requests[0].url?.query?.contains("provider=AUTO") == true)
     }
 
     @Test func theShownAnalysisCanBeSharedAsText() async {
@@ -85,8 +85,8 @@ struct AnalysisViewModelTests {
     @Test func failuresAreExplained() async {
         let quota = AnalysisViewModel(subject: stock, service: service(StubTransport(json:
             #"{"analyses":[],"pending":[],"failures":[{"provider":"GEMINI","message":"Quota used up."}]}"#)))
-        await quota.generate(.auto)
-        #expect(quota.message == "Quota used up." && quota.shown == nil)
+        await quota.generate()
+        #expect(quota.message == "The AI analysis could not be written. Please try again in a little while. Quota used up." && quota.shown == nil)
 
         let down = AnalysisViewModel(subject: sector, service: service(StubTransport(json: "{}", status: 500)))
         await down.load()

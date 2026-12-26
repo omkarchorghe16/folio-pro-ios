@@ -80,11 +80,11 @@ struct CryptoAnalysisTests {
         let coin = AnalysisSubject.coin(name: "Alpha", symbol: "AAA")
         let group = AnalysisSubject.coinGroup(name: "Layer 1", symbols: ["AAA"])
         _ = try await service.saved(coin)
-        _ = try await service.generate(group, choice: .gemini)
+        _ = try await service.generate(group)
 
         let query = transport.requests[0].url?.query ?? ""
         #expect(query.contains("kind=COIN") && query.contains("name=Alpha") && query.contains("symbol=AAA"))
-        #expect(transport.requests[1].url?.absoluteString == "http://mac.local:8090/api/crypto/analysis?provider=GEMINI")
+        #expect(transport.requests[1].url?.absoluteString == "http://mac.local:8090/api/crypto/analysis?provider=AUTO")
         let body = String(decoding: transport.requests[1].httpBody ?? Data(), as: UTF8.self)
         #expect(body.contains(#""kind":"GROUP""#) && body.contains(#""symbols":["AAA"]"#))
         #expect(coin.title == "Alpha" && group.title == "Layer 1")

@@ -41,10 +41,6 @@ struct ProfileModelTests {
     @Test func aMissingPreferenceCountsAsItsDefault() throws {
         let preferences = try JSONDecoder().decode(Preferences.self, from: Data(#"{"hideAmounts":true,"aiProvider":"GROQ"}"#.utf8))
         #expect(preferences.hideAmounts && preferences.defaultMarket == "US" && preferences.dateFormat == "DMY")
-        #expect(preferences.aiChoice == .groq && Preferences.standard.aiChoice == .auto)
-        var claude = Preferences.standard
-        claude.aiProvider = "CLAUDE"
-        #expect(claude.aiChoice == .claude)
     }
 
     @Test func aMissingSiteDetailIsEmptyAndRegistrationStaysOpen() throws {

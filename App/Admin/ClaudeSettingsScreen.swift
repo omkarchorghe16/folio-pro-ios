@@ -5,7 +5,6 @@ import SwiftUI
 /// only an admin can use it, and it needs an API key in the market feed service.
 struct ClaudeSettingsScreen: View {
     @State private var model: ClaudeSettingsViewModel
-    @Environment(AppEnvironmentModel.self) private var environment
 
     init(service: any AIProvidersServicing) {
         _model = State(initialValue: ClaudeSettingsViewModel(service: service))
@@ -37,7 +36,7 @@ struct ClaudeSettingsScreen: View {
                     .frame(minHeight: 44)
                     .disabled(model.isSaving)
                 } footer: {
-                    Text("On: an admin sees a Claude button (paid) on every analysis, and Generate with Gemini, then Groq asks Claude first. Everyone else keeps Gemini, then Groq. Off: nobody can use Claude.")
+                    Text("Every analysis has one Fetch AI button, which asks Gemini, then Groq. Claude is not asked by it, on or off.")
                 }
                 .listRowBackground(Theme.panel)
                 Section("Model") {
@@ -78,7 +77,6 @@ struct ClaudeSettingsScreen: View {
     private func save(enabled: Bool, model choice: String) {
         Task {
             await model.save(enabled: enabled, model: choice)
-            await environment.refreshClaude()
         }
     }
 }

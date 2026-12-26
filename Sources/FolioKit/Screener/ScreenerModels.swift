@@ -202,7 +202,7 @@ public struct ScreenerResult: Decodable, Equatable, Identifiable, Sendable {
     public let notes: String
 
     public var id: String { provider }
-    public var providerName: String { AIProviderChoice(rawValue: provider)?.name ?? provider }
+    public var providerName: String { AIAnswers.providerName(provider) }
 
     public init(market: ResearchMarket, provider: String, model: String? = nil, generatedAt: Date? = nil,
                 summary: String = "", stocks: [ScreenerStock] = [], notes: String = "") {

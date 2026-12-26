@@ -12,7 +12,6 @@ public final class ScreenerViewModel {
     public private(set) var isLoadingSaved = false
     /// Why the last request gave nothing, or a hint about the filters.
     public private(set) var message: String?
-    public var provider: String?
     public private(set) var filters: ScreenerFilters
 
     private let service: any ScreenerServicing
@@ -23,8 +22,8 @@ public final class ScreenerViewModel {
         filters = ScreenerFilters(market: market)
     }
 
-    /// The screen of the chosen provider, else the first one.
-    public var shown: ScreenerResult? { results.first { $0.provider == provider } ?? results.first }
+    /// The newest screen of the filters.
+    public var shown: ScreenerResult? { AIAnswers.latest(results, generatedAt: \.generatedAt) }
 
     public func load() async {
         await loadSectors()
@@ -99,22 +98,21 @@ public final class ScreenerViewModel {
         if savedTask == task { isLoadingSaved = false }
     }
 
-    /// Asks a provider for stocks that fit the filters. Uses its quota and can take up to about two minutes.
-    public func screen(_ choice: AIProviderChoice) async {
+    /// Asks the AI for stocks that fit the filters. Uses the providers' quota and can take up to about two minutes.
+    public func screen() async {
         guard !isScreening else { return }
         isScreening = true
         message = nil
         let asked = filters
         defer { isScreening = false }
         do {
-            let made = try await service.screen(asked, choice: choice)
+            let made = try await service.screen(asked)
             guard asked == filters else { return }
-            results = results.filter { $0.provider != made.provider } + [made]
-            provider = made.provider
+            results = [made]
         } catch is CancellationError {
             return
         } catch {
-            message = Self.message(error)
+            message = AIAnswers.withoutProviderNames(Self.message(error))
         }
     }
 

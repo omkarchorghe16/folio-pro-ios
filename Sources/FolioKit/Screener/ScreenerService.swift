@@ -4,10 +4,10 @@ import Foundation
 public protocol ScreenerServicing: Sendable {
     func sectors(market: ResearchMarket) async throws -> [ResearchSector]
     func industries(sectorID: Int, market: ResearchMarket) async throws -> [ResearchSector]
-    /// The saved screens of these filters, one per provider; never calls an AI provider.
+    /// The saved screens of these filters; never calls an AI provider.
     func saved(_ filters: ScreenerFilters) async throws -> [ScreenerResult]
-    /// Asks a provider to screen. Uses its quota and waits for the list (up to about two minutes).
-    func screen(_ filters: ScreenerFilters, choice: AIProviderChoice) async throws -> ScreenerResult
+    /// Asks for a new screen, which replaces the saved one. Uses the providers' quota and waits for the list (up to about two minutes).
+    func screen(_ filters: ScreenerFilters) async throws -> ScreenerResult
 }
 
 /// AI stock screens from folio-market-feed-svc (`/api/screener`); the sector lists are its research sectors.
@@ -35,8 +35,8 @@ public struct ScreenerService: ScreenerServicing {
         try await client.post([ScreenerResult].self, path: "/api/screener/saved", body: filters)
     }
 
-    public func screen(_ filters: ScreenerFilters, choice: AIProviderChoice) async throws -> ScreenerResult {
-        try await client.post(ScreenerResult.self, path: "/api/screener", query: ["provider": choice.rawValue], body: filters,
+    public func screen(_ filters: ScreenerFilters) async throws -> ScreenerResult {
+        try await client.post(ScreenerResult.self, path: "/api/screener", query: ["provider": "AUTO"], body: filters,
                               timeout: Self.screenTimeout)
     }
 }
@@ -69,7 +69,5 @@ public struct DemoScreenerService: ScreenerServicing {
 
     public func saved(_ filters: ScreenerFilters) async throws -> [ScreenerResult] { [result(filters, provider: "GEMINI")] }
 
-    public func screen(_ filters: ScreenerFilters, choice: AIProviderChoice) async throws -> ScreenerResult {
-        result(filters, provider: choice == .groq ? "GROQ" : choice == .claude ? "CLAUDE" : "GEMINI")
-    }
+    public func screen(_ filters: ScreenerFilters) async throws -> ScreenerResult { result(filters, provider: "GEMINI") }
 }

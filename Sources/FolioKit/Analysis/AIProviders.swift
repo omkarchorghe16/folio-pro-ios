@@ -1,27 +1,6 @@
 import Foundation
 import Observation
 
-/// What the signed-in person may use besides the free providers (`GET /api/ai/providers`).
-public struct AIProviderAvailability: Codable, Equatable, Sendable {
-    public struct Claude: Codable, Equatable, Sendable {
-        public let available: Bool
-        public let paid: Bool?
-        public let model: String?
-
-        public init(available: Bool, paid: Bool? = true, model: String? = nil) {
-            self.available = available
-            self.paid = paid
-            self.model = model
-        }
-    }
-
-    public let claude: Claude
-
-    public init(claude: Claude) {
-        self.claude = claude
-    }
-}
-
 /// A model an admin can choose for Claude.
 public struct ClaudeModelOption: Codable, Equatable, Identifiable, Sendable {
     public let id: String
@@ -51,8 +30,6 @@ public struct ClaudeSettings: Codable, Equatable, Sendable {
 }
 
 public protocol AIProvidersServicing: Sendable {
-    /// Whether the signed-in person may use Claude right now (an admin, while it is switched on and has a key).
-    func availability() async throws -> AIProviderAvailability
     /// Admin only.
     func claudeSettings() async throws -> ClaudeSettings
     /// Admin only: switches Claude on or off and chooses its model.
@@ -69,10 +46,6 @@ public struct AIProvidersService: AIProvidersServicing {
 
     public init(client: APIClient) {
         self.client = client
-    }
-
-    public func availability() async throws -> AIProviderAvailability {
-        try await client.get(AIProviderAvailability.self, path: "/api/ai/providers")
     }
 
     public func claudeSettings() async throws -> ClaudeSettings {
@@ -95,11 +68,6 @@ public final class DemoAIProvidersService: AIProvidersServicing, @unchecked Send
 
     public init() {}
 
-    public func availability() async throws -> AIProviderAvailability {
-        let settings = lock.withLock { stored }
-        return AIProviderAvailability(claude: .init(available: settings.enabled && settings.configured, model: settings.model))
-    }
-
     public func claudeSettings() async throws -> ClaudeSettings { lock.withLock { stored } }
 
     public func updateClaude(enabled: Bool, model: String) async throws -> ClaudeSettings {
@@ -108,26 +76,6 @@ public final class DemoAIProvidersService: AIProvidersServicing, @unchecked Send
             stored.model = model
             return stored
         }
-    }
-}
-
-/// Whether Claude is offered to the signed-in person. Only an admin is ever asked, and a failed answer leaves Claude hidden.
-@MainActor @Observable
-public final class ClaudeAccess {
-    public private(set) var isAvailable = false
-
-    public init() {}
-
-    public func refresh(using service: (any AIProvidersServicing)?, isAdmin: Bool) async {
-        guard isAdmin, let service else {
-            isAvailable = false
-            return
-        }
-        isAvailable = (try? await service.availability())?.claude.available ?? false
-    }
-
-    public func reset() {
-        isAvailable = false
     }
 }
 

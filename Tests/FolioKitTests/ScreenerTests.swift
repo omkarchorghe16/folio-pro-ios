@@ -35,7 +35,7 @@ struct ScreenerModelTests {
     }
 
     @Test func aScreenReadsFiguresAndLeavesOutWhatTheAIDidNotKnow() async throws {
-        let result = try await service(StubTransport(json: screenJSON)).screen(ScreenerFilters(), choice: .auto)
+        let result = try await service(StubTransport(json: screenJSON)).screen(ScreenerFilters())
         #expect(result.providerName == "Gemini" && result.generatedAt != nil && result.stocks.count == 2)
         let first = result.stocks[0]
         #expect(first.figures == "Large cap · P/E 18.4 · ROE 22% · Yield 1.5%")
@@ -56,10 +56,10 @@ struct ScreenerServiceTests {
         let first = try #require(transport.requests.first)
         #expect(first.httpMethod == "POST" && first.url?.path == "/api/screener/saved" && first.timeoutInterval == 30)
 
-        let made = try await api.screen(filters, choice: .groq)
+        let made = try await api.screen(filters)
         #expect(made.provider == "GEMINI")
         let second = try #require(transport.requests.last)
-        #expect(second.url?.absoluteString == "http://mac.local:8090/api/screener?provider=GROQ" && second.timeoutInterval == 150)
+        #expect(second.url?.absoluteString == "http://mac.local:8090/api/screener?provider=AUTO" && second.timeoutInterval == 150)
         #expect(String(decoding: second.httpBody ?? Data(), as: UTF8.self).contains(#""sector":"Technology""#))
     }
 
@@ -108,13 +108,13 @@ struct ScreenerViewModelTests {
         #expect(transport.requests.contains { $0.url?.query == "market=INDIA" })
     }
 
-    @Test func aNewScreenReplacesThatProvidersScreenAndAFailureKeepsWhatIsShown() async {
+    @Test func aNewScreenReplacesTheShownOneAndAFailureKeepsIt() async {
         let groq = screenJSON.replacingOccurrences(of: "GEMINI", with: "GROQ")
         let (model, _) = await loaded([reply("[]"), reply(groq), reply(#"{"detail":"Slow down"}"#, status: 429)])
         await model.setChoice("Above 10%", for: .roe)
-        await model.screen(.groq)
-        #expect(model.results.map(\.provider) == ["GROQ"] && model.provider == "GROQ" && !model.isScreening)
-        await model.screen(.gemini)
+        await model.screen()
+        #expect(model.results.map(\.provider) == ["GROQ"] && model.shown?.provider == "GROQ" && !model.isScreening)
+        await model.screen()
         #expect(model.message == "Slow down" && model.results.map(\.provider) == ["GROQ"])
     }
 }
