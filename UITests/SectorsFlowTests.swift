@@ -16,6 +16,11 @@ final class SectorsFlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name),")).firstMatch
     }
 
+    /// The heading of a popup card: the app's popups are not system sheets, so they have no navigation bar.
+    @MainActor private func popupTitle(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+        app.staticTexts[title]
+    }
+
     @MainActor func testSectorsListShowsFavoritesFirstAndStarToggles() {
         let app = XCUIApplication()
         app.launchArguments = ["-FolioDemo"]
@@ -137,7 +142,7 @@ final class SectorsFlowTests: XCTestCase {
 
         app.buttons["US"].tap()
         app.buttons["Update portfolio"].tap()
-        XCTAssertTrue(app.navigationBars["Update US"].waitForExistence(timeout: 3))
+        XCTAssertTrue(popupTitle(app, "Update US").waitForExistence(timeout: 3))
         XCTAssertTrue(app.textFields["Value now, Gold"].waitForExistence(timeout: 3))
         attach(app, "update-portfolio")
         app.buttons["Cancel"].tap()
@@ -151,7 +156,7 @@ final class SectorsFlowTests: XCTestCase {
         app.textFields["Average buy price"].typeText("12")
         attach(app, "add-holding")
         app.buttons["Save"].tap()
-        XCTAssertFalse(app.navigationBars["Add holding"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["Save"].waitForNonExistence(timeout: 5), "saving closes the popup")
     }
 
     @MainActor func testSearchOpensTheStockPage() {
@@ -234,7 +239,7 @@ final class SectorsFlowTests: XCTestCase {
         first.tap()
         XCTAssertTrue(app.staticTexts["A made-up analysis for demos."].waitForExistence(timeout: 5))
         app.buttons["Add CCC to a watchlist"].tap()
-        XCTAssertTrue(app.navigationBars["Add CCC"].waitForExistence(timeout: 3))
+        XCTAssertTrue(popupTitle(app, "Add CCC").waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Core, not ticked"].waitForExistence(timeout: 3))
         attach(app, "save-to-watchlist-popup")
         app.buttons["Core, not ticked"].tap()
@@ -244,7 +249,7 @@ final class SectorsFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Core, already holds CCC"].waitForExistence(timeout: 3))
         attach(app, "save-to-watchlist-saved")
         app.buttons["Close"].tap()
-        XCTAssertFalse(app.navigationBars["Add CCC"].waitForExistence(timeout: 2))
+        XCTAssertFalse(popupTitle(app, "Add CCC").waitForExistence(timeout: 2))
     }
 
     @MainActor func testEtfTypesOpenWithPricesAndAnalysis() {
@@ -325,7 +330,7 @@ final class SectorsFlowTests: XCTestCase {
         app.buttons["Find stocks"].tap()
         XCTAssertTrue(app.staticTexts["Made-up companies for demos."].waitForExistence(timeout: 5))
         app.buttons["Add AAA to a watchlist"].tap()
-        XCTAssertTrue(app.navigationBars["Add AAA"].waitForExistence(timeout: 3))
+        XCTAssertTrue(popupTitle(app, "Add AAA").waitForExistence(timeout: 3))
         attach(app, "screener-save")
     }
 
@@ -336,9 +341,10 @@ final class SectorsFlowTests: XCTestCase {
         app.tabBars.buttons["More"].tap()
         app.buttons["Admin"].tap()
         app.buttons["Run Daily news digest"].tap()
-        XCTAssertTrue(app.sheets.buttons["Run Daily news digest"].waitForExistence(timeout: 5), "asks first")
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "asks first")
         attach(app, "admin-confirm")
-        app.sheets.buttons["Run Daily news digest"].tap()
+        // The row's button behind the popup has the same label; only the popup's can be tapped.
+        app.buttons.matching(identifier: "Run Daily news digest").allElementsBoundByIndex.last { $0.isHittable }?.tap()
         XCTAssertTrue(app.staticTexts["Demo data: nothing was run."].waitForExistence(timeout: 5))
         attach(app, "admin")
         let prompt = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Stock analysis")).firstMatch
