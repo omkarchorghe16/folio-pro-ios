@@ -51,8 +51,8 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 
 ## Pending since the web app moved on (2026-12-19)
 
-The web app and the backends now have real accounts, and the app has not followed. Until it does, it works only because
-folio-portfolio-api still answers calls without a token (`ALLOW_ANONYMOUS=true`) as user 1, the admin.
+The web app and the backends have real accounts, and the app followed (item 1). folio-portfolio-api refuses calls without a
+token (`ALLOW_ANONYMOUS=false`, also the default in its code since 2026-12-26).
 
 1. **Sign in and registration: built.** Sign in (email, or `admin`), registration (names, email, password, country), the recovery
    code shown once, forgot password with the code, a forced password change after an admin's temporary password, Account and

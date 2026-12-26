@@ -7,7 +7,7 @@ public protocol TokenSource: Sendable {
     func rejected(_ token: String) async
 }
 
-/// Who is signed in. It keeps the tokens in the store, renews the access token before its 15 minutes run out (one renewal at
+/// Who is signed in. It keeps the tokens in the store, renews the access token before its few minutes run out (one renewal at
 /// a time: a refresh token works once, so a second one would fail and sign the person out) and signs out when the service
 /// says the sign in is over.
 @MainActor @Observable
