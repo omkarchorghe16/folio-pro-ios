@@ -101,6 +101,14 @@ it once the backend requires tokens. Older items:
 - The new screens are tested through their view models and fakes only; no UI test of the popups yet.
   Reordering stocks inside a list does not exist (the backend has no order for it).
 - Portfolio still web only: suggesting the sector of a new holding.
+- Portfolio, web only, on hold (owner, 2026-12-26: not now, keep it on this list):
+  - **By company size**: large, mid and small cap share of the stocks and ETFs, US and India. An ETF without a known size takes
+    the one the person picks.
+  - **Portfolio check-up**: target vs actual, concentration check, portfolio map, theme exposure, gain and loss by holding, risk
+    level. Growth over time is on the phone already.
+  - First: the web keeps targets, limits and size picks in the browser only. To share them with the phone, folio-portfolio-api
+    needs to store them per account. The rules to copy are in folio-pro-ui: `insight-calculations.ts` and
+    `size-allocation-calculations.ts`.
 
 - Never looked at the screens with the owner's real data on the simulator (only demo data and read-only decode checks).
 - Phone install not done: needs a newer Xcode for iOS 26, Developer Mode, a free Apple ID (`docs/setup-and-run.md`).
