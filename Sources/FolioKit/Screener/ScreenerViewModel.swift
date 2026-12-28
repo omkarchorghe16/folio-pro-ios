@@ -12,14 +12,16 @@ public final class ScreenerViewModel {
     public private(set) var isLoadingSaved = false
     /// Why the last request gave nothing, or a hint about the filters.
     public private(set) var message: String?
-    public private(set) var filters: ScreenerFilters
+    public private(set) var filters: ScreenerFilters { didSet { store?.save(filters) } }
 
     private let service: any ScreenerServicing
+    private let store: (any ScreenerFilterStoring)?
     private var savedTask: Task<Void, Never>?
 
-    public init(service: any ScreenerServicing, market: ResearchMarket = .us) {
+    public init(service: any ScreenerServicing, market: ResearchMarket = .us, store: (any ScreenerFilterStoring)? = nil) {
         self.service = service
-        filters = ScreenerFilters(market: market)
+        self.store = store
+        filters = store?.load() ?? ScreenerFilters(market: market)
     }
 
     /// The newest screen of the filters.
@@ -27,6 +29,8 @@ public final class ScreenerViewModel {
 
     public func load() async {
         await loadSectors()
+        // Filters kept from the last time may name a sector whose industries are not loaded yet.
+        if !filters.sector.isEmpty, industries.isEmpty { await loadIndustries() }
         await refreshSaved()
     }
 
@@ -45,14 +49,17 @@ public final class ScreenerViewModel {
         filters.sector = name
         filters.industry = ""
         industries = []
-        if let sector = sectors.first(where: { $0.name == name }) {
-            do {
-                industries = try await service.industries(sectorID: sector.id, market: filters.market)
-            } catch {
-                message = "The industry list could not be loaded. \(Self.message(error))"
-            }
-        }
+        await loadIndustries()
         await refreshSaved()
+    }
+
+    private func loadIndustries() async {
+        guard let sector = sectors.first(where: { $0.name == filters.sector }) else { return }
+        do {
+            industries = try await service.industries(sectorID: sector.id, market: filters.market)
+        } catch {
+            message = "The industry list could not be loaded. \(Self.message(error))"
+        }
     }
 
     public func setIndustry(_ name: String) async {

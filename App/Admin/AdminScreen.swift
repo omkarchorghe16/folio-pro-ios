@@ -43,7 +43,22 @@ private struct AdminContent: View {
                     .listRowBackground(Theme.panel)
                 }
             }
-            Section("Scheduled jobs") {
+            if let operations = environment.makeAdminOperationsService() {
+                Section("Operations") {
+                    NavigationLink {
+                        AlertsScreen(service: operations)
+                    } label: {
+                        Label("Alerts", systemImage: "bell")
+                    }
+                    NavigationLink {
+                        JobSwitchesScreen(service: operations)
+                    } label: {
+                        Label("Job switches", systemImage: "clock.arrow.2.circlepath")
+                    }
+                }
+                .listRowBackground(Theme.panel)
+            }
+            Section("Run a job now") {
                 ForEach(AdminAction.all.filter(\.isJob)) { row($0) }
             }
             Section("Checks") {

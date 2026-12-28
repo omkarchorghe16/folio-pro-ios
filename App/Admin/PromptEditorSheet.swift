@@ -4,6 +4,7 @@ import SwiftUI
 struct PromptEditorSheet: View {
     @State private var model: PromptEditorViewModel
     @State private var confirmsSave = false
+    @State private var copied = false
     @State private var confirmsDelete = false
     @State private var confirmsClose = false
     @Environment(\.dismiss) private var systemDismiss
@@ -16,7 +17,17 @@ struct PromptEditorSheet: View {
         PopupFrame(model.summary.title) {
             VStack(alignment: .leading, spacing: 8) {
                 if let detail = model.detail {
-                    Text(status(detail)).font(.caption).foregroundStyle(Theme.muted)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(status(detail)).font(.caption).foregroundStyle(Theme.muted)
+                        Spacer()
+                        Button(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
+                            UIPasteboard.general.string = model.text
+                            copied = true
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                        .accessibilityLabel(copied ? "Copied the whole prompt" : "Copy the whole prompt")
+                    }
                     PlainTextEditor(text: $model.text).background(Theme.panel)
                     Text("\(model.text.count) characters. Placeholders: \((detail.placeholders ?? []).joined(separator: " "))")
                         .font(.caption).foregroundStyle(Theme.muted)
@@ -47,6 +58,7 @@ struct PromptEditorSheet: View {
         .confirmPopup("Discard your changes?", isPresented: $confirmsClose, confirmTitle: "Discard changes", role: .destructive) {
             dismissPopup(systemDismiss)
         }
+        .onChange(of: model.text) { copied = false }
         .task { if model.detail == nil { await model.load() } }
     }
 

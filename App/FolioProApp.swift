@@ -15,7 +15,10 @@ struct FolioProApp: App {
         host = "localhost:8090"
         #endif
         guard ProcessInfo.processInfo.arguments.contains("-FolioDemo") else {
-            let environment = AppEnvironmentModel(defaultDevHost: host, cache: ResponseCache(), sessionStore: KeychainSessionStore())
+            let cache = ResponseCache()
+            cache.adopt()
+            let environment = AppEnvironmentModel(defaultDevHost: host, cache: cache, sessionStore: KeychainSessionStore(),
+                                                  downloads: UserDefaultsOfflineDownloadStore())
             #if targetEnvironment(simulator)
             // An address saved by an earlier run with the `.local` name.
             if environment.settings.devHost.lowercased().contains(".local") {

@@ -17,6 +17,9 @@ struct StockScreen: View {
 
 private struct StockContent: View {
     @State private var model: StockPageViewModel
+    @State private var holdingForm: HoldingFormModel?
+    @State private var addedToPortfolio = false
+    @Environment(AppEnvironmentModel.self) private var environment
 
     init(model: @autoclosure @escaping () -> StockPageViewModel) {
         _model = State(wrappedValue: model())
@@ -28,6 +31,18 @@ private struct StockContent: View {
             .navigationTitle(model.stock.symbol)
             .navigationBarTitleDisplayMode(.inline)
             .task { await model.load() }
+            .popup(item: $holdingForm) { form in
+                HoldingEditorSheet(model: form) { addedToPortfolio = true }
+            }
+    }
+
+    /// Records shares the person bought; nothing is ordered anywhere.
+    private func addToPortfolio() {
+        guard let portfolio = environment.makePortfolioService(), let symbols = environment.makeSymbolSearchService(),
+              let sectors = environment.makeSectorsService() else { return }
+        addedToPortfolio = false
+        holdingForm = HoldingFormModel(service: portfolio, symbols: symbols, sectors: sectors,
+                                       finder: environment.makeHoldingSectorFinder(), market: model.stock.market, preset: model.symbolMatch)
     }
 
     @ViewBuilder private var content: some View {
@@ -113,7 +128,15 @@ private struct StockContent: View {
             if let error = model.addError {
                 Label(error, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Theme.negative)
             }
-            addMenu
+            FlowLayout(spacing: 8) {
+                addMenu
+                if environment.switches.isOn("portfolio") {
+                    Button("Add to portfolio", systemImage: "chart.pie") { addToPortfolio() }.buttonStyle(.bordered)
+                }
+            }
+            if addedToPortfolio {
+                Label("Added to your portfolio.", systemImage: "checkmark.circle").font(.caption).foregroundStyle(Theme.positive)
+            }
         }
     }
 

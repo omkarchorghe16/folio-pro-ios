@@ -13,6 +13,10 @@ public final class HoldingFormModel {
     /// Empty for none.
     public var sector = ""
     public private(set) var sectorNames: [String] = []
+    /// What the look-up of the picked stock's sector found, or that it is running.
+    public private(set) var sectorNote: String?
+    public private(set) var isFindingSector = false
+    private var suggested: [String] = []
     public private(set) var isSaving = false
     public private(set) var error: String?
 
@@ -21,14 +25,18 @@ public final class HoldingFormModel {
     private let service: any PortfolioServicing
     private let symbols: any SymbolSearchServicing
     private let sectors: any SectorsServicing
+    private let finder: (any HoldingSectorFinding)?
     private let decimalSeparator: String
 
     public init(service: any PortfolioServicing, symbols: any SymbolSearchServicing, sectors: any SectorsServicing,
-                market: WatchlistMarket, holding: StockHolding? = nil,
+                finder: (any HoldingSectorFinding)? = nil, market: WatchlistMarket, holding: StockHolding? = nil,
+                preset: SymbolMatch? = nil,
                 decimalSeparator: String = Locale.current.decimalSeparator ?? ".") {
         self.service = service
         self.symbols = symbols
         self.sectors = sectors
+        self.finder = finder
+        choice = preset
         self.market = market
         self.holding = holding
         self.decimalSeparator = decimalSeparator
@@ -40,9 +48,29 @@ public final class HoldingFormModel {
         }
     }
 
-    /// Includes a saved sector that is not in the list, so that editing does not drop it.
+    /// The suggested ones first. Includes a saved sector that is not in the list, so that editing does not drop it.
     public var sectorChoices: [String] {
-        sector.isEmpty || sectorNames.contains(sector) ? sectorNames : [sector] + sectorNames
+        let names = suggested + sectorNames.filter { !suggested.contains($0) }
+        return sector.isEmpty || names.contains(sector) ? names : [sector] + names
+    }
+
+    /// Fills in the sector of the picked stock of a new holding, unless one was picked. Call when `choice` changes.
+    public func suggestSector() async {
+        guard holding == nil, let finder, let asked = choice else { return }
+        suggested = []
+        isFindingSector = true
+        sectorNote = "Looking up the sector…"
+        let found = try? await finder.sectors(of: asked, market: market)
+        guard asked == choice else { return }
+        isFindingSector = false
+        suggested = found ?? []
+        if let first = suggested.first {
+            sectorNote = nil
+            if sector.isEmpty { sector = first }
+        } else {
+            sectorNote = found == nil ? "The sector of \(asked.symbol) could not be looked up. Pick one from the list."
+                : "No sector is saved for \(asked.symbol). Pick one from the list."
+        }
     }
 
     public func loadSectors() async {
@@ -72,7 +100,12 @@ public final class HoldingFormModel {
     }
 
     public func choose(_ match: SymbolMatch?) {
+        // A sector filled in for another stock does not fit this one.
+        if holding == nil, choice != nil { sector = "" }
         choice = match
+        suggested = []
+        sectorNote = nil
+        isFindingSector = false
         error = nil
     }
 

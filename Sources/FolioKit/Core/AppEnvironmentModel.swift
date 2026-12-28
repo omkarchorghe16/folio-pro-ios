@@ -19,7 +19,12 @@ public final class AppEnvironmentModel {
     public let session: SessionModel
     /// Which pages the admin switched on for the signed-in person's role.
     public let switches = PageSwitches()
+    /// Everything that is saved on the phone at once, for days without the server.
+    public let offlineDownload: OfflineDownloadModel
     private let cache: ResponseCache?
+    private let reachability = ServerReachability()
+    /// Reads from the server only and keeps every answer.
+    private let savingTransport: (any HTTPTransport)?
 
     private let store: any SettingsStoring
     private let transport: any HTTPTransport
@@ -29,7 +34,7 @@ public final class AppEnvironmentModel {
     public init(
         store: any SettingsStoring = UserDefaultsSettingsStore(), transport: any HTTPTransport = URLSessionTransport(),
         defaultDevHost: String = "localhost:8090", cache: ResponseCache? = nil,
-        sessionStore: any SessionStoring = InMemorySessionStore()
+        sessionStore: any SessionStoring = InMemorySessionStore(), downloads: any OfflineDownloadStoring = InMemoryOfflineDownloadStore()
     ) {
         let offline = OfflineStatus()
         self.offline = offline
@@ -43,14 +48,38 @@ public final class AppEnvironmentModel {
         })
         self.session = session
         let authorized = AuthorizingTransport(base: transport, tokens: session)
-        self.transport = cache.map { CachingTransport(base: authorized, cache: $0, status: offline) } ?? authorized
+        let reachability = reachability
+        self.transport = cache.map { CachingTransport(base: authorized, cache: $0, status: offline, reachability: reachability) } ?? authorized
+        savingTransport = cache.map { CachingTransport(base: authorized, cache: $0, status: offline, reachability: reachability, mode: .storeOnly) }
+        offlineDownload = OfflineDownloadModel(store: downloads)
         session.onEnded = { [weak self] in self?.clearSavedData(); self?.switches.reset(); self?.revision += 1 }
     }
 
     /// Removes the answers kept for offline use.
     public func clearSavedData() {
         cache?.clear()
+        offlineDownload.forget()
         offline.reset()
+    }
+
+    /// The room the saved answers take on the phone.
+    public var savedDataSize: Int { cache?.sizeInBytes() ?? 0 }
+
+    /// The reads of every screen, for "Save for offline"; nil in demo mode, without an address and before sign in.
+    public func makeOfflineReads() -> OfflineReads? {
+        guard !settings.useDemoData, session.isSignedIn, let url = settings.baseURL, let savingTransport else { return nil }
+        return OfflineReads(client: APIClient(baseURL: url, transport: savingTransport), userID: session.userID, isAdmin: session.isAdmin,
+                            switches: switches)
+    }
+
+    /// Asks the server again after it was away; when it answers, the screens load anew. False while it is still away.
+    public func reconnect() async -> Bool {
+        reachability.reset()
+        guard (try? await Deadline.first(within: CachingTransport.quoteLook, { [client] in try await client?.getText(path: "/healthz") })) != nil
+        else { return false }
+        offline.reset()
+        revision += 1
+        return true
     }
 
     /// The accounts service (registration, recovery, password and email), or nil without an address. It sends the access token
@@ -120,6 +149,20 @@ public final class AppEnvironmentModel {
         return client.map { AIProvidersService(client: $0) }
     }
 
+    public func makeAdminOperationsService() -> (any AdminOperationsServicing)? {
+        if settings.useDemoData { return DemoAdminOperationsService() }
+        return client.map { AdminOperationsService(client: $0) }
+    }
+
+    public func makeNotesService() -> (any NotesServicing)? {
+        if settings.useDemoData { return DemoNotesService() }
+        return client.map { NotesService(client: $0) }
+    }
+
+    public func makeHoldingSectorFinder() -> (any HoldingSectorFinding)? {
+        if settings.useDemoData { return DemoHoldingSectorFinder() }
+        return client.map { HoldingSectorFinder(client: $0, userID: session.userID) }
+    }
 
     public func makeAdminService() -> (any AdminServicing)? {
         if settings.useDemoData { return DemoAdminService() }

@@ -8,7 +8,7 @@ struct ScreenerScreen: View {
 
     var body: some View {
         if let service = environment.makeScreenerService() {
-            ScreenerContent(service: service).id(environment.revision)
+            ScreenerContent(service: service, store: environment.settings.useDemoData ? nil : UserDefaultsScreenerFilterStore()).id(environment.revision)
         } else {
             ContentUnavailableView("No backend address", systemImage: "network.slash")
         }
@@ -23,8 +23,8 @@ private struct ScreenerContent: View {
     @State private var filtersOpen = true
     @Environment(AppEnvironmentModel.self) private var environment
 
-    init(service: any ScreenerServicing) {
-        _model = State(initialValue: ScreenerViewModel(service: service))
+    init(service: any ScreenerServicing, store: (any ScreenerFilterStoring)?) {
+        _model = State(initialValue: ScreenerViewModel(service: service, store: store))
     }
 
     var body: some View {

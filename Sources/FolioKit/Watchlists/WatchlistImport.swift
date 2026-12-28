@@ -137,7 +137,7 @@ public struct ColumnPreferencesService: ColumnPreferencesServicing {
 
     public func columns() async throws -> [String] {
         do {
-            let answer = try await client.getFresh(Answer.self, path: path)
+            let answer = try await client.get(Answer.self, path: path)
             return Self.keys(answer.columns)
         } catch let error as APIError where error.status == 404 {
             return WatchlistColumn.defaultKeys

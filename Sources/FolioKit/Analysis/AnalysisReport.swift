@@ -112,7 +112,7 @@ public enum AnalysisReport {
         static let paragraphKeys = ["detail", "description", "note", "reason", "comparison", "strengths", "advantage", "positive",
                                     "negative", "role", "explanation"]
 
-        static let wordKeys = ["level", "effect", "impact", "position", "outlook", "rating", "direction", "bucket"]
+        static let wordKeys = ["level", "effect", "impact", "position", "outlook", "rating", "direction", "bucket", "scale"]
 
         /// The label shown before a short detail; nil when the title already says what the value is.
         static func factLabel(_ key: String) -> String? {
@@ -128,6 +128,7 @@ public enum AnalysisReport {
             case "controlledBy": return "Controlled by"
             case "tradePosition": return "Trade position"
             case "symbol": return "Ticker"
+            case "scale": return "Size"
             default:
                 // "someKey" -> "Some key"
                 let spaced = key.reduce(into: "") { text, character in
@@ -151,7 +152,7 @@ public enum AnalysisReport {
         return symbol.isEmpty || symbol.contains(" ") ? nil : symbol
     }
 
-    public static func stock(_ content: JSONValue) -> [ReportSection] {
+    public static func stock(_ content: JSONValue, market: WatchlistMarket = .us) -> [ReportSection] {
         var report = Builder()
         report.line(nil, content["summary"].text)
         report.section("Summary")
@@ -170,6 +171,8 @@ public enum AnalysisReport {
         report.section("Watch")
         report.points(content["keyFacts"], "label", ["value", "note"])
         report.section("Key facts")
+        report.fundamentals(content["fundamentals"])
+        report.orderBook(content["orderBook"], market: market)
         report.points(content["segments"], "name", ["percent"])
         report.section("Revenue split")
         report.points(content["performance"]["returns"], "period", ["percent"])
@@ -184,7 +187,7 @@ public enum AnalysisReport {
         report.section("What moves it")
         report.points(content["risks"], "title", ["level", "detail"])
         report.section("Risks")
-        report.points(content["peers"], "name", ["symbol", "comparison"], symbolKey: "symbol")
+        report.points(content["peers"], "name", ["symbol", "scale", "marketCap", "peRatio", "niche", "comparison"], symbolKey: "symbol")
         report.section("Peers")
         report.line(nil, content["valuation"].text)
         report.section("Valuation")

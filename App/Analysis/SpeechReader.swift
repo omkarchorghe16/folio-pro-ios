@@ -4,6 +4,9 @@ import Observation
 /// Reads an analysis aloud with the system voice, one piece after the other.
 @MainActor @Observable
 final class SpeechReader: NSObject, AVSpeechSynthesizerDelegate {
+    /// Times the usual speed. The voice's own scale is steep, so 1.3 is already fast.
+    static let speeds = [0.8, 1, 1.1, 1.2, 1.3]
+
     enum Playback { case idle, playing, paused }
 
     private(set) var playback: Playback = .idle
@@ -19,7 +22,7 @@ final class SpeechReader: NSObject, AVSpeechSynthesizerDelegate {
         synthesizer.delegate = self
     }
 
-    func play(_ pieces: [(lineID: Int?, text: String)]) {
+    func play(_ pieces: [(lineID: Int?, text: String)], speed: Double) {
         if playback == .paused {
             synthesizer.continueSpeaking()
         } else {
@@ -27,6 +30,7 @@ final class SpeechReader: NSObject, AVSpeechSynthesizerDelegate {
             try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
             for piece in pieces {
                 let utterance = AVSpeechUtterance(string: piece.text)
+                utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * Float(speed))
                 queued[ObjectIdentifier(utterance)] = piece.lineID
                 lastPiece = ObjectIdentifier(utterance)
                 synthesizer.speak(utterance)

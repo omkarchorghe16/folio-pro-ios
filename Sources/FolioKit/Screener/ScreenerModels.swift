@@ -1,7 +1,7 @@
 import Foundation
 
 /// The filters of the stock screener; an empty text means "any". Each text is sent to the AI as data, not as instructions.
-public struct ScreenerFilters: Encodable, Equatable, Sendable {
+public struct ScreenerFilters: Codable, Equatable, Sendable {
     public var market: ResearchMarket
     public var sector = ""
     public var industry = ""
@@ -42,6 +42,22 @@ public struct ScreenerFilters: Encodable, Equatable, Sendable {
     /// The backend takes at most 60 characters of a choice.
     static func cleanChoice(_ text: String) -> String {
         String(text.prefix(60))
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        market = try c.decode(ResearchMarket.self, forKey: .market)
+        func text(_ key: Key) throws -> String { try c.decodeIfPresent(String.self, forKey: key) ?? "" }
+        sector = try text(.sector)
+        industry = try text(.industry)
+        marketCap = try text(.marketCap)
+        peRatio = try text(.peRatio)
+        roe = try text(.roe)
+        debtToEquity = try text(.debtToEquity)
+        dividendYield = try text(.dividendYield)
+        revenueGrowth = try text(.revenueGrowth)
+        profitMargin = try text(.profitMargin)
+        idea = try text(.idea)
     }
 
     public func encode(to encoder: Encoder) throws {

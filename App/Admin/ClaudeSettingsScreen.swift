@@ -1,10 +1,11 @@
 import FolioKit
 import SwiftUI
 
-/// AI providers (admin only): the switch and the model of Claude, the paid provider. Claude is off until it is switched on here,
+/// AI providers (admin only): the switches and use of the free ones, then the switch and the model of Claude, the paid provider. Claude is off until it is switched on here,
 /// only an admin can use it, and it needs an API key in the market feed service.
 struct ClaudeSettingsScreen: View {
     @State private var model: ClaudeSettingsViewModel
+    @Environment(AppEnvironmentModel.self) private var environment
 
     init(service: any AIProvidersServicing) {
         _model = State(initialValue: ClaudeSettingsViewModel(service: service))
@@ -18,6 +19,7 @@ struct ClaudeSettingsScreen: View {
                     .foregroundStyle(Theme.muted)
             }
             .listRowBackground(Theme.panel)
+            if let operations = environment.makeAdminOperationsService() { AIUsageSections(service: operations) }
             if let error = model.error {
                 Section { Text(error).foregroundStyle(Theme.negative) }.listRowBackground(Theme.panel)
             }

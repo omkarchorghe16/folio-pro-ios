@@ -93,8 +93,9 @@ public final class SessionModel {
             start(AuthSession(answer, now: now()))
             return true
         } catch let error as APIError {
-            // The service refused the refresh token: the sign in is over. An unreachable service keeps it for later.
-            if error.status != nil { end(notice: "Your sign in ended. Sign in again.") }
+            // The service refused the refresh token: the sign in is over. A service that cannot be reached or that fails (such as
+            // 502 while it is off) keeps it for later, and the offline copies with it.
+            if let status = error.status, [400, 401, 403].contains(status) { end(notice: "Your sign in ended. Sign in again.") }
             return false
         } catch {
             return false

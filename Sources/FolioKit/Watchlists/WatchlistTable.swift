@@ -40,7 +40,8 @@ public enum WatchlistTable {
         }
     }
 
-    /// The items sorted by a column, those without a value always last. Without a column: favorites first, then by symbol.
+    /// The items sorted by a column, those without a value last. Favorites stay on top whatever the column (as on the web), in the
+    /// same order among themselves. Without a column: favorites first, then by symbol.
     public static func sorted(_ items: [WatchlistItem], by column: WatchlistColumn?, ascending: Bool,
                               quote: (WatchlistItem) -> Quote?) -> [WatchlistItem] {
         guard let column else {
@@ -57,6 +58,7 @@ public enum WatchlistTable {
             }
             return left.symbol < right.symbol
         }
-        return ordered + without
+        let all = ordered + without
+        return all.filter(\.isFavorite) + all.filter { !$0.isFavorite }
     }
 }

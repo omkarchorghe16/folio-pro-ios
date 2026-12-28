@@ -28,9 +28,10 @@ struct HoldingEditorSheet: View {
         } footer: {
             Button("Cancel") { dismissPopup(systemDismiss) }.buttonStyle(.popupSecondary)
             Button("Save") { Task { await save() } }
-                .buttonStyle(.popupPrimary).disabled(model.choice == nil || model.isSaving)
+                .buttonStyle(.popupPrimary).disabled(model.choice == nil || model.isSaving || model.isFindingSector)
         }
         .task { await model.loadSectors() }
+        .task(id: model.choice) { await model.suggestSector() }
     }
 
     private var searchSection: some View {
@@ -69,13 +70,17 @@ struct HoldingEditorSheet: View {
             }
         }
         .listRowBackground(Theme.panelRaised)
-        Section("Position") {
+        Section {
             numberField("Quantity", text: $model.quantity, prompt: "If known")
             numberField("Average buy price", text: $model.averageCost, prompt: "Per share")
             Picker("Sector", selection: $model.sector) {
                 Text("None").tag("")
                 ForEach(model.sectorChoices, id: \.self) { Text($0).tag($0) }
             }
+        } header: {
+            Text("Position")
+        } footer: {
+            if let note = model.sectorNote { Text(note) }
         }
         .listRowBackground(Theme.panelRaised)
     }

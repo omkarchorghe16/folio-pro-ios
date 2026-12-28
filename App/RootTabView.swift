@@ -33,19 +33,34 @@ struct RootTabView: View {
             }
         }
         // The list is read when the app opens and each time it comes back to the front (at most every 30 seconds).
-        .task(id: environment.revision) { await environment.switches.refresh(using: environment.makeFeaturesService(), force: true) }
+        .task(id: environment.revision) {
+            await environment.switches.refresh(using: environment.makeFeaturesService(), force: true)
+            // Lets the first screen load before everything is saved for offline use (once a day).
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { await environment.offlineDownload.runIfDue(environment.makeOfflineReads()) }
+        }
         .onChange(of: scenePhase) {
-            if scenePhase == .active { Task { await environment.switches.refresh(using: environment.makeFeaturesService()) } }
+            if scenePhase == .active {
+                Task {
+                    await environment.switches.refresh(using: environment.makeFeaturesService())
+                    await environment.offlineDownload.runIfDue(environment.makeOfflineReads())
+                }
+            }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             if let savedAt = environment.offline.savedAt {
-                Label("Offline: showing data saved \(savedAt.formatted(date: .abbreviated, time: .shortened))",
-                      systemImage: "wifi.slash")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.accent)
-                    .frame(maxWidth: .infinity)
-                    .padding(6)
-                    .background(Theme.panelRaised)
+                HStack {
+                    Label("Offline: showing data saved \(savedAt.formatted(date: .abbreviated, time: .shortened))",
+                          systemImage: "wifi.slash")
+                    Spacer(minLength: 8)
+                    Button("Retry") { Task { _ = await environment.reconnect() } }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityLabel("Connect to the server again")
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.accent)
+                .padding(.horizontal, 12)
+                .background(Theme.panelRaised)
             }
         }
     }

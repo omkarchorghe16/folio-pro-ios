@@ -35,7 +35,11 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Lists first on Watchlists (names, then the stocks of a list); Sectors show names only; a shared Reorder/Done button (`App/Shared/ReorderMode.swift`) for drag reorder everywhere; pages always bounce so every page pulls; analysis points show labelled chips and paragraphs (`FactChips`).
 - Popups instead of sheets (`App/Shared/Popup.swift`) for the editors and the list order; drag to reorder on Watchlists, Sectors, IPO, ETFs, Crypto and Mutual Funds categories, saved at once like the web app.
 - Save to a watchlist from AI analyses: a + beside stock and ETF tickers opens a popup with the market's watchlists.
-- Offline: the last answer of each read is kept on the phone and shown, with a banner, when the backend cannot be reached.
+- Offline: the last answer of each read is kept on the phone and shown, with a banner, when the backend cannot be reached. Since
+  2026-12-27 **Offline use** saves everything at once (and once a day), and saved copies show within about 5 seconds, then at once.
+- 2026-12-27, from the web: coloured findings, fundamentals, order book, niche and P/E of peers, starred stocks on top of the table,
+  notes and to-do lists, alerts, job switches, AI daily use and switches, Copy in the prompt editor. Also: the sector of a new holding
+  is filled in, Add to portfolio on the stock page, reading speed, the screener keeps its last filters.
 - Accessibility: an automated audit of tap targets and descriptions, and screenshots at a large text size.
 - App icon (`scripts/make-app-icon.swift`).
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
@@ -47,7 +51,6 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Only tested with fakes: saving changes, running Admin jobs, generating analyses.
 - Not checked: VoiceOver by hand; large text on the stock page, analyses and sheets; the contrast, clipping and text
   scaling findings of Apple's accessibility audit.
-- With the Mac unreachable, saved data appears only after the request times out (up to 30 seconds).
 
 ## Pending since the web app moved on (2026-12-19)
 
@@ -81,9 +84,10 @@ Not started; each is small enough for one sitting. They use what a phone has and
 2. **Price alerts as notifications** (needs a backend job; the app only sets the level). Start by listing what the backend has.
 3. **Face ID** to open the app is built (an app lock). Still an idea: Face ID to show amounts, next to the existing Hide amounts switch.
 4. **Share** an analysis: built as text (2026-12-22, a share button on every analysis screen, the system share sheet). Still an idea: PDF, and a Spotlight search for saved tickers.
-5. **Screener extras:** keep the last filters between launches, save a screen's filters as a named preset, compare two stocks.
+5. **Screener extras:** the last filters are kept (2026-12-27). Still ideas: save a screen's filters as a named preset, compare two stocks.
 6. **Pull the news into one place:** the analyses now carry news; a Today list of news for the stocks in the favorite watchlist.
-7. **Quicker offline start:** show the saved copy at once and refresh behind it, instead of waiting for the request to time out.
+7. ~~Quicker offline start~~ done (2026-12-27).
+8. **Changes made offline**, sent later: not planned without a way to see that the web changed the same thing meanwhile.
 
 ## Next, in this order
 
@@ -91,7 +95,7 @@ The owner picks at the start of the next session. Suggested: the sign in work ab
 it once the backend requires tokens. Older items:
 
 1. Finish the accessibility checks above.
-2. ~~Shorten the wait before saved data is shown when offline~~ done (2026-12-22): a read that has a saved copy waits 8 seconds, not 30.
+2. ~~Shorten the wait before saved data is shown when offline~~ done (2026-12-22, shorter 2026-12-27).
 3. Close another known gap (the Portfolio entry gaps are done).
 
 ## Known gaps and ideas
@@ -100,7 +104,6 @@ it once the backend requires tokens. Older items:
   adds `details: true` only when such columns are chosen). The toolbar button **Show as a table** shows all chosen columns as a sortable table (tap a header: ascending, descending, usual order).
 - The new screens are tested through their view models and fakes only; no UI test of the popups yet.
   Reordering stocks inside a list does not exist (the backend has no order for it).
-- Portfolio still web only: suggesting the sector of a new holding.
 - Portfolio, web only, on hold (owner, 2026-12-26: not now, keep it on this list):
   - **By company size**: large, mid and small cap share of the stocks and ETFs, US and India. An ETF without a known size takes
     the one the person picks.
@@ -111,13 +114,14 @@ it once the backend requires tokens. Older items:
     `size-allocation-calculations.ts`.
 
 - Never looked at the screens with the owner's real data on the simulator (only demo data and read-only decode checks).
+- Offline use was tested with fakes and demo data, not yet on a phone with the owner's data.
 - Phone install not done: needs a newer Xcode for iOS 26, Developer Mode, a free Apple ID (`docs/setup-and-run.md`).
 - Git history of the first two commits contains the owner's Mac hostname and LAN IP; harmless, not rewritten.
 - ETFs, web only: adding types and ETFs, notes. CSV import and export are left out of the app on purpose (a phone has no file workflow).
 - Crypto, web only: adding groups and coins, notes.
 - Mutual Funds, web only: reordering funds inside a category, and the fund house filter inside a category table. Top funds and fund houses (with each house's funds) are on the phone (2026-12-22).
 - Admin: no links to the log dashboard or Swagger.
-- Analyses: no charts, PDF, reading speed or industry analyses.
+- Analyses: no charts, PDF or industry analyses.
 
 Since 2026-12-25, as on the web: every analysis has one **Fetch AI** button and the screener **Find stocks**, both asking
 Gemini, then Groq; the provider choices (Claude's too) and the Settings choice are gone, one analysis is shown per

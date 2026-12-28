@@ -29,6 +29,20 @@ struct MoreScreen: View {
                         Label("Account and security", systemImage: "lock")
                     }
                 }
+                Section("Yours") {
+                    if environment.switches.isOn("notes") {
+                        NavigationLink {
+                            NotesScreen()
+                        } label: {
+                            Label("Notes", systemImage: "note.text")
+                        }
+                    }
+                    NavigationLink {
+                        OfflineScreen()
+                    } label: {
+                        Label("Offline use", systemImage: "arrow.down.circle")
+                    }
+                }
                 // The admin tools are for the admin account only (demo data shows them for the UI tests).
                 if environment.session.isAdmin || environment.settings.useDemoData {
                     Section("Tools") {

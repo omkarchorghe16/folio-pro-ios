@@ -1,20 +1,22 @@
 import FolioKit
 import SwiftUI
 
-/// The short details of a point as small labelled chips that wrap onto the next line when they do not fit.
+/// The short details of a point as small labelled chips that wrap onto the next line when they do not fit. A rating word, such as
+/// Tailwind or Weak, is green, yellow or red.
 struct FactChips: View {
     let facts: [ReportFact]
 
     var body: some View {
         FlowLayout(spacing: 6) {
-            ForEach(facts, id: \.self) { fact in
+            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
+                let tone = fact.tone.map(Theme.color(of:))
                 Text(fact.display)
                     .font(.caption.weight(.medium))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(Theme.panelRaised, in: Capsule())
-                    .overlay(Capsule().stroke(Theme.border))
-                    .foregroundStyle(Theme.text)
+                    .background(tone?.opacity(0.15) ?? Theme.panelRaised, in: Capsule())
+                    .overlay(Capsule().stroke(tone ?? Theme.border))
+                    .foregroundStyle(tone ?? Theme.text)
             }
         }
     }

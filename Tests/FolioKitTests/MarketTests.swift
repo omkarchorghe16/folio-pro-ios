@@ -238,7 +238,7 @@ struct WatchlistTableTests {
     @Test func sortsByNumbersAndTextWithEmptyCellsLast() {
         #expect(order(nil, ascending: true) == ["BBB", "AAA", "CCC", "DDD"], "favorites first, then by symbol")
         #expect(order("price", ascending: true) == ["BBB", "CCC", "AAA", "DDD"])
-        #expect(order("price", ascending: false) == ["AAA", "CCC", "BBB", "DDD"])
+        #expect(order("price", ascending: false) == ["BBB", "AAA", "CCC", "DDD"], "the favorite stays on top")
         #expect(order("peRatio", ascending: false) == ["BBB", "AAA", "CCC", "DDD"])
         #expect(order("sector", ascending: true) == ["BBB", "AAA", "CCC", "DDD"], "text sorts as text; CCC and DDD have none")
         #expect(order("change", ascending: true) == ["BBB", "CCC", "AAA", "DDD"])

@@ -59,9 +59,14 @@ public final class EntryFormModel {
                 calendar: Calendar = .current, decimalSeparator: String = Locale.current.decimalSeparator ?? ".") {
         self.service = service
         self.market = market
-        let parts = calendar.dateComponents([.year, .month], from: now)
-        month = String(format: "%04d-%02d", parts.year ?? 0, parts.month ?? 0)
+        month = Self.month(of: now, calendar: calendar)
         self.decimalSeparator = decimalSeparator
+    }
+
+    /// `yyyy-MM`.
+    static func month(of date: Date, calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.year, .month], from: date)
+        return String(format: "%04d-%02d", parts.year ?? 0, parts.month ?? 0)
     }
 
     public var hasChanges: Bool { state == .ready && rows != loaded }

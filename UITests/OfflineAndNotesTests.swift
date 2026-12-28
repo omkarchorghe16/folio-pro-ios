@@ -1,0 +1,93 @@
+import XCTest
+
+/// Notes, offline use and the newer admin screens with demo data.
+final class OfflineAndNotesTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor private func openMore() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["More"].tap()
+        return app
+    }
+
+    @MainActor private func keep(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    @MainActor func testANoteIsAddedAndAToDoLineTicked() {
+        let app = openMore()
+        app.buttons["Notes"].tap()
+        XCTAssertTrue(app.staticTexts["Demo note"].waitForExistence(timeout: 5))
+        app.buttons["Add note"].tap()
+        XCTAssertFalse(app.buttons["Save"].isEnabled, "nothing typed yet")
+        app.textFields["Title"].tap()
+        app.textFields["Title"].typeText("Typed on the phone")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["Typed on the phone"].waitForExistence(timeout: 3))
+        app.buttons["To-do"].tap()
+        let line = app.buttons["Check the order book"]
+        XCTAssertTrue(line.waitForExistence(timeout: 3))
+        XCTAssertEqual(line.value as? String, "Not done")
+        line.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@ AND value == %@", "Check the order book", "Done"))
+            .firstMatch.waitForExistence(timeout: 3))
+        keep(app, "notes")
+    }
+
+    @MainActor func testOfflineUseExplainsItselfAndAsksBeforeRemoving() {
+        let app = openMore()
+        app.buttons["Offline use"].tap()
+        XCTAssertTrue(app.switches["Save once a day"].waitForExistence(timeout: 3))
+        keep(app, "offline")
+        app.buttons["Remove saved data"].tap()
+        XCTAssertTrue(app.staticTexts["Remove the saved data?"].waitForExistence(timeout: 3))
+        app.buttons["Cancel"].tap()
+    }
+
+    @MainActor func testAdminShowsAlertsJobsAndAIUse() {
+        let app = openMore()
+        app.buttons["Admin"].tap()
+        app.swipeUp()
+        app.buttons["Alerts"].tap()
+        XCTAssertTrue(app.staticTexts["Alerts"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Mark all as seen"].waitForExistence(timeout: 3))
+        keep(app, "alerts")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Job switches"].tap()
+        XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 3))
+        keep(app, "jobs")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["AI providers"].tap()
+        XCTAssertTrue(app.staticTexts["12 today, 988 of 1,000 left"].waitForExistence(timeout: 3))
+        keep(app, "ai-use")
+    }
+
+    @MainActor func testAStockCanBeAddedToThePortfolioWithItsSector() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Watchlists"].tap()
+        let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Favorites,")).firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        list.tap()
+        XCTAssertTrue(app.staticTexts["MSFT"].waitForExistence(timeout: 5))
+        app.staticTexts["MSFT"].tap()
+        XCTAssertTrue(app.buttons["Add to portfolio"].waitForExistence(timeout: 5))
+        app.buttons["Add to portfolio"].tap()
+        XCTAssertTrue(app.staticTexts["Banks"].waitForExistence(timeout: 5), "the sector is filled in")
+        keep(app, "add-to-portfolio")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["AI analysis"].waitForExistence(timeout: 3) || app.buttons["Add to portfolio"].exists)
+        app.swipeUp()
+        app.buttons["AI analysis"].tap()
+        XCTAssertTrue(app.staticTexts["Peers"].waitForExistence(timeout: 5) || app.buttons["Listen"].exists)
+        keep(app, "analysis")
+    }
+}

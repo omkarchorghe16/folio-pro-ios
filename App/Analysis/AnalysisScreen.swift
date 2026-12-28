@@ -19,6 +19,7 @@ private struct AnalysisContent: View {
     @State private var model: AnalysisViewModel
     @State private var reader = SpeechReader()
     @State private var opened: StockRef?
+    @AppStorage("folio.readingSpeed") private var speed = 1.0
     @State private var saving: SaveRequest?
     @Environment(AppEnvironmentModel.self) private var environment
 
@@ -51,6 +52,8 @@ private struct AnalysisContent: View {
             .navigationDestination(item: $opened) { StockScreen(stock: $0) }
             .onDisappear { reader.stop() }
             .onChange(of: model.shown) { reader.stop() }
+            // The voice cannot change its speed in the middle of a text.
+            .onChange(of: speed) { reader.stop() }
     }
 
     @ViewBuilder private var content: some View {
@@ -97,7 +100,7 @@ private struct AnalysisContent: View {
             ForEach(model.sections) { section in
                 Section {
                     ForEach(section.lines) { line in
-                        row(line).listRowBackground(reader.lineID == line.id ? Theme.primary.opacity(0.25) : Theme.panel)
+                        row(line, tone: section.tone(of: line)).listRowBackground(reader.lineID == line.id ? Theme.primary.opacity(0.25) : Theme.panel)
                     }
                 } header: {
                     Text(section.title).font(.headline).textCase(nil).foregroundStyle(Theme.text)
@@ -129,17 +132,24 @@ private struct AnalysisContent: View {
                 Button("Pause", systemImage: "pause.fill") { reader.pause() }
             } else {
                 Button(reader.playback == .paused ? "Resume" : "Listen", systemImage: "speaker.wave.2.fill") {
-                    reader.play(AnalysisReport.narration(subject: model.subject.title, sections: model.sections))
+                    reader.play(AnalysisReport.narration(subject: model.subject.title, sections: model.sections), speed: speed)
                 }
             }
             if reader.playback != .idle {
                 Button("Stop", systemImage: "stop.fill") { reader.stop() }
             }
+            Spacer()
+            Picker("Reading speed", selection: $speed) {
+                ForEach(SpeechReader.speeds, id: \.self) { Text("\($0.formatted())×").tag($0) }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .frame(minHeight: 44)
         }
         .buttonStyle(.bordered)
     }
 
-    @ViewBuilder private func row(_ line: ReportLine) -> some View {
+    @ViewBuilder private func row(_ line: ReportLine, tone: AnalysisTone?) -> some View {
         let text = VStack(alignment: .leading, spacing: 8) {
             if let title = line.title { Text(title).font(.headline) }
             if !line.facts.isEmpty { FactChips(facts: line.facts) }
@@ -150,6 +160,11 @@ private struct AnalysisContent: View {
             }
         }
         .padding(.vertical, 4)
+        .padding(.leading, tone == nil ? 0 : 10)
+        // A strength is marked green and a weakness red; the heading above says which it is.
+        .overlay(alignment: .leading) {
+            if let tone { Capsule().fill(Theme.color(of: tone)).frame(width: 3).padding(.vertical, 4) }
+        }
         if let symbol = line.symbol {
             let stock = StockRef(market: model.subject.market, symbol: symbol, name: line.title ?? symbol)
             HStack {

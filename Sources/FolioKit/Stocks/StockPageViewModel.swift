@@ -54,6 +54,12 @@ public final class StockPageViewModel {
         return isFund ? .etf(ref, types: []) : .stock(ref)
     }
 
+    /// The stock as the portfolio form picks it.
+    public var symbolMatch: SymbolMatch {
+        if case .etf = analysisSubject { return SymbolMatch(symbol: stock.symbol, name: name, assetType: "ETF") }
+        return SymbolMatch(symbol: stock.symbol, name: name)
+    }
+
     public var currency: String { stock.market == .us ? "USD" : "INR" }
     public var figureGroups: [StockFigureGroup] { data.map { StockFigures.groups($0, market: stock.market) } ?? [] }
     public var ranges: [PriceRange] { data.map(StockFigures.ranges) ?? [] }

@@ -172,7 +172,8 @@ private struct MarketList: View {
 
     private func openHolding(_ holding: StockHolding? = nil) {
         guard let symbols = environment.makeSymbolSearchService(), let sectors = environment.makeSectorsService() else { return }
-        holdingForm = HoldingFormModel(service: model.service, symbols: symbols, sectors: sectors, market: model.market, holding: holding)
+        holdingForm = HoldingFormModel(service: model.service, symbols: symbols, sectors: sectors, finder: environment.makeHoldingSectorFinder(),
+                                       market: model.market, holding: holding)
     }
 
     @ViewBuilder private var content: some View {

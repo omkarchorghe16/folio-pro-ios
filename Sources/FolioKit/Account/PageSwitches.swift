@@ -52,7 +52,7 @@ public struct FeaturesService: FeaturesServicing {
     }
 
     public func features() async throws -> [PageFeature] {
-        try await client.getFresh([PageFeature].self, path: "/api/v1/accounts/features")
+        try await client.get([PageFeature].self, path: "/api/v1/accounts/features")
     }
 }
 

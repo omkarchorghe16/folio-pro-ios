@@ -31,6 +31,19 @@ The app is installed from Xcode onto your own iPhone. This needs no paid Apple a
 
 A free Apple ID signs the app for 7 days. After that, press Run again from Xcode to reinstall; your settings stay.
 
+## Without the Mac
+
+The app keeps working while the Mac, its server and its database are off, but only for reading:
+
+1. While the Mac is on, open the app on the same Wi-Fi: More, **Offline use**, **Save everything now**. It also does this by itself
+   once a day when you open it.
+2. With the Mac off, the app shows what was saved, under a banner with the date. **Retry** connects again.
+3. New prices, new AI analyses, every change and the first sign in need the Mac. So does renewing the sign in, but the saved data
+   stays readable as long as you do not sign out.
+
+With a free Apple ID the app itself stops opening after 7 days until you press Run again from Xcode, on or offline. With a paid
+Apple Developer account that is a year.
+
 ## Simulator
 
 The Simulator shares the Mac's network, but iOS refuses to resolve the Mac's `.local` name for the app (the log shows DNS

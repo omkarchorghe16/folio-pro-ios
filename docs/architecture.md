@@ -56,7 +56,9 @@ The backends and the flows behind them: `../folio-pro-ui/docs/architecture.md`.
 | Sign in with the accounts API; Face ID app lock | Same accounts as the web app. Tokens in the Keychain, renewed one at a time. Face ID only decides who may open the app; no password is stored for it |
 | Plain http only for the local network | `NSAllowsLocalNetworking`; any other address must be https |
 | No third-party packages | Fewer things to maintain and update |
-| Offline copies at the transport, in Caches | Screens need no offline code; only reads are kept, and checks and prompt editing always ask the server |
+| Offline copies at the transport, in Application Support | Screens need no offline code; only reads are kept, and checks and prompt editing always ask the server. iOS may empty Caches, not this folder; it is left out of backups |
+| Offline is read only | A change needs the server and says so when it fails. Keeping changes to send later could overwrite newer ones made on the web |
+| Save for offline runs the screens' own services | The saved answers are then exactly the ones the screens ask for |
 | Free signing from Xcode | No paid service; the app must be re-run from Xcode every 7 days |
 
 ## Not done yet

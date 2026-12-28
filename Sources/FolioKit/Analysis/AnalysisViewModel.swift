@@ -33,7 +33,7 @@ public final class AnalysisViewModel {
     public var sections: [ReportSection] {
         guard let shown else { return [] }
         let fixed: [ReportSection] = switch subject {
-        case .stock: AnalysisReport.stock(shown.content)
+        case .stock: AnalysisReport.stock(shown.content, market: subject.market)
         case .sector: AnalysisReport.sector(shown.content)
         case .etf: AnalysisReport.etf(shown.content)
         case .etfType: AnalysisReport.etfType(shown.content)

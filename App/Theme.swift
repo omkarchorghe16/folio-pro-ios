@@ -1,3 +1,4 @@
+import FolioKit
 import SwiftUI
 
 /// The web app's dark look: charcoal surfaces, blue actions, warm yellow accents.
@@ -18,6 +19,14 @@ enum Theme {
     static let primarySolid = Color(hex: 0x2563EB)
     /// Behind a popup (the web's `#0009` backdrop).
     static let scrim = Color.black.opacity(0.6)
+
+    static func color(of tone: AnalysisTone) -> Color {
+        switch tone {
+        case .good: positive
+        case .mid: accent
+        case .bad: negative
+        }
+    }
 
     static let spacing: CGFloat = 12
     static let cornerRadius: CGFloat = 10

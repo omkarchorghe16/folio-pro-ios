@@ -53,7 +53,9 @@ final class SectorsFlowTests: XCTestCase {
         app.tabBars.buttons["More"].tap()
         XCTAssertTrue(app.buttons["Admin"].exists)
         attach(app, "more")
-        app.staticTexts["Environment"].firstMatch.tap()
+        let row = app.staticTexts["Environment"].firstMatch
+        for _ in 0..<4 where !row.exists || !row.isHittable { app.swipeUp() }
+        row.tap()
         XCTAssertTrue(app.navigationBars["Environment"].waitForExistence(timeout: 3))
         attach(app, "environment")
     }
@@ -348,7 +350,9 @@ final class SectorsFlowTests: XCTestCase {
         app.launch()
         app.tabBars.buttons["More"].tap()
         app.buttons["Admin"].tap()
-        app.buttons["Run Daily news digest"].tap()
+        let run = app.buttons["Run Daily news digest"]
+        for _ in 0..<4 where !run.exists || !run.isHittable { app.swipeUp() }
+        run.tap()
         XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "asks first")
         attach(app, "admin-confirm")
         // The row's button behind the popup has the same label; only the popup's can be tapped.
