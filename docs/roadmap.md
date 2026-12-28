@@ -93,6 +93,20 @@ Not started; each is small enough for one sitting. They use what a phone has and
 
 ## Next, in this order
 
+**To continue on 2026-12-28 (owner), about 25 to 35 minutes for steps 1 to 4:**
+
+1. Finish the UI tests on iOS 18.6 with the iOS 27 fixes (f66c0a4): 10 of 22 passed, the other 12 were stopped before the end.
+   All 22 pass on iOS 27.3.
+2. ETFs at a large text size on iOS 27: the Reorder button is missing in the screenshot. Find out if it is a real bug or a
+   screenshot taken too early, and fix it if it is real.
+3. Fix the four small layout flaws (listed under "Known gaps and ideas").
+4. Run all UI tests again on iOS 18.6 and 27.3, then commit and push.
+5. Install on the owner's iPhone. The owner signs in to Xcode with the free Apple ID, connects the phone and turns on Developer
+   Mode; then set `FOLIO_TEAM_ID`, install, and try sign in and Offline use on the phone.
+6. Optional: the Home Screen widget (idea 1 above). Check first what a free Apple ID allows for sharing data with a widget.
+
+After that:
+
 The owner picks at the start of the next session. Suggested: the sign in work above first, since the other screens depend on
 it once the backend requires tokens. Older items:
 
