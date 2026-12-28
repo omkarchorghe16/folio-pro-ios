@@ -5,8 +5,8 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 
 ## Decisions that still hold
 
-- Native SwiftUI, iOS only; Android later (`docs/android-later.md`). No paid services. Developed and run on the Mac
-  (simulator); installing on a phone is postponed by the owner.
+- Native SwiftUI, iOS only; Android later (`docs/android-later.md`). No paid services. Developed on the Mac
+  (simulator) and installed on the owner's iPhone from Xcode with a free Apple ID.
 - Same backends, unchanged; one base address serves both. Dev now, Production built in but unusable until a hosted https
   backend exists. Sign in, registration, recovery code and a Face ID lock are built (2026-12-20); not yet committed.
 - Writes (PUT, POST, DELETE) are tested only with the stub transport, never against the live Dev data. Live checks are
@@ -46,6 +46,8 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - 2026-12-28, later: all 22 UI tests pass on iOS 18.6 and 27.3. Fixed: two arrows on a Watchlists row, the backup size on Alerts, the
   schedule on Job switches, Find stocks off-centre, and `check-ios-compile.sh` with Xcode 27. The Reorder button "missing" on ETFs at a
   large text size was a screenshot taken too early; the test now waits for it.
+- Phone install (2026-12-28): on the owner's iPhone (iOS 27.2.1) with a free Apple ID; the owner tried sign in and Offline use there.
+  The signing lasts 7 days, then install it again (`docs/setup-and-run.md`).
 - App icon (`scripts/make-app-icon.swift`).
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
 
@@ -96,9 +98,7 @@ Not started; each is small enough for one sitting. They use what a phone has and
 
 ## Next, in this order
 
-1. Install on the owner's iPhone. The owner signs in to Xcode with the free Apple ID, connects the phone and turns on Developer
-   Mode; then set `FOLIO_TEAM_ID`, install, and try sign in and Offline use on the phone.
-2. Optional: the Home Screen widget (idea 1 above). Check first what a free Apple ID allows for sharing data with a widget.
+1. Optional: the Home Screen widget (idea 1 above). Check first what a free Apple ID allows for sharing data with a widget.
 
 After that:
 
@@ -125,9 +125,6 @@ it once the backend requires tokens. Older items:
     `size-allocation-calculations.ts`.
 
 - Never looked at the screens with the owner's real data on the simulator (only demo data and read-only decode checks).
-- Offline use was tested with fakes and demo data, not yet on a phone with the owner's data.
-- Phone install not done: the Mac has Xcode 27.3 since 2026-12-27, so what is left is signing in to Xcode with a free Apple ID,
-  `FOLIO_TEAM_ID` and Developer Mode on the phone (`docs/setup-and-run.md`).
 - Git history of the first two commits contains the owner's Mac hostname and LAN IP; harmless, not rewritten.
 - ETFs, web only: adding types and ETFs, notes. CSV import and export are left out of the app on purpose (a phone has no file workflow).
 - Crypto, web only: adding groups and coins, notes.
