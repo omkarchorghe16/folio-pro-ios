@@ -21,6 +21,12 @@ final class OfflineAndNotesTests: XCTestCase {
         add(shot)
     }
 
+    /// Goes back and waits until the screen is gone: a tap while it still slides away is ignored.
+    @MainActor private func goBack(_ app: XCUIApplication, from title: String) {
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars[title].waitForNonExistence(timeout: 5))
+    }
+
     @MainActor func testANoteIsAddedAndAToDoLineTicked() {
         let app = openMore()
         app.buttons["Notes"].tap()
@@ -54,19 +60,20 @@ final class OfflineAndNotesTests: XCTestCase {
     @MainActor func testAdminShowsAlertsJobsAndAIUse() {
         let app = openMore()
         app.buttons["Admin"].tap()
+        // First, while its row is in view: a tap on a row that has to be scrolled to can only stop the scrolling.
+        app.buttons["AI providers"].tap()
+        XCTAssertTrue(app.staticTexts["12 today, 988 of 1,000 left"].waitForExistence(timeout: 3))
+        keep(app, "ai-use")
+        goBack(app, from: "AI providers")
         app.swipeUp()
         app.buttons["Alerts"].tap()
         XCTAssertTrue(app.staticTexts["Alerts"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Mark all as seen"].waitForExistence(timeout: 3))
         keep(app, "alerts")
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack(app, from: "Alerts")
         app.buttons["Job switches"].tap()
         XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 3))
         keep(app, "jobs")
-        app.navigationBars.buttons.firstMatch.tap()
-        app.buttons["AI providers"].tap()
-        XCTAssertTrue(app.staticTexts["12 today, 988 of 1,000 left"].waitForExistence(timeout: 3))
-        keep(app, "ai-use")
     }
 
     @MainActor func testAStockCanBeAddedToThePortfolioWithItsSector() {

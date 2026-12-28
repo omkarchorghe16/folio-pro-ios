@@ -43,6 +43,9 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Accessibility: an automated audit of tap targets and descriptions, and screenshots at a large text size.
 - iOS 27 (2026-12-28): builds with Xcode 27.3; the UI tests run on iOS 18.6 and 27.3. Fixed there: stretched buttons without text on
   the stock page, and rows with a text field (`LabeledField`) that did not start typing when tapped beside the field.
+- 2026-12-28, later: all 22 UI tests pass on iOS 18.6 and 27.3. Fixed: two arrows on a Watchlists row, the backup size on Alerts, the
+  schedule on Job switches, Find stocks off-centre, and `check-ios-compile.sh` with Xcode 27. The Reorder button "missing" on ETFs at a
+  large text size was a screenshot taken too early; the test now waits for it.
 - App icon (`scripts/make-app-icon.swift`).
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
 
@@ -93,17 +96,9 @@ Not started; each is small enough for one sitting. They use what a phone has and
 
 ## Next, in this order
 
-**To continue on 2026-12-28 (owner), about 25 to 35 minutes for steps 1 to 4:**
-
-1. Finish the UI tests on iOS 18.6 with the iOS 27 fixes (f66c0a4): 10 of 22 passed, the other 12 were stopped before the end.
-   All 22 pass on iOS 27.3.
-2. ETFs at a large text size on iOS 27: the Reorder button is missing in the screenshot. Find out if it is a real bug or a
-   screenshot taken too early, and fix it if it is real.
-3. Fix the four small layout flaws (listed under "Known gaps and ideas").
-4. Run all UI tests again on iOS 18.6 and 27.3, then commit and push.
-5. Install on the owner's iPhone. The owner signs in to Xcode with the free Apple ID, connects the phone and turns on Developer
+1. Install on the owner's iPhone. The owner signs in to Xcode with the free Apple ID, connects the phone and turns on Developer
    Mode; then set `FOLIO_TEAM_ID`, install, and try sign in and Offline use on the phone.
-6. Optional: the Home Screen widget (idea 1 above). Check first what a free Apple ID allows for sharing data with a widget.
+2. Optional: the Home Screen widget (idea 1 above). Check first what a free Apple ID allows for sharing data with a widget.
 
 After that:
 
@@ -133,8 +128,6 @@ it once the backend requires tokens. Older items:
 - Offline use was tested with fakes and demo data, not yet on a phone with the owner's data.
 - Phone install not done: the Mac has Xcode 27.3 since 2026-12-27, so what is left is signing in to Xcode with a free Apple ID,
   `FOLIO_TEAM_ID` and Developer Mode on the phone (`docs/setup-and-run.md`).
-- Small layout flaws, on iOS 18 and 27: two arrows on a Watchlists row, the backup size out of line on Alerts, the schedule under
-  its clock on Job switches, and Find stocks off-centre in its button.
 - Git history of the first two commits contains the owner's Mac hostname and LAN IP; harmless, not rewritten.
 - ETFs, web only: adding types and ETFs, notes. CSV import and export are left out of the app on purpose (a phone has no file workflow).
 - Crypto, web only: adding groups and coins, notes.

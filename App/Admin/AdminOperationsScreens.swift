@@ -18,14 +18,16 @@ struct AlertsScreen: View {
                         Label("The checks do not answer, so alerts may be missing.", systemImage: "exclamationmark.triangle")
                             .foregroundStyle(Theme.negative)
                     }
-                    LabeledContent("Last database backup") {
-                        VStack(alignment: .trailing) {
-                            Text(latest.lastBackup?.finishedAt.formatted(date: .abbreviated, time: .shortened) ?? "—")
-                            if let backup = latest.lastBackup {
-                                Text(Int64(backup.sizeBytes).formatted(.byteCount(style: .file))).font(.caption)
-                            }
+                    // Stacked: the date does not fit beside the label on most phones.
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Last database backup")
+                        Text(latest.lastBackup?.finishedAt.formatted(date: .abbreviated, time: .shortened) ?? "—")
+                            .foregroundStyle(Theme.muted)
+                        if let backup = latest.lastBackup {
+                            Text(Int64(backup.sizeBytes).formatted(.byteCount(style: .file))).font(.caption).foregroundStyle(Theme.muted)
                         }
                     }
+                    .accessibilityElement(children: .combine)
                     if latest.unread > 0 {
                         Button("Mark all as seen", systemImage: "checkmark") { Task { await model.markAlertsSeen() } }.frame(minHeight: 44)
                     }
@@ -88,7 +90,12 @@ struct JobSwitchesScreen: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(job.title).font(.headline)
                                 Text(job.description).font(.caption).foregroundStyle(Theme.muted)
-                                Label(job.schedule, systemImage: "clock").font(.caption).foregroundStyle(Theme.muted)
+                                // Not a Label: a switch puts a label's text under its icon.
+                                HStack(spacing: 4) {
+                                    Image(systemName: "clock").accessibilityHidden(true)
+                                    Text(job.schedule)
+                                }
+                                .font(.caption).foregroundStyle(Theme.muted)
                                 Text(lastRun(job)).font(.caption).foregroundStyle(job.lastRunOk == false ? Theme.negative : Theme.muted)
                             }
                         }

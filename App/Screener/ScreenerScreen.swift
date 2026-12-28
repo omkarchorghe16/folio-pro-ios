@@ -129,7 +129,9 @@ private struct ScreenerContent: View {
                 Button {
                     Task { await model.screen() }
                 } label: {
-                    Label("Find stocks", systemImage: "sparkles").frame(maxWidth: .infinity, minHeight: 44)
+                    Label("Find stocks", systemImage: "sparkles")
+                        .labelStyle(.titleAndIcon) // a list's own label style keeps room for an icon column
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
             }

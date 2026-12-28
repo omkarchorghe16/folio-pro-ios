@@ -92,7 +92,6 @@ private struct WatchlistsContent: View {
                             Text(list.name).font(.headline)
                             Spacer(minLength: 8)
                             Text("\(list.items.count)").foregroundStyle(Theme.muted).monospacedDigit()
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                         }
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())

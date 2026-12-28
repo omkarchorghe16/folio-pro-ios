@@ -11,8 +11,9 @@ SCRATCH="${TMPDIR:-/tmp}/folio-pro-ios-build"
 TARGET="arm64-apple-ios18.0"
 
 swift build --sdk "$SDK" --triple "$TARGET" --scratch-path "$SCRATCH" > /dev/null
-MODULES="$SCRATCH/arm64-apple-ios/debug/Modules"
+# Xcode 27 puts the module in the products folder itself, older versions in its Modules folder.
+BIN="$(swift build --sdk "$SDK" --triple "$TARGET" --scratch-path "$SCRATCH" --show-bin-path)"
 # shellcheck disable=SC2046
-xcrun swiftc -typecheck -parse-as-library -swift-version 6 -sdk "$SDK" -target "$TARGET" -I "$MODULES" \
+xcrun swiftc -typecheck -parse-as-library -swift-version 6 -sdk "$SDK" -target "$TARGET" -I "$BIN" -I "$BIN/Modules" \
   $(find App -name '*.swift')
 echo "ios compile check: ok"
