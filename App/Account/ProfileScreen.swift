@@ -51,7 +51,7 @@ private struct ProfileContent: View {
                 field("First name", "firstName", $model.firstName)
                 field("Last name", "lastName", $model.lastName)
                 LabeledContent("Email", value: model.profile?.email ?? "—")
-                LabeledContent("Date of birth") {
+                LabeledField("Date of birth") {
                     TextField("1990-04-02", text: $model.dateOfBirth)
                         .keyboardType(.numbersAndPunctuation).multilineTextAlignment(.trailing)
                 }
@@ -123,14 +123,14 @@ private struct ProfileContent: View {
 
     private func field(_ title: String, _ key: String, _ text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            LabeledContent(title) { TextField(title, text: text).multilineTextAlignment(.trailing) }
+            LabeledField(title) { TextField(title, text: text).multilineTextAlignment(.trailing) }
             problem(key)
         }
     }
 
     private func number(_ title: String, _ key: String, _ text: Binding<String>, integer: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            LabeledContent(title) {
+            LabeledField(title) {
                 TextField("—", text: text).keyboardType(integer ? .numberPad : .decimalPad).multilineTextAlignment(.trailing)
             }
             problem(key)

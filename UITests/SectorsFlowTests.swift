@@ -186,8 +186,11 @@ final class SectorsFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "$100.00")).firstMatch
             .waitForExistence(timeout: 5), "demo price")
         attach(app, "stock")
-        for _ in 0..<6 where !app.buttons["Finviz"].exists { app.swipeUp() }
-        XCTAssertTrue(app.buttons["Finviz"].exists, "research links")
+        XCTAssertLessThan(app.buttons["Add to portfolio"].frame.height, 80, "the buttons keep the height of their text")
+        // A link is a button to iOS 18 and a link to iOS 27.
+        let finviz = app.descendants(matching: .any)["Finviz"].firstMatch
+        for _ in 0..<6 where !finviz.exists { app.swipeUp() }
+        XCTAssertTrue(finviz.exists, "research links")
         attach(app, "stock-links")
     }
 

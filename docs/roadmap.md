@@ -41,6 +41,8 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
   notes and to-do lists, alerts, job switches, AI daily use and switches, Copy in the prompt editor. Also: the sector of a new holding
   is filled in, Add to portfolio on the stock page, reading speed, the screener keeps its last filters.
 - Accessibility: an automated audit of tap targets and descriptions, and screenshots at a large text size.
+- iOS 27 (2026-12-28): builds with Xcode 27.3; the UI tests run on iOS 18.6 and 27.3. Fixed there: stretched buttons without text on
+  the stock page, and rows with a text field (`LabeledField`) that did not start typing when tapped beside the field.
 - App icon (`scripts/make-app-icon.swift`).
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
 
@@ -115,7 +117,10 @@ it once the backend requires tokens. Older items:
 
 - Never looked at the screens with the owner's real data on the simulator (only demo data and read-only decode checks).
 - Offline use was tested with fakes and demo data, not yet on a phone with the owner's data.
-- Phone install not done: needs a newer Xcode for iOS 26, Developer Mode, a free Apple ID (`docs/setup-and-run.md`).
+- Phone install not done: the Mac has Xcode 27.3 since 2026-12-27, so what is left is signing in to Xcode with a free Apple ID,
+  `FOLIO_TEAM_ID` and Developer Mode on the phone (`docs/setup-and-run.md`).
+- Small layout flaws, on iOS 18 and 27: two arrows on a Watchlists row, the backup size out of line on Alerts, the schedule under
+  its clock on Job switches, and Find stocks off-centre in its button.
 - Git history of the first two commits contains the owner's Mac hostname and LAN IP; harmless, not rewritten.
 - ETFs, web only: adding types and ETFs, notes. CSV import and export are left out of the app on purpose (a phone has no file workflow).
 - Crypto, web only: adding groups and coins, notes.

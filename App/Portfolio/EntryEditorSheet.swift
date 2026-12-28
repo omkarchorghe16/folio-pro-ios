@@ -111,7 +111,7 @@ struct EntryEditorSheet: View {
     }
 
     private func amountField(_ label: String, text: Binding<String>, row: EntryRow) -> some View {
-        LabeledContent(label) {
+        LabeledField(label) {
             TextField("—", text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)

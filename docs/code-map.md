@@ -53,5 +53,6 @@ folio-portfolio-api, every other `/api/...` is folio-market-feed-svc. Contracts:
 | `Sources/FolioKit/Core/ListOrder.swift` | Moves rows as a drag reports it; used by every reorder (saved at once, put back if saving fails) |
 | `App/Shared/ReorderMode.swift`, `App/Analysis/FactChips.swift` | The Reorder/Done button for drag reorder (`.reorderMode`), and the wrapping chips of an analysis point (`ReportFact`) |
 | `App/Shared/SaveToWatchlist.swift`, `Sources/FolioKit/Watchlists/SaveToWatchlistModel.swift` | The "+" beside a ticker and its watchlist picker popup (find box, tick boxes, Save for several lists) (GET `/api/v1/watchlists?market=`, POST `…/{us\|india}/{id}/items`, symbol search for the unknown-ticker warning) |
+| `App/Shared/LabeledField.swift` | A form row with a label and a text field; a tap anywhere on the row starts typing |
 | `App/Shared/Popup.swift` | `.popup(item:)`: a centered card over a dimmed page, used by the editors and the list order instead of sheets |
 | `App/Theme.swift` | Dark colors of the web app |

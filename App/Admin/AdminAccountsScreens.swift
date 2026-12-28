@@ -399,7 +399,7 @@ struct SiteEditorScreen: View {
     }
 
     private func row(_ title: String, _ text: Binding<String>, keyboard: UIKeyboardType = .default) -> some View {
-        LabeledContent(title) {
+        LabeledField(title) {
             TextField(title, text: text).multilineTextAlignment(.trailing)
                 .textInputAutocapitalization(keyboard == .default ? .sentences : .never)
                 .autocorrectionDisabled().keyboardType(keyboard)

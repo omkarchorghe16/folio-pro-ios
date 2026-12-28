@@ -134,6 +134,9 @@ private struct StockContent: View {
                     Button("Add to portfolio", systemImage: "chart.pie") { addToPortfolio() }.buttonStyle(.bordered)
                 }
             }
+            // Without these, a list on iOS 27 drops the text and stretches the buttons to the height of the row.
+            .labelStyle(.titleAndIcon)
+            .fixedSize(horizontal: false, vertical: true)
             if addedToPortfolio {
                 Label("Added to your portfolio.", systemImage: "checkmark.circle").font(.caption).foregroundStyle(Theme.positive)
             }

@@ -86,7 +86,7 @@ struct HoldingEditorSheet: View {
     }
 
     private func numberField(_ label: String, text: Binding<String>, prompt: String) -> some View {
-        LabeledContent(label) {
+        LabeledField(label) {
             TextField(prompt, text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
