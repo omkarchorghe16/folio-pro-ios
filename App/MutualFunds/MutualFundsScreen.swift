@@ -75,7 +75,7 @@ private struct MutualFundsContent: View {
                 Section {
                     Button("Top funds and fund houses", systemImage: "building.columns") { showsTop = true }
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
                 if !model.favoriteFunds.isEmpty {
                     Section("Favorite funds") { fundRows(model.favoriteFunds) }
                 }
@@ -135,6 +135,20 @@ private struct FundListRow: View {
     }
 }
 
+/// The order of a list of funds, as a button of the navigation bar.
+private struct FundSortMenu: View {
+    let list: FundListViewModel
+
+    var body: some View {
+        Menu("Sort", systemImage: "line.3.horizontal.decrease") {
+            Picker("Sort", selection: Binding(get: { list.sort }, set: { sort in Task { await list.select(sort: sort) } })) {
+                ForEach(FundSort.allCases) { Text($0.title).tag($0) }
+            }
+        }
+        .accessibilityValue(list.sort.title)
+    }
+}
+
 private struct CategoryScreen: View {
     let model: MutualFundsViewModel
     @State private var list: FundListViewModel
@@ -148,18 +162,6 @@ private struct CategoryScreen: View {
 
     var body: some View {
         List {
-            Section {
-                if let category = list.category {
-                    Button("AI analysis of this category", systemImage: "sparkles") {
-                        analysis = .fundCategory(key: category.key, name: category.name)
-                    }
-                }
-                Picker("Sort", selection: Binding(get: { list.sort }, set: { sort in Task { await list.select(sort: sort) } })) {
-                    ForEach(FundSort.allCases) { Text($0.title).tag($0) }
-                }
-            }
-            .listRowBackground(Theme.panel)
-
             Section {
                 ForEach(list.funds) { row in
                     FundListRow(row: row, model: model) { fund = FundRef(code: row.schemeCode, name: row.name) }
@@ -178,7 +180,18 @@ private struct CategoryScreen: View {
                 if let message = model.message { Text(message) }
             }
         }
+        .listStyle(.plain)
         .themedScroll()
+        .toolbar {
+            if let category = list.category {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("AI analysis of this category", systemImage: "sparkles") {
+                        analysis = .fundCategory(key: category.key, name: category.name)
+                    }
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) { FundSortMenu(list: list) }
+        }
         .navigationTitle(list.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { if list.funds.isEmpty { await list.load() } }
@@ -210,7 +223,7 @@ private struct TopFundsScreen: View {
                     FundListRow(row: row, model: model) { fund = FundRef(code: row.schemeCode, name: row.name) }
                 }
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
             Section("Fund houses") {
                 ForEach(top.houses) { item in
                     Button { house = item } label: {
@@ -225,7 +238,7 @@ private struct TopFundsScreen: View {
                     .buttonStyle(.plain)
                 }
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
         }
         .themedScroll()
         .navigationTitle("Top funds and houses")
@@ -251,12 +264,6 @@ private struct HouseScreen: View {
     var body: some View {
         List {
             Section {
-                Picker("Sort", selection: Binding(get: { list.sort }, set: { sort in Task { await list.select(sort: sort) } })) {
-                    ForEach(FundSort.allCases) { Text($0.title).tag($0) }
-                }
-            }
-            .listRowBackground(Theme.panel)
-            Section {
                 ForEach(list.funds) { row in
                     FundListRow(row: row, model: model) { fund = FundRef(code: row.schemeCode, name: row.name) }
                 }
@@ -272,7 +279,9 @@ private struct HouseScreen: View {
                 }
             }
         }
+        .listStyle(.plain)
         .themedScroll()
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { FundSortMenu(list: list) } }
         .navigationTitle(list.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { if list.funds.isEmpty { await list.load() } }
@@ -291,22 +300,28 @@ private struct FundScreen: View {
     var body: some View {
         List {
             Section {
-                Text(detail?.name ?? name).font(.title3.bold())
-                if let category = detail?.category?.name { Text(category).foregroundStyle(Theme.muted) }
-                Button("AI analysis", systemImage: "sparkles") { analysis = .fund(code: code, name: detail?.name ?? name) }
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(detail?.name ?? name).font(.headline)
+                        if let category = detail?.category?.name { Text(category).font(.caption).foregroundStyle(Theme.muted) }
+                    }
+                    Spacer(minLength: 8)
+                    Button("AI analysis", systemImage: "sparkles") { analysis = .fund(code: code, name: detail?.name ?? name) }
+                        .buttonStyle(.compact)
+                }
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
 
             if let detail {
                 ForEach(detail.sections) { section in
                     Section(section.title) {
                         ForEach(section.figures) { figure in
-                            LabeledContent(figure.label) { Text(figure.value).monospacedDigit() }.listRowBackground(Theme.panel)
+                            LabeledContent(figure.label) { Text(figure.value).monospacedDigit() }.font(.footnote).compactRow()
                         }
                     }
                 }
                 if let about = detail.description {
-                    Section("About") { Text(about).listRowBackground(Theme.panel) }
+                    Section("About") { ExpandableText(text: about).compactRow() }
                 }
             } else if let error {
                 Section {
@@ -318,6 +333,7 @@ private struct FundScreen: View {
             }
         }
         .themedScroll()
+        .environment(\.defaultMinListRowHeight, 32)
         .navigationTitle("Fund")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

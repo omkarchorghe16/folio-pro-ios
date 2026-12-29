@@ -1,64 +1,57 @@
 import FolioKit
 import SwiftUI
 
-/// One stock: symbol and name on the left, price and change on the right ("—" while missing).
+/// One stock on one low row: symbol and name, where the price sits in its 52-week range (when that column is chosen), the price,
+/// and a badge with the day's change. Everything else is on the stock's page.
 struct WatchlistRow: View {
     let item: WatchlistItem
     let quote: Quote?
     let currency: String
     let isLoading: Bool
-    /// The person's chosen columns beyond the price and change.
-    var extras: [WatchlistExtra] = []
+    let figure: RowFigure?
+    /// The person chose the 52-week range column.
+    var showsRange = false
+    let open: () -> Void
+    let nextFigure: () -> Void
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Text(item.symbol).font(.headline)
-                    if item.isFavorite {
-                        Image(systemName: "star.fill").font(.caption).foregroundStyle(Theme.accent).accessibilityLabel("Favorite")
-                    }
-                }
-                let name = quote?.companyName ?? item.name
-                if name != item.symbol {
-                    Text(name).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(2)
-                }
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
-                if quote == nil && isLoading {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Text(PriceFormat.price(quote?.price, currency: currency)).font(.headline).monospacedDigit()
-                    Text("\(PriceFormat.change(quote?.change)) (\(PriceFormat.percent(quote?.changePercent)))")
-                        .font(.caption).monospacedDigit().foregroundStyle(color)
-                    ForEach(extras, id: \.label) { extra in
-                        if let range = extra.range {
-                            WeekRangeBar(range: range, market: currency == "INR" ? .india : .us).padding(.top, 2)
-                        } else {
-                            Text("\(extra.label) \(extra.value)").font(.caption2).monospacedDigit().foregroundStyle(Theme.muted)
-                        }
-                    }
-                }
+        let name = quote?.companyName ?? item.name
+        CompactStockRow(symbol: item.symbol, detail: name == item.symbol ? "" : name, isFavorite: item.isFavorite,
+                        value: PriceFormat.price(quote?.price, currency: currency), isLoading: quote == nil && isLoading,
+                        figure: figure, open: open, nextFigure: nextFigure) {
+            if showsRange, let range = WeekRange(quote: quote) {
+                MiniRangeBar(range: range, market: currency == "INR" ? .india : .us)
             }
         }
-        .accessibilityElement(children: .combine)
     }
+}
 
-    private var color: Color {
-        switch quote?.direction {
-        case .up: Theme.positive
-        case .down: Theme.negative
-        default: Theme.muted
-        }
+/// The 52-week range without its figures: a line with a dot at the price. The table and the stock's page show the figures.
+struct MiniRangeBar: View {
+    let range: WeekRange
+    let market: WatchlistMarket
+    private let width: CGFloat = 40
+    private let dot: CGFloat = 7
+
+    var body: some View {
+        Capsule().fill(Theme.buttonBorder)
+            .frame(width: width, height: 3)
+            .overlay(alignment: .leading) {
+                Circle().fill(Theme.text).frame(width: dot, height: dot).offset(x: (width - dot) * range.fraction)
+            }
+            .accessibilityElement()
+            .accessibilityLabel(range.summary(market: market))
     }
 }
 
 #Preview {
     List {
-        WatchlistRow(item: WatchlistItem(id: 1, symbol: "AAPL", name: "Apple", isFavorite: true),
-                     quote: Quote(symbol: "AAPL", price: 338.65, change: -2.78, changePercent: -0.81), currency: "USD", isLoading: false)
-        WatchlistRow(item: WatchlistItem(id: 2, symbol: "MSFT", name: "MSFT"), quote: nil, currency: "USD", isLoading: false)
+        ForEach(["AAPL", "MSFT"], id: \.self) { symbol in
+            let quote = Quote(symbol: symbol, price: 338.65, change: -2.78, changePercent: -0.81)
+            WatchlistRow(item: WatchlistItem(id: 1, symbol: symbol, name: "A company", isFavorite: true), quote: quote,
+                         currency: "USD", isLoading: false, figure: RowFigure.day(quote).first) {} nextFigure: {}
+                .compactRow()
+        }
     }
-    .preferredColorScheme(.dark)
+    .listStyle(.plain).themedScroll().preferredColorScheme(.dark)
 }

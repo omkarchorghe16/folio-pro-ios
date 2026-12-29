@@ -14,7 +14,7 @@ applyTo: "App/**/*.swift"
   accessibility size (let rows wrap, use `ViewThatFits` or `AnyLayout` where a row would clip).
 - VoiceOver: every control has a label, icons that carry meaning have `accessibilityLabel`, decorative ones are hidden,
   a row reads as one element with a clear value (`accessibilityElement(children: .combine)`).
-- Touch targets are at least 44 by 44 points. Do not signal gain or loss by color alone (add the sign or an arrow).
+- Compact does not mean small targets: a button may look 28 points high, but its touch target is at least 44 by 44 points. Do not signal gain or loss by color alone (add the sign or an arrow).
 - Respect Reduce Motion and Reduce Transparency; keep animations short.
 - Every screen has all four states: loading, content, empty and error with Retry. Preview each with fixture data
   (`#Preview`).

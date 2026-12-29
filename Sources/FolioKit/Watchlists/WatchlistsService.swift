@@ -71,6 +71,9 @@ public struct DemoWatchlistsService: WatchlistsServicing {
         return [
             Watchlist(id: 1, name: "Favorites", market: market, currency: market == .us ? "USD" : "INR", isFavorite: true, items: [items[0]]),
             Watchlist(id: 2, name: "Core", market: market, currency: market == .us ? "USD" : "INR", items: items),
+            // Longer than a screen, to see how many stocks fit.
+            Watchlist(id: 3, name: "Long list", market: market, currency: market == .us ? "USD" : "INR",
+                      items: (1...20).map { WatchlistItem(id: 10 + $0, symbol: "DEMO\($0)", name: "Demo Company Number \($0)") }),
         ]
     }
 

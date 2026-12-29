@@ -16,6 +16,8 @@ public final class PortfolioViewModel {
     public private(set) var quotes: [String: Quote] = [:]
     public private(set) var isUpdatingPrices = false
     public private(set) var priceError: String?
+    /// When the prices last came in completely.
+    public private(set) var pricedAt: Date?
     public private(set) var manualTypes: Set<String> = []
     /// Why a change (a delete or a choice of amount) or a part of the screen failed.
     public private(set) var actionError: String?
@@ -97,6 +99,7 @@ public final class PortfolioViewModel {
         summary = nil
         holdings = []
         quotes = [:]
+        pricedAt = nil
         priceError = nil
         actionError = nil
         manualTypes = []
@@ -142,6 +145,7 @@ public final class PortfolioViewModel {
         let symbols = holdings.map(\.symbol)
         guard !symbols.isEmpty else {
             isUpdatingPrices = false
+            pricedAt = .now
             return
         }
         let market = market
@@ -154,6 +158,7 @@ public final class PortfolioViewModel {
                     guard market == self.market else { return }
                     for quote in batch.quotes { self.quotes[quote.symbol.uppercased()] = quote }
                 }
+                if !Task.isCancelled, market == self.market { self.pricedAt = .now }
             } catch is CancellationError {
                 return
             } catch {

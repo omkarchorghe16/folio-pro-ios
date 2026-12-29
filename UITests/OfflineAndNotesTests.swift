@@ -57,6 +57,16 @@ final class OfflineAndNotesTests: XCTestCase {
         app.buttons["Cancel"].tap()
     }
 
+    /// Drags the page up a little at a time, without a throw, until the row is clear of the tab bar.
+    @MainActor private func bringIntoView(_ app: XCUIApplication, _ row: XCUIElement) {
+        let bar = app.tabBars.firstMatch.frame.minY
+        for _ in 0..<8 where !row.exists || row.frame.maxY > bar {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+    }
+
     @MainActor func testAdminShowsAlertsJobsAndAIUse() {
         let app = openMore()
         app.buttons["Admin"].tap()
@@ -65,12 +75,13 @@ final class OfflineAndNotesTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["12 today, 988 of 1,000 left"].waitForExistence(timeout: 3))
         keep(app, "ai-use")
         goBack(app, from: "AI providers")
-        app.swipeUp()
+        bringIntoView(app, app.buttons["Alerts"])
         app.buttons["Alerts"].tap()
         XCTAssertTrue(app.staticTexts["Alerts"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Mark all as seen"].waitForExistence(timeout: 3))
         keep(app, "alerts")
         goBack(app, from: "Alerts")
+        bringIntoView(app, app.buttons["Job switches"])
         app.buttons["Job switches"].tap()
         XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 3))
         keep(app, "jobs")
@@ -84,15 +95,15 @@ final class OfflineAndNotesTests: XCTestCase {
         let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Favorites,")).firstMatch
         XCTAssertTrue(list.waitForExistence(timeout: 5))
         list.tap()
-        XCTAssertTrue(app.staticTexts["MSFT"].waitForExistence(timeout: 5))
-        app.staticTexts["MSFT"].tap()
+        let stock = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "MSFT,")).firstMatch
+        XCTAssertTrue(stock.waitForExistence(timeout: 5))
+        stock.tap()
         XCTAssertTrue(app.buttons["Add to portfolio"].waitForExistence(timeout: 5))
         app.buttons["Add to portfolio"].tap()
         XCTAssertTrue(app.staticTexts["Banks"].waitForExistence(timeout: 5), "the sector is filled in")
         keep(app, "add-to-portfolio")
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.buttons["AI analysis"].waitForExistence(timeout: 3) || app.buttons["Add to portfolio"].exists)
-        app.swipeUp()
         app.buttons["AI analysis"].tap()
         XCTAssertTrue(app.staticTexts["Peers"].waitForExistence(timeout: 5) || app.buttons["Listen"].exists)
         keep(app, "analysis")

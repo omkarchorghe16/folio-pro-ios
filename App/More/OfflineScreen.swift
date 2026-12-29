@@ -37,14 +37,14 @@ struct OfflineScreen: View {
             } footer: {
                 Text("Saves your portfolio, watchlists, latest prices, AI analyses, notes and, for an admin, the admin lists. Keep the app open until it is done.")
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
 
             Section {
                 Toggle("Save once a day", isOn: $download.isAutomatic).frame(minHeight: 44)
             } footer: {
                 Text("When you open the app and the server answers.")
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
 
             Section {
                 Text("You can read everything that was saved. Prices stay as they were at that time.")
@@ -64,14 +64,14 @@ struct OfflineScreen: View {
             } header: {
                 Text("While the server is off")
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
 
             Section {
                 Button("Remove saved data", role: .destructive) { confirmsClear = true }.frame(minHeight: 44)
             } footer: {
                 Text("Signing out removes it too.")
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
         }
         .themedScroll()
         .navigationTitle("Offline use")

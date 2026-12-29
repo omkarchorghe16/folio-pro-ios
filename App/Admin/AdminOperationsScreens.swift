@@ -11,7 +11,7 @@ struct AlertsScreen: View {
 
     var body: some View {
         List {
-            if let error = model.error { Text(error).foregroundStyle(Theme.negative).listRowBackground(Theme.panel) }
+            if let error = model.error { Text(error).foregroundStyle(Theme.negative).compactRow() }
             if let latest = model.alerts {
                 Section {
                     if !latest.available {
@@ -32,15 +32,15 @@ struct AlertsScreen: View {
                         Button("Mark all as seen", systemImage: "checkmark") { Task { await model.markAlertsSeen() } }.frame(minHeight: 44)
                     }
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
                 if latest.alerts.isEmpty, latest.available {
-                    Text("No alerts in the last 7 days.").foregroundStyle(Theme.muted).listRowBackground(Theme.panel)
+                    Text("No alerts in the last 7 days.").foregroundStyle(Theme.muted).compactRow()
                 }
                 ForEach(latest.alerts) { alert in
-                    Section { row(alert) }.listRowBackground(Theme.panel)
+                    Section { row(alert) }.compactRow()
                 }
             } else if model.error == nil {
-                ProgressView("Loading the alerts…").listRowBackground(Theme.panel)
+                ProgressView("Loading the alerts…").compactRow()
             }
         }
         .themedScroll()
@@ -82,7 +82,7 @@ struct JobSwitchesScreen: View {
 
     var body: some View {
         List {
-            if let error = model.error { Text(error).foregroundStyle(Theme.negative).listRowBackground(Theme.panel) }
+            if let error = model.error { Text(error).foregroundStyle(Theme.negative).compactRow() }
             if let jobs = model.jobs {
                 Section {
                     ForEach(jobs) { job in
@@ -104,9 +104,9 @@ struct JobSwitchesScreen: View {
                 } footer: {
                     Text("A job runs by its schedule only while its switch is on. Running it by hand works either way.")
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
             } else if model.error == nil {
-                ProgressView("Loading the jobs…").listRowBackground(Theme.panel)
+                ProgressView("Loading the jobs…").compactRow()
             }
         }
         .themedScroll()
@@ -151,7 +151,7 @@ struct AIUsageSections: View {
         } footer: {
             Text("A provider that is off is not asked for new analyses.")
         }
-        .listRowBackground(Theme.panel)
+        .compactRow()
         .task { if model.providers == nil { await model.loadProviders() } }
         ForEach(model.usage?.providers ?? []) { provider in
             Section("Used today: \(AIUsageSections.name(provider.provider))") {
@@ -169,7 +169,7 @@ struct AIUsageSections: View {
                     }
                 }
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
         }
     }
 

@@ -58,7 +58,7 @@ private struct ProfileContent: View {
                 problem("dateOfBirth")
                 if let age = model.profile?.age { LabeledContent("Age", value: String(age)) }
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
             Section("Where") {
                 Picker("Country", selection: $model.countryCode) {
                     ForEach(model.options.countries) { Text($0.name).tag($0.code) }
@@ -74,7 +74,7 @@ private struct ProfileContent: View {
                 field("City", "city", $model.city)
                 field("Address", "address", $model.address)
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
             Section("Work and money") {
                 Picker("Profession", selection: $model.professionID) {
                     Text("None").tag(Int?.none)
@@ -84,13 +84,13 @@ private struct ProfileContent: View {
                 scale("Risk tolerance", $model.riskTolerance)
                 scale("Risk capacity", $model.riskCapacity)
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
             Section("Goals") {
                 number("Retirement target", "retirementTargetAmount", $model.retirementTargetAmount)
                 number("Retirement year", "retirementTargetYear", $model.retirementTargetYear, integer: true)
                 number("Target for this year", "currentYearTarget", $model.currentYearTarget)
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
             Section {
                 Button {
                     choosingFocus = true
@@ -104,18 +104,18 @@ private struct ProfileContent: View {
             } footer: {
                 Text("Used to start your research on the sectors you care about.")
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
             if let error = model.error { Section { Text(error).foregroundStyle(Theme.negative) } }
             if let message = model.message { Section { Text(message).foregroundStyle(Theme.positive) } }
             Section {
                 Button(model.isSaving ? "Saving…" : "Save profile") { Task { await model.save() } }.disabled(model.isSaving)
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
             Section {
                 NavigationLink("Where I am signed in") { SignInsScreen(service: service) }
                 NavigationLink("My recent activity") { MyActivityScreen(service: service) }
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
         }
         .themedScroll()
         .scrollDismissesKeyboard(.interactively)

@@ -18,10 +18,10 @@ struct ClaudeSettingsScreen: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
             if let operations = environment.makeAdminOperationsService() { AIUsageSections(service: operations) }
             if let error = model.error {
-                Section { Text(error).foregroundStyle(Theme.negative) }.listRowBackground(Theme.panel)
+                Section { Text(error).foregroundStyle(Theme.negative) }.compactRow()
             }
             if let settings = model.settings {
                 if !settings.configured {
@@ -29,7 +29,7 @@ struct ClaudeSettingsScreen: View {
                         Text("No API key is set in the market feed service, so Claude cannot answer yet. Add claude.api-key to its application-secrets.yml and restart it.")
                             .foregroundStyle(Theme.negative)
                     }
-                    .listRowBackground(Theme.panel)
+                    .compactRow()
                 }
                 Section {
                     Toggle(isOn: Binding(get: { settings.enabled }, set: { save(enabled: $0, model: settings.model) })) {
@@ -40,7 +40,7 @@ struct ClaudeSettingsScreen: View {
                 } footer: {
                     Text("Every analysis has one Fetch AI button, which asks Gemini, then Groq. Claude is not asked by it, on or off.")
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
                 Section("Model") {
                     ForEach(settings.models) { option in
                         Button {
@@ -62,12 +62,12 @@ struct ClaudeSettingsScreen: View {
                         .accessibilityAddTraits(option.id == settings.model ? .isSelected : [])
                     }
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
             } else if model.error == nil {
-                Section { ProgressView() }.listRowBackground(Theme.panel)
+                Section { ProgressView() }.compactRow()
             }
             if let message = model.message {
-                Section { Text(message).foregroundStyle(Theme.positive) }.listRowBackground(Theme.panel)
+                Section { Text(message).foregroundStyle(Theme.positive) }.compactRow()
             }
         }
         .themedScroll()

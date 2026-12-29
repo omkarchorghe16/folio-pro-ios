@@ -30,7 +30,7 @@ private struct AdminContent: View {
                 Text(environment.settings.useDemoData ? "Demo data: nothing is sent."
                      : "Acts on the \(environment.settings.selected.title) backend.")
                     .foregroundStyle(Theme.accent)
-                    .listRowBackground(Theme.panel)
+                    .compactRow()
             }
             AdminAccountsLinks()
             if let providers = environment.makeAIProvidersService() {
@@ -40,7 +40,7 @@ private struct AdminContent: View {
                     } label: {
                         Label("AI providers", systemImage: "sparkles")
                     }
-                    .listRowBackground(Theme.panel)
+                    .compactRow()
                 }
             }
             if let operations = environment.makeAdminOperationsService() {
@@ -56,7 +56,7 @@ private struct AdminContent: View {
                         Label("Job switches", systemImage: "clock.arrow.2.circlepath")
                     }
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
             }
             Section("Run a job now") {
                 ForEach(AdminAction.all.filter(\.isJob)) { row($0) }
@@ -81,7 +81,7 @@ private struct AdminContent: View {
                             }
                         }
                         .foregroundStyle(.primary)
-                        .listRowBackground(Theme.panel)
+                        .compactRow()
                     }
                 }
             }
@@ -112,7 +112,7 @@ private struct AdminContent: View {
                 Button(action.isJob ? "Run" : "Check", systemImage: "play.fill") {
                     if action.confirm == nil { Task { await model.run(action) } } else { confirming = action }
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.compact)
                 .foregroundStyle(Theme.text)
                 .accessibilityLabel("\(action.isJob ? "Run" : "Check") \(action.name)")
             }
@@ -123,7 +123,7 @@ private struct AdminContent: View {
                 Text(result.text).font(.caption.monospaced()).textSelection(.enabled).lineLimit(12)
             }
         }
-        .listRowBackground(Theme.panel)
+        .compactRow()
     }
 }
 

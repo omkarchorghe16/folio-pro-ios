@@ -94,14 +94,6 @@ private struct CryptoGroupScreen: View {
         List {
             if let group = model.group(groupID) {
                 Section {
-                    Button {
-                        opened = .coinGroup(name: group.name, symbols: model.coins(in: group).map(\.symbol))
-                    } label: {
-                        Label("AI analysis of this group", systemImage: "sparkles")
-                    }
-                    .listRowBackground(Theme.panel)
-                }
-                Section {
                     ForEach(model.coins(in: group)) { coin in
                         StarredRow(title: coin.symbol, detail: coin.title, isOn: coin.favorite,
                                    open: { opened = .coin(name: coin.title, symbol: coin.symbol) },
@@ -116,7 +108,17 @@ private struct CryptoGroupScreen: View {
                 }
             }
         }
+        .listStyle(.plain)
         .themedScroll()
+        .toolbar {
+            if let group = model.group(groupID) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("AI analysis of this group", systemImage: "sparkles") {
+                        opened = .coinGroup(name: group.name, symbols: model.coins(in: group).map(\.symbol))
+                    }
+                }
+            }
+        }
         .reorderMode(isAvailable: (model.group(groupID)?.coinIds.count ?? 0) > 1)
         .navigationTitle(model.group(groupID)?.name ?? "Group")
         .navigationBarTitleDisplayMode(.inline)

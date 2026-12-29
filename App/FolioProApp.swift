@@ -1,5 +1,6 @@
 import FolioKit
 import SwiftUI
+import WidgetKit
 
 @main
 struct FolioProApp: App {
@@ -18,7 +19,10 @@ struct FolioProApp: App {
             let cache = ResponseCache()
             cache.adopt()
             let environment = AppEnvironmentModel(defaultDevHost: host, cache: cache, sessionStore: KeychainSessionStore(),
-                                                  downloads: UserDefaultsOfflineDownloadStore())
+                                                  downloads: UserDefaultsOfflineDownloadStore(),
+                                                  widget: PortfolioWidgetModel(store: FilePortfolioSnapshotStore()) {
+                                                      WidgetCenter.shared.reloadAllTimelines()
+                                                  })
             #if targetEnvironment(simulator)
             // An address saved by an earlier run with the `.local` name.
             if environment.settings.devHost.lowercased().contains(".local") {

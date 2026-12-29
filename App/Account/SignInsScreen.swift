@@ -37,7 +37,7 @@ private struct SignInsList: View {
 
     var body: some View {
         List {
-            if let error = model.error { Text(error).foregroundStyle(Theme.negative).listRowBackground(Theme.panel) }
+            if let error = model.error { Text(error).foregroundStyle(Theme.negative).compactRow() }
             Section {
                 ForEach(model.signIns) { signIn in
                     VStack(alignment: .leading, spacing: 4) {
@@ -62,7 +62,7 @@ private struct SignInsList: View {
             } footer: {
                 Text(note)
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
         }
         .themedScroll()
         .navigationTitle(title)
@@ -120,7 +120,7 @@ struct ActivityList: View {
     var body: some View {
         List {
             if let error = model.error {
-                Text(error).foregroundStyle(Theme.negative).listRowBackground(Theme.panel)
+                Text(error).foregroundStyle(Theme.negative).compactRow()
             }
             Section {
                 ForEach(model.lines) { line in
@@ -144,7 +144,7 @@ struct ActivityList: View {
                     Text("No activity yet.").foregroundStyle(Theme.muted)
                 }
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
         }
         .themedScroll()
         .navigationTitle(title)

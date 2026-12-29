@@ -11,17 +11,17 @@ struct StarredRow: View {
     var body: some View {
         HStack {
             Button(action: open) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline)
-                    Text(detail).font(.caption).foregroundStyle(Theme.muted)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                    if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(Theme.muted).lineLimit(2) }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             StarButton(isOn: isOn, name: title, toggle: toggle)
         }
-        .listRowBackground(Theme.panel)
+        .compactRow()
     }
 }
 

@@ -87,23 +87,23 @@ private struct AnalysisContent: View {
                     Text("No saved analysis yet. Use Fetch AI to ask for one.").foregroundStyle(Theme.muted)
                 }
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
 
             // An ETF opens here first; its price and figures are one tap away.
             if case let .etf(etf, _) = model.subject {
                 Section {
                     Button("Price and figures", systemImage: "chart.line.uptrend.xyaxis") { opened = etf }
-                        .listRowBackground(Theme.panel)
+                        .compactRow()
                 }
             }
 
             ForEach(model.sections) { section in
                 Section {
                     ForEach(section.lines) { line in
-                        row(line, tone: section.tone(of: line)).listRowBackground(reader.lineID == line.id ? Theme.primary.opacity(0.25) : Theme.panel)
+                        row(line, tone: section.tone(of: line)).compactRow().listRowBackground(reader.lineID == line.id ? Theme.primary.opacity(0.25) : Theme.panel)
                     }
                 } header: {
-                    Text(section.title).font(.headline).textCase(nil).foregroundStyle(Theme.text)
+                    CompactHeader(title: section.title)
                 }
             }
         }
@@ -146,16 +146,16 @@ private struct AnalysisContent: View {
             .pickerStyle(.menu)
             .frame(minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.compact)
     }
 
     @ViewBuilder private func row(_ line: ReportLine, tone: AnalysisTone?) -> some View {
-        let text = VStack(alignment: .leading, spacing: 8) {
-            if let title = line.title { Text(title).font(.headline) }
+        let text = VStack(alignment: .leading, spacing: 5) {
+            if let title = line.title { Text(title).font(.subheadline.weight(.semibold)) }
             if !line.facts.isEmpty { FactChips(facts: line.facts) }
             if !line.text.isEmpty {
                 ForEach(Array(line.text.components(separatedBy: "\n\n").enumerated()), id: \.offset) { _, paragraph in
-                    Text(paragraph).font(.body).foregroundStyle(line.title == nil ? Theme.text : Theme.muted.opacity(0.95))
+                    Text(paragraph).font(.subheadline).foregroundStyle(line.title == nil ? Theme.text : Theme.muted.opacity(0.95))
                 }
             }
         }

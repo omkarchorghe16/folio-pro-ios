@@ -10,6 +10,8 @@ public final class AppEnvironmentModel {
             guard settings != oldValue else { return }
             store.save(settings)
             offline.reset()
+            // The figures of another server, or none in demo mode: the Portfolio screen writes them anew.
+            widget.clear()
             revision += 1
         }
     }
@@ -21,6 +23,8 @@ public final class AppEnvironmentModel {
     public let switches = PageSwitches()
     /// Everything that is saved on the phone at once, for days without the server.
     public let offlineDownload: OfflineDownloadModel
+    /// The figures of the Home Screen widget.
+    public let widget: PortfolioWidgetModel
     private let cache: ResponseCache?
     private let reachability = ServerReachability()
     /// Reads from the server only and keeps every answer.
@@ -34,8 +38,10 @@ public final class AppEnvironmentModel {
     public init(
         store: any SettingsStoring = UserDefaultsSettingsStore(), transport: any HTTPTransport = URLSessionTransport(),
         defaultDevHost: String = "localhost:8090", cache: ResponseCache? = nil,
-        sessionStore: any SessionStoring = InMemorySessionStore(), downloads: any OfflineDownloadStoring = InMemoryOfflineDownloadStore()
+        sessionStore: any SessionStoring = InMemorySessionStore(), downloads: any OfflineDownloadStoring = InMemoryOfflineDownloadStore(),
+        widget: PortfolioWidgetModel? = nil
     ) {
+        self.widget = widget ?? PortfolioWidgetModel()
         let offline = OfflineStatus()
         self.offline = offline
         self.store = store
@@ -59,6 +65,7 @@ public final class AppEnvironmentModel {
     public func clearSavedData() {
         cache?.clear()
         offlineDownload.forget()
+        widget.clear()
         offline.reset()
     }
 

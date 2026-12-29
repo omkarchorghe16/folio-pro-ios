@@ -48,6 +48,9 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
   large text size was a screenshot taken too early; the test now waits for it.
 - Phone install (2026-12-28): on the owner's iPhone (iOS 27.2.1) with a free Apple ID; the owner tried sign in and Offline use there.
   The signing lasts 7 days, then install it again (`docs/setup-and-run.md`).
+- Home Screen widget (2026-12-28): total and day change of each market, small and medium. It shows what the app last loaded and never
+  calls the server; "Hide amounts when the app opens" hides them there too. A free Apple ID allows the shared folder (app group).
+- Compact phone layout on every page, and `Install on iPhone.command` for installs over Wi-Fi (2026-12-28).
 - App icon (`scripts/make-app-icon.swift`).
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
 
@@ -87,7 +90,7 @@ token (`ALLOW_ANONYMOUS=false`, also the default in its code since 2026-12-26).
 
 Not started; each is small enough for one sitting. They use what a phone has and a web page does not.
 
-1. **Home Screen widget** with the Portfolio total and day change (WidgetKit), and a Lock Screen widget for one watchlist.
+1. ~~Home Screen widget with the Portfolio total and day change~~ done (2026-12-28). Still an idea: a Lock Screen widget for one watchlist.
 2. **Price alerts as notifications** (needs a backend job; the app only sets the level). Start by listing what the backend has.
 3. **Face ID** to open the app is built (an app lock). Still an idea: Face ID to show amounts, next to the existing Hide amounts switch.
 4. **Share** an analysis: built as text (2026-12-22, a share button on every analysis screen, the system share sheet). Still an idea: PDF, and a Spotlight search for saved tickers.
@@ -98,10 +101,6 @@ Not started; each is small enough for one sitting. They use what a phone has and
 
 ## Next, in this order
 
-1. Optional: the Home Screen widget (idea 1 above). Check first what a free Apple ID allows for sharing data with a widget.
-
-After that:
-
 The owner picks at the start of the next session. Suggested: the sign in work above first, since the other screens depend on
 it once the backend requires tokens. Older items:
 
@@ -111,8 +110,8 @@ it once the backend requires tokens. Older items:
 
 ## Known gaps and ideas
 
-- Watchlist columns: built (2026-12-22). Each row shows price and change, then the first three other chosen columns (the quote call
-  adds `details: true` only when such columns are chosen). The toolbar button **Show as a table** shows all chosen columns as a sortable table (tap a header: ascending, descending, usual order).
+- Watchlist columns: built (2026-12-22). The badge of a row goes through the change and the first three other chosen columns (the quote call
+  adds `details: true` only when such columns are chosen). List options, **Show as a table** shows all chosen columns as a sortable table (tap a header: ascending, descending, usual order).
 - The new screens are tested through their view models and fakes only; no UI test of the popups yet.
   Reordering stocks inside a list does not exist (the backend has no order for it).
 - Portfolio, web only, on hold (owner, 2026-12-26: not now, keep it on this list):

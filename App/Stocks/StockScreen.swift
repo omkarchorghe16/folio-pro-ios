@@ -19,6 +19,7 @@ private struct StockContent: View {
     @State private var model: StockPageViewModel
     @State private var holdingForm: HoldingFormModel?
     @State private var addedToPortfolio = false
+    @State private var showsAnalysis = false
     @Environment(AppEnvironmentModel.self) private var environment
 
     init(model: @autoclosure @escaping () -> StockPageViewModel) {
@@ -31,6 +32,7 @@ private struct StockContent: View {
             .navigationTitle(model.stock.symbol)
             .navigationBarTitleDisplayMode(.inline)
             .task { await model.load() }
+            .navigationDestination(isPresented: $showsAnalysis) { AnalysisScreen(subject: model.analysisSubject) }
             .popup(item: $holdingForm) { form in
                 HoldingEditorSheet(model: form) { addedToPortfolio = true }
             }
@@ -64,35 +66,36 @@ private struct StockContent: View {
 
     private var list: some View {
         List {
-            Section { header.listRowBackground(Theme.panel) }
+            Section { header.compactRow() }
             if !model.ranges.isEmpty {
-                Section("Where the price sits") {
-                    ForEach(model.ranges) { RangeRow(range: $0, currency: model.currency).listRowBackground(Theme.panel) }
+                Section {
+                    HStack(alignment: .top, spacing: 20) {
+                        ForEach(model.ranges) { RangeRow(range: $0, currency: model.currency) }
+                    }
+                    .padding(.vertical, 6)
+                    .compactRow()
                 }
             }
             ForEach(model.figureGroups) { group in
-                Section(group.title) {
-                    ForEach(group.figures) { figure in
-                        LabeledContent(figure.label) { Text(figure.value).monospacedDigit() }.listRowBackground(Theme.panel)
-                    }
+                Section {
+                    FigureGrid(figures: group.figures.map { ($0.label, $0.value) }).compactRow()
+                } header: {
+                    CompactHeader(title: group.title)
                 }
-            }
-            Section {
-                NavigationLink {
-                    AnalysisScreen(subject: model.analysisSubject)
-                } label: {
-                    Label("AI analysis", systemImage: "sparkles")
-                }
-                .listRowBackground(Theme.panel)
             }
             if let about = model.data?.text("description") {
-                Section("About the company") { Text(about).listRowBackground(Theme.panel) }
+                Section { ExpandableText(text: about).compactRow() } header: { CompactHeader(title: "About the company") }
             }
-            Section("Research") {
-                ForEach(model.researchLinks) { link in
-                    Link(destination: link.url) { Label(link.name, systemImage: "arrow.up.right.square") }
-                        .listRowBackground(Theme.panel)
+            Section {
+                FlowLayout(spacing: 8) {
+                    ForEach(model.researchLinks) { link in
+                        Link(link.name, destination: link.url).buttonStyle(.compact)
+                    }
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .compactRow()
+            } header: {
+                CompactHeader(title: "Research")
             }
         }
         .listStyle(.insetGrouped)
@@ -101,46 +104,57 @@ private struct StockContent: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(model.name).font(.title2.bold())
-            let classification = [model.data?.text("sector"), model.data?.text("industry")].compactMap { $0 }
-            if !classification.isEmpty {
-                Text(classification.joined(separator: " · ")).font(.subheadline).foregroundStyle(Theme.muted)
-            }
-            if let price = model.data?.number("price") {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(PriceFormat.price(price, currency: model.currency)).font(.largeTitle.bold())
-                    if let change = model.data?.number("changePercentage") {
-                        Text("\(change < 0 ? "▼" : "▲") \(PriceFormat.percent(change))")
-                            .foregroundStyle(change < 0 ? Theme.negative : Theme.positive)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(model.name).font(.headline).lineLimit(2)
+                    let classification = [model.data?.text("sector"), model.data?.text("industry")].compactMap { $0 }
+                    if !classification.isEmpty {
+                        Text(classification.joined(separator: " · ")).font(.caption).foregroundStyle(Theme.muted).lineLimit(2)
                     }
                 }
-                .monospacedDigit()
-                if let asOf = model.data?.priceAsOf {
-                    Text("As of \(asOf.formatted(date: .abbreviated, time: .shortened))")
-                        .font(.caption).foregroundStyle(Theme.muted)
-                }
-            } else {
-                Text(model.isRefreshing ? "Fetching the price…" : "No price is saved for this stock.")
-                    .foregroundStyle(Theme.muted)
+                Spacer(minLength: 0)
+                price
             }
-            Text(watchlistText).font(.caption).foregroundStyle(Theme.muted)
+            Text(watchlistText).font(.caption).foregroundStyle(Theme.muted).lineLimit(2)
             if let error = model.addError {
                 Label(error, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Theme.negative)
             }
             FlowLayout(spacing: 8) {
                 addMenu
                 if environment.switches.isOn("portfolio") {
-                    Button("Add to portfolio", systemImage: "chart.pie") { addToPortfolio() }.buttonStyle(.bordered)
+                    Button { addToPortfolio() } label: { Label("Portfolio", systemImage: "plus") }
+                        .buttonStyle(.compact)
+                        .accessibilityLabel("Add to portfolio")
                 }
+                Button("AI analysis", systemImage: "sparkles") { showsAnalysis = true }.buttonStyle(.compact)
             }
-            // Without these, a list on iOS 27 drops the text and stretches the buttons to the height of the row.
-            .labelStyle(.titleAndIcon)
+            // Without this, a list on iOS 27 stretches the buttons to the height of the row.
             .fixedSize(horizontal: false, vertical: true)
             if addedToPortfolio {
                 Label("Added to your portfolio.", systemImage: "checkmark.circle").font(.caption).foregroundStyle(Theme.positive)
             }
         }
+        .padding(.top, 6)
+    }
+
+    @ViewBuilder private var price: some View {
+        VStack(alignment: .trailing, spacing: 1) {
+            if let price = model.data?.number("price") {
+                Text(PriceFormat.price(price, currency: model.currency)).font(.title2.bold())
+                if let change = model.data?.number("changePercentage") {
+                    Text("\(change < 0 ? "▼" : "▲") \(PriceFormat.percent(change))").font(.subheadline.weight(.semibold))
+                        .foregroundStyle(change < 0 ? Theme.negative : Theme.positive)
+                }
+                if let asOf = model.data?.priceAsOf {
+                    Text(asOf.formatted(date: .abbreviated, time: .shortened)).font(.caption2).foregroundStyle(Theme.muted)
+                        .accessibilityLabel("As of \(asOf.formatted(date: .abbreviated, time: .shortened))")
+                }
+            } else {
+                Text(model.isRefreshing ? "Fetching the price…" : "No price saved").font(.caption).foregroundStyle(Theme.muted)
+            }
+        }
+        .monospacedDigit().lineLimit(1).layoutPriority(1)
     }
 
     @ViewBuilder private var addMenu: some View {
@@ -153,9 +167,10 @@ private struct StockContent: View {
                     .disabled(list.holds(model.stock.symbol))
                 }
             } label: {
-                Label("Add to watchlist", systemImage: "plus")
+                Label("Watchlist", systemImage: "plus")
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.compact)
+            .accessibilityLabel("Add to watchlist")
             .disabled(model.isAdding)
         }
     }
@@ -172,15 +187,16 @@ private struct RangeRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(range.label).font(.subheadline)
+            Text(range.label).foregroundStyle(Theme.muted)
             ProgressView(value: range.percent, total: 100).tint(Theme.primary)
             HStack {
-                Text("Low \(PriceFormat.price(range.low, currency: currency))")
-                Spacer()
-                Text("High \(PriceFormat.price(range.high, currency: currency))")
+                Text(PriceFormat.price(range.low, currency: currency))
+                Spacer(minLength: 4)
+                Text(PriceFormat.price(range.high, currency: currency))
             }
-            .font(.caption).monospacedDigit().foregroundStyle(Theme.muted)
+            .monospacedDigit()
         }
+        .font(.caption).lineLimit(1).minimumScaleFactor(0.7)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(range.label): price is \(Int(range.percent)) percent of the way from "
                             + "\(PriceFormat.price(range.low, currency: currency)) to \(PriceFormat.price(range.high, currency: currency))")

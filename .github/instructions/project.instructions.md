@@ -13,6 +13,9 @@ also apply; where this file is more specific, it wins. Edit this file here.
   feature (`Sectors/`). It imports no SwiftUI view and builds and tests on macOS.
 - `App/`: the app target (generated project `FolioPro.xcodeproj`, from `project.yml`). One folder per feature; screens end
   in `Screen`. `Theme.swift` holds the colors.
+- `Widget/`: the Home Screen widget, a target of its own. It only reads the `PortfolioSnapshot` file the app writes; it never calls a
+  backend or reads the session.
+- `App/Shared/Compact.swift`: the rows, badge, grid and buttons every page is built from; `testAWatchlistShowsAtLeastNineStocksAtOnce` guards the density.
 - Copy `Sectors` (`SectorsService`, `SectorsViewModel`, `SectorsScreen`, `SectorRow`) when adding a screen.
 
 ## Backends and environments

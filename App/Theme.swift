@@ -28,15 +28,23 @@ enum Theme {
         }
     }
 
+    /// Parts of a whole (the allocation strip), in this order; checked for color blindness on `panel`. Green and red are left out,
+    /// because they mean gain and loss. A seventh part and later ones are `muted`.
+    private static let series: [Color] = [0x338CED, 0xE76624, 0x00A888, 0xD28E05, 0xE24D8B, 0x9887EF].map { Color(hex: $0) }
+    static func series(_ index: Int) -> Color { series.indices.contains(index) ? series[index] : muted }
+
     static let spacing: CGFloat = 12
     static let cornerRadius: CGFloat = 10
 }
 
 extension View {
-    /// Charcoal page background for lists and forms (their own background is hidden). The page always bounces and can be
-    /// pulled, also when its content is shorter than the screen.
+    /// Charcoal page background for lists and forms (their own background is hidden), with little space between and above the
+    /// sections. The page always bounces and can be pulled, also when its content is shorter than the screen.
     func themedScroll() -> some View {
         scrollContentBackground(.hidden).background(Theme.background).scrollBounceBehavior(.always)
+            .listSectionSpacing(10)
+            .contentMargins(.top, 4, for: .scrollContent)
+            .environment(\.defaultMinListHeaderHeight, 28)
     }
 }
 

@@ -130,9 +130,10 @@ struct WatchlistColumnValuesTests {
         #expect(model.extraColumns.map(\.key) == ["marketCap", "roe", "sector"])
         #expect(data.detailsAsked.allSatisfy { $0 }, "the details are asked for from the first call, once the columns are known")
         let item = WatchlistItem(id: 1, symbol: "MSFT", name: "Microsoft", isFavorite: false)
-        let shown = model.extras(for: item)
-        #expect(shown.map(\.label) == ["Market Cap", "Return on equity", "Sector / industry"])
-        #expect(shown.map(\.value) == ["$3.10T", "35.46%", "Technology"])
+        let shown = model.figures(for: item)
+        #expect(shown.map(\.label) == ["Day change %", "Day change", "Market Cap", "Return on equity", "Sector / industry"])
+        #expect(shown.map(\.text) == ["—", "—", "$3.10T", "35.46%", "Technology"])
+        #expect(shown.last?.direction == nil, "a market cap or sector is neither gain nor loss")
     }
 
     @Test func withoutExtraColumnsTheDetailsAreNotAskedFor() async {
@@ -198,7 +199,7 @@ struct WeekRangeTests {
         await model.load()
         await model.waitForPrices()
         let item = WatchlistItem(id: 1, symbol: "MSFT", name: "Microsoft", isFavorite: false)
-        #expect(model.extras(for: item).map { $0.range?.fraction } == [0.5, nil])
+        #expect(model.figures(for: item).map(\.label) == ["Day change %", "Day change", "Return on equity"], "the range is drawn, not a badge")
         #expect(model.weekRange(for: item)?.high == 200)
 
         let column = WatchlistColumn.all.first { $0.key == WeekRange.columnKey }!

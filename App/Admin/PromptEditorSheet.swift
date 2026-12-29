@@ -24,7 +24,7 @@ struct PromptEditorSheet: View {
                             UIPasteboard.general.string = model.text
                             copied = true
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.compact)
                         .controlSize(.large)
                         .accessibilityLabel(copied ? "Copied the whole prompt" : "Copy the whole prompt")
                     }

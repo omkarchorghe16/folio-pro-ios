@@ -16,6 +16,11 @@ final class SectorsFlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name),")).firstMatch
     }
 
+    /// A stock's row: its button starts with the symbol.
+    @MainActor private func stockRow(_ app: XCUIApplication, _ symbol: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(symbol),")).firstMatch
+    }
+
     /// The heading of a popup card: the app's popups are not system sheets, so they have no navigation bar.
     @MainActor private func popupTitle(_ app: XCUIApplication, _ title: String) -> XCUIElement {
         app.staticTexts[title]
@@ -69,24 +74,47 @@ final class SectorsFlowTests: XCTestCase {
         XCTAssertTrue(listRow(app, "Favorites").waitForExistence(timeout: 5))
         XCTAssertTrue(listRow(app, "Core").exists)
         XCTAssertLessThan(listRow(app, "Favorites").frame.minY, listRow(app, "Core").frame.minY)
-        XCTAssertFalse(app.staticTexts["MSFT"].exists, "stocks are inside the list")
+        XCTAssertFalse(stockRow(app, "MSFT").exists, "stocks are inside the list")
         attach(app, "watchlists")
         listRow(app, "Favorites").tap()
-        XCTAssertTrue(app.staticTexts["MSFT"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["$100.00"].waitForExistence(timeout: 5), "demo price of the first stock")
-        XCTAssertFalse(app.staticTexts["AAPL"].exists, "the Favorites list holds only MSFT")
+        let priced = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'MSFT,' AND label CONTAINS '$100.00'")).firstMatch
+        XCTAssertTrue(priced.waitForExistence(timeout: 5), "demo price of the first stock")
+        XCTAssertFalse(stockRow(app, "AAPL").exists, "the Favorites list holds only MSFT")
         app.navigationBars.buttons.firstMatch.tap()
         listRow(app, "Core").tap()
-        XCTAssertTrue(app.staticTexts["AAPL"].waitForExistence(timeout: 3))
+        XCTAssertTrue(stockRow(app, "AAPL").waitForExistence(timeout: 3))
         attach(app, "watchlist-stocks")
-        // The demo account chose the 52-week range: a bar under each price, and a column of the table.
+        // The demo account chose the 52-week range: a small bar in each row, and a column of the table.
         let range = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "52-week range: low 80.00")).firstMatch
         XCTAssertTrue(range.waitForExistence(timeout: 5))
+        // A tap on a badge shows the next figure in every row.
+        app.buttons["Day change %, +1.20%"].tap()
+        XCTAssertTrue(app.buttons["Day change, +1.25"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Day change, -0.80"].exists, "the other rows follow")
+        app.buttons["Day change, +1.25"].tap()
+        app.buttons["List options"].tap()
         app.buttons["Show as a table"].tap()
         XCTAssertTrue(app.buttons["Sort by 52-week range"].waitForExistence(timeout: 3))
         app.swipeLeft()
         XCTAssertTrue(range.exists)
         attach(app, "watchlist-table")
+    }
+
+    /// A list of stocks shows at least nine rows between the bars, without scrolling.
+    @MainActor func testAWatchlistShowsAtLeastNineStocksAtOnce() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Watchlists"].tap()
+        XCTAssertTrue(listRow(app, "Long list").waitForExistence(timeout: 5))
+        listRow(app, "Long list").tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'DEMO1,' AND label CONTAINS '$'")).firstMatch
+            .waitForExistence(timeout: 5))
+        attach(app, "watchlist-long")
+        let top = app.navigationBars.firstMatch.frame.maxY, bottom = app.tabBars.firstMatch.frame.minY
+        let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'DEMO'")).allElementsBoundByIndex.map(\.frame)
+        let whole = rows.filter { $0.minY >= top && $0.maxY <= bottom }.count
+        XCTAssertGreaterThanOrEqual(whole, 9, "only \(whole) stocks fit on the screen")
     }
 
     @MainActor func testReorderPopupOpensInTheMiddleAndEditModeShowsHandles() {
@@ -116,26 +144,34 @@ final class SectorsFlowTests: XCTestCase {
         app.launchArguments = ["-FolioDemo"]
         app.launch()
         // The Portfolio tab is the first one and opens on the overview of both markets.
-        XCTAssertTrue(app.staticTexts["$4,000.00"].waitForExistence(timeout: 5), "US total: holdings value plus gold")
-        XCTAssertTrue(app.staticTexts["₹4,000.00"].exists, "India total value in rupees")
+        func total(_ text: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        }
+        XCTAssertTrue(total("$4,000.00").waitForExistence(timeout: 5), "US total: holdings value plus gold")
+        XCTAssertTrue(total("₹4,000.00").exists, "India total value in rupees")
+        // The day's movers of both markets, each in its own currency.
+        XCTAssertTrue(total("$1,000.00").waitForExistence(timeout: 5) && total("₹1,000.00").exists)
         attach(app, "overview")
         app.buttons["US"].tap()
         func label(_ text: String) -> XCUIElement {
             app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", text)).firstMatch
         }
-        XCTAssertTrue(label("Growth of entries").waitForExistence(timeout: 5))
-        // Lists build rows lazily, so scroll to what is below the fold.
-        for _ in 0..<3 where !label("Allocation").exists { app.swipeUp() }
-        XCTAssertTrue(label("Allocation").exists)
-        attach(app, "portfolio")
-        // Lists build rows lazily, so scroll to the holdings and the sector section.
-        for _ in 0..<4 where !app.staticTexts["BBB"].exists { app.swipeUp() }
-        XCTAssertTrue(app.staticTexts["AAA"].exists)
-        XCTAssertTrue(app.staticTexts["BBB"].exists)
-        XCTAssertTrue(label("Sector allocation").exists || label("Stock holdings").exists)
+        // The holdings come first; allocation and growth are one tap away, without scrolling.
+        XCTAssertTrue(stockRow(app, "AAA").waitForExistence(timeout: 5))
+        XCTAssertTrue(stockRow(app, "BBB").exists && stockRow(app, "BBB").isHittable)
         attach(app, "portfolio-holdings")
+        app.buttons["Allocation"].tap()
+        XCTAssertTrue(label("By type").waitForExistence(timeout: 3) && label("By sector").exists)
+        attach(app, "portfolio-allocation")
+        app.buttons["Growth"].tap()
+        XCTAssertTrue(label("Growth of entries").waitForExistence(timeout: 3))
+        attach(app, "portfolio-growth")
+        app.buttons["Holdings"].tap()
+        stockRow(app, "AAA").tap()
+        XCTAssertTrue(app.navigationBars["AAA"].waitForExistence(timeout: 5), "a holding opens its stock page")
+        app.navigationBars.buttons.firstMatch.tap()
         app.buttons["India"].tap()
-        let rupees = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "₹")).firstMatch
+        let rupees = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "₹")).firstMatch
         XCTAssertTrue(rupees.waitForExistence(timeout: 5), "India shows rupees")
     }
 
@@ -143,7 +179,9 @@ final class SectorsFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-FolioDemo"]
         app.launch()
-        let total = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "$")).firstMatch
+        // The value and gain; the market price of a stock is not private, so it stays.
+        let total = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS '$4,000.00' OR label CONTAINS '+200.00' OR label CONTAINS '$1,000.00'")).firstMatch
         XCTAssertTrue(total.waitForExistence(timeout: 5))
         app.buttons["Hide amounts"].tap()
         XCTAssertFalse(total.exists, "no dollar amount while hidden")
@@ -201,7 +239,7 @@ final class SectorsFlowTests: XCTestCase {
         app.tabBars.buttons["Watchlists"].tap()
         XCTAssertTrue(listRow(app, "Favorites").waitForExistence(timeout: 5))
         listRow(app, "Favorites").tap()
-        XCTAssertTrue(app.staticTexts["MSFT"].waitForExistence(timeout: 5))
+        XCTAssertTrue(stockRow(app, "MSFT").waitForExistence(timeout: 5))
 
         app.buttons["Add stock"].tap()
         app.textFields["Ticker or company"].tap()
@@ -213,11 +251,11 @@ final class SectorsFlowTests: XCTestCase {
         attach(app, "add-stock")
         app.buttons["Done"].tap()
 
-        app.cells.containing(.staticText, identifier: "MSFT").firstMatch.swipeLeft()
+        stockRow(app, "MSFT").swipeLeft()
         XCTAssertTrue(app.buttons["Remove"].waitForExistence(timeout: 3))
         attach(app, "swipe")
         app.buttons["Unstar"].tap()
-        app.staticTexts["MSFT"].tap()
+        stockRow(app, "MSFT").tap()
         XCTAssertTrue(app.navigationBars["MSFT"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Add to watchlist"].waitForExistence(timeout: 5))
         attach(app, "stock-from-list")
@@ -278,6 +316,7 @@ final class SectorsFlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Broad market, 2 ETFs")).firstMatch.tap()
         let etf = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "DDD")).firstMatch
         XCTAssertTrue(etf.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["AI analysis of this type"].exists)
         attach(app, "etf-type")
         etf.tap()
         XCTAssertTrue(app.buttons["Price and figures"].waitForExistence(timeout: 5))

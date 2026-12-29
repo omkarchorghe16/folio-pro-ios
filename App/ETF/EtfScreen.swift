@@ -25,16 +25,12 @@ private struct EtfContent: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            MarketPicker(allowed: environment.switches.markets(for: "etfs", of: WatchlistMarket.self),
-                         selection: Binding(get: { model.market }, set: { market in Task { await model.select(market: market) } }),
-                         title: \.title) { market in Task { await model.select(market: market) } }
-
-            content
-        }
+        content
         .background(Theme.background)
         .navigationTitle("ETFs")
         .navigationBarTitleDisplayMode(.inline)
+        .marketSwitch(environment.switches.markets(for: "etfs", of: WatchlistMarket.self),
+                      selection: Binding(get: { model.market }, set: { market in Task { await model.select(market: market) } }), title: \.title)
         .reorderMode(isAvailable: model.canReorderTypes && !model.catalog.categories.isEmpty)
         .toolbar {
             // Only the admin account may change the shared ETF types.
@@ -112,36 +108,33 @@ private struct EtfTypeScreen: View {
     let typeID: Int
     @State private var opened: AnalysisSubject?
     @State private var saving: SaveRequest?
+    @AppStorage("folio.watchlistFigure") private var figureLabel = ""
 
     var body: some View {
         List {
             if let type = model.type(typeID) {
                 Section {
-                    Button {
-                        opened = .etfType(name: type.name, market: model.market, symbols: model.etfs(in: type).map(\.symbol))
-                    } label: {
-                        Label("AI analysis of this type", systemImage: "sparkles")
-                    }
-                    .listRowBackground(Theme.panel)
-                }
-                Section {
                     ForEach(model.etfs(in: type)) { etf in
-                        HStack {
-                            Button {
-                                opened = .etf(StockRef(market: model.market, symbol: etf.symbol, name: etf.name ?? etf.symbol),
-                                              types: model.typeNames(of: etf))
-                            } label: {
-                                WatchlistRow(item: WatchlistItem(id: etf.id, symbol: etf.symbol, name: etf.name ?? etf.symbol),
-                                             quote: model.quotes[etf.symbol],
-                                             currency: model.market == .us ? "USD" : "INR", isLoading: model.isUpdatingPrices)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
+                        HStack(spacing: 4) {
                             let stock = StockRef(market: model.market, symbol: etf.symbol, name: etf.name ?? etf.symbol)
-                            AddToWatchlistButton(stock: stock) { saving = SaveRequest(stock: stock) }
+                            let figures = RowFigure.day(model.quotes[etf.symbol])
+                            let figure = RowFigure.shown(figureLabel, in: figures)
+                            WatchlistRow(item: WatchlistItem(id: etf.id, symbol: etf.symbol, name: stock.name),
+                                         quote: model.quotes[etf.symbol], currency: model.market == .us ? "USD" : "INR",
+                                         isLoading: model.isUpdatingPrices, figure: figure) {
+                                opened = .etf(stock, types: model.typeNames(of: etf))
+                            } nextFigure: {
+                                figureLabel = RowFigure.next(after: figure?.label ?? "", in: figures)
+                            }
                             StarButton(isOn: etf.favorite, name: etf.symbol) { Task { await model.toggleFavorite(etf: etf) } }
                         }
-                        .listRowBackground(Theme.panel)
+                        .compactRow()
+                        .swipeActions(allowsFullSwipe: false) {
+                            Button("Add to a watchlist", systemImage: "plus") {
+                                saving = SaveRequest(stock: StockRef(market: model.market, symbol: etf.symbol, name: etf.name ?? etf.symbol))
+                            }
+                            .tint(Theme.primary)
+                        }
                     }
                     .onMove { source, destination in Task { await model.moveEtfs(in: type, from: source, to: destination) } }
                     if type.etfIds.isEmpty {
@@ -152,7 +145,17 @@ private struct EtfTypeScreen: View {
                 }
             }
         }
+        .listStyle(.plain)
         .themedScroll()
+        .toolbar {
+            if let type = model.type(typeID) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("AI analysis of this type", systemImage: "sparkles") {
+                        opened = .etfType(name: type.name, market: model.market, symbols: model.etfs(in: type).map(\.symbol))
+                    }
+                }
+            }
+        }
         .reorderMode(isAvailable: (model.type(typeID)?.etfIds.count ?? 0) > 1)
         .navigationTitle(model.type(typeID)?.name ?? "ETF type")
         .navigationBarTitleDisplayMode(.inline)

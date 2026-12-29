@@ -32,20 +32,21 @@ private struct SearchContent: View {
         List {
             ForEach(model.matches) { match in
                 NavigationLink(value: match) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack {
-                            Text(match.symbol).font(.headline)
-                            Text(match.market.title).font(.caption).foregroundStyle(Theme.accent)
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 6) {
+                            Text(match.symbol).font(.subheadline.weight(.semibold))
+                            Text(match.market.title).font(.caption2).foregroundStyle(Theme.accent)
                         }
-                        Text(match.name).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(2)
+                        Text(match.name).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
             }
             if let note = model.note {
-                Text(note).foregroundStyle(Theme.muted).listRowBackground(Theme.panel)
+                Text(note).foregroundStyle(Theme.muted).compactRow()
             }
         }
+        .listStyle(.plain)
         .themedScroll()
         .overlay {
             if model.query.isEmpty {

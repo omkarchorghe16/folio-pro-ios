@@ -26,11 +26,11 @@ private struct SettingsContent: View {
                     Text(error).foregroundStyle(Theme.negative)
                     if !model.isLoaded { Button("Retry") { Task { await model.load() } } }
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
             }
             Section {
                 choice("Market to show first", \.defaultMarket, [("US", "US"), ("INDIA", "India")])
-                Toggle("Hide amounts when the app opens", isOn: binding(\.hideAmounts))
+                Toggle("Hide amounts when the app opens, and on the widget", isOn: binding(\.hideAmounts))
                     .frame(minHeight: 44)
                 choice("Date format", \.dateFormat, [("DMY", "19 Dec 2026"), ("MDY", "Dec 19, 2026"), ("ISO", "2026-12-19")])
                 choice("Number format", \.numberFormat, [("AUTO", "Automatic"), ("INTERNATIONAL", "1,234,567"), ("INDIAN", "12,34,567")])
@@ -39,13 +39,16 @@ private struct SettingsContent: View {
             } footer: {
                 Text("Saved with your account, so they follow you to the web app and every device.")
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
             .disabled(!model.isLoaded)
         }
         .themedScroll()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .task { if !model.isLoaded { await model.load() } }
+        .onChange(of: model.preferences.hideAmounts) { _, hidden in
+            if model.isLoaded, !environment.settings.useDemoData { environment.widget.setAmountsHidden(hidden) }
+        }
     }
 
     private func binding(_ path: WritableKeyPath<Preferences, Bool>) -> Binding<Bool> {

@@ -29,7 +29,6 @@ private struct ScreenerContent: View {
 
     var body: some View {
         List {
-            marketSection
             filtersSection
             findSection
             resultSections
@@ -38,6 +37,8 @@ private struct ScreenerContent: View {
         .background(Theme.background)
         .navigationTitle("Stock screener")
         .navigationBarTitleDisplayMode(.inline)
+        .marketSwitch(environment.switches.markets(for: "stocks", of: ResearchMarket.self),
+                      selection: Binding(get: { model.filters.market }, set: { market in Task { await model.setMarket(market) } }), title: \.title)
         .saveToWatchlistPopup($saving)
         .navigationDestination(item: $opened) { StockScreen(stock: $0) }
         .task {
@@ -52,15 +53,6 @@ private struct ScreenerContent: View {
 
     // MARK: Filters
 
-    private var marketSection: some View {
-        Section {
-            MarketPicker(allowed: environment.switches.markets(for: "stocks", of: ResearchMarket.self),
-                         selection: Binding(get: { model.filters.market }, set: { market in Task { await model.setMarket(market) } }),
-                         title: \.title, select: { market in Task { await model.setMarket(market) } }, padded: false)
-            .listRowBackground(Theme.panel)
-        }
-    }
-
     private var filtersSection: some View {
         Section {
             Button {
@@ -68,7 +60,7 @@ private struct ScreenerContent: View {
             } label: {
                 HStack {
                     Text(model.filters.chosenCount == 0 ? "Filters: any listed company" : "Filters: \(model.filters.chosenCount) chosen")
-                        .font(.headline)
+                        .font(.subheadline.weight(.semibold))
                     Spacer()
                     Image(systemName: filtersOpen ? "chevron.up" : "chevron.down").foregroundStyle(Theme.muted)
                 }
@@ -78,7 +70,7 @@ private struct ScreenerContent: View {
             .buttonStyle(.plain)
             .accessibilityValue(filtersOpen ? "Expanded" : "Collapsed")
             .accessibilityHint("Shows or hides the filters")
-            .listRowBackground(Theme.panel)
+            .compactRow()
             if filtersOpen {
                 filterRows
             }
@@ -100,10 +92,10 @@ private struct ScreenerContent: View {
         TextField("Other wishes, such as cash rich", text: Binding(get: { model.filters.idea }, set: { model.setIdea($0) }))
             .textInputAutocapitalization(.sentences)
             .accessibilityLabel("Other wishes")
-            .listRowBackground(Theme.panel)
+            .compactRow()
         if model.filters.chosenCount > 0 {
             Button("Clear filters", role: .destructive) { Task { await model.clearFilters() } }
-                .listRowBackground(Theme.panel)
+                .compactRow()
         }
     }
 
@@ -113,7 +105,7 @@ private struct ScreenerContent: View {
             ForEach(options, id: \.self) { Text($0).tag($0) }
         }
         .pickerStyle(.menu)
-        .listRowBackground(Theme.panel)
+        .compactRow()
     }
 
     // MARK: Asking
@@ -131,7 +123,8 @@ private struct ScreenerContent: View {
                 } label: {
                     Label("Find stocks", systemImage: "sparkles")
                         .labelStyle(.titleAndIcon) // a list's own label style keeps room for an icon column
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 32)
                 }
                 .buttonStyle(.borderedProminent)
             }
@@ -141,7 +134,7 @@ private struct ScreenerContent: View {
         } footer: {
             Text("AI-generated lists and figures can be wrong. Check them before you act.")
         }
-        .listRowBackground(Theme.panel)
+        .compactRow()
     }
 
     // MARK: Results
@@ -150,9 +143,9 @@ private struct ScreenerContent: View {
         if let shown = model.shown {
             Section {
                 Text(caption(shown)).font(.caption).foregroundStyle(Theme.muted)
-                if !shown.summary.isEmpty { Text(shown.summary) }
+                if !shown.summary.isEmpty { ExpandableText(text: shown.summary) }
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
 
             Section("Stocks that fit (\(shown.stocks.count))") {
                 if shown.stocks.isEmpty {
@@ -161,16 +154,16 @@ private struct ScreenerContent: View {
                 ForEach(shown.stocks) { stock in
                     row(stock, market: shown.market)
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
             }
             if !shown.notes.isEmpty {
-                Section("Notes") { Text(shown.notes) }.listRowBackground(Theme.panel)
+                Section("Notes") { ExpandableText(text: shown.notes) }.compactRow()
             }
         } else if !model.isLoadingSaved && !model.isScreening {
             Section {
                 Text("No saved screen for these filters. Use Find stocks to ask for one.").foregroundStyle(Theme.muted)
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
         }
     }
 
@@ -181,20 +174,19 @@ private struct ScreenerContent: View {
 
     @ViewBuilder private func row(_ stock: ScreenerStock, market: ResearchMarket) -> some View {
         let reference = stock.reference(market: market)
-        let text = VStack(alignment: .leading, spacing: 4) {
-            Text(stock.name.isEmpty ? stock.symbol : stock.name).font(.headline)
-            Text(stock.symbol).font(.caption).foregroundStyle(Theme.muted)
-            if !stock.place.isEmpty { Text(stock.place).font(.caption).foregroundStyle(Theme.muted) }
-            if !stock.figures.isEmpty { Text(stock.figures).font(.subheadline) }
-            if !stock.reason.isEmpty { Text(stock.reason).font(.subheadline).foregroundStyle(Theme.muted) }
+        let place = [stock.symbol, stock.place].filter { !$0.isEmpty }.joined(separator: " · ")
+        let text = VStack(alignment: .leading, spacing: 1) {
+            Text(stock.name.isEmpty ? stock.symbol : stock.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+            Text(place).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+            if !stock.figures.isEmpty { Text(stock.figures).font(.caption).lineLimit(1) }
+            if !stock.reason.isEmpty { Text(stock.reason).font(.caption).foregroundStyle(Theme.muted).lineLimit(2) }
         }
         if let reference {
             HStack {
                 Button { opened = reference } label: {
                     HStack {
                         text
-                        Spacer()
-                        Image(systemName: "chevron.right").foregroundStyle(Theme.muted)
+                        Spacer(minLength: 0)
                     }
                     .contentShape(Rectangle())
                 }

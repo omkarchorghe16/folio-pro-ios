@@ -16,4 +16,8 @@ BIN="$(swift build --sdk "$SDK" --triple "$TARGET" --scratch-path "$SCRATCH" --s
 # shellcheck disable=SC2046
 xcrun swiftc -typecheck -parse-as-library -swift-version 6 -sdk "$SDK" -target "$TARGET" -I "$BIN" -I "$BIN/Modules" \
   $(find App -name '*.swift')
+# The widget is a program of its own (its own @main), with the app's colors.
+# shellcheck disable=SC2046
+xcrun swiftc -typecheck -parse-as-library -swift-version 6 -sdk "$SDK" -target "$TARGET" -I "$BIN" -I "$BIN/Modules" \
+  App/Theme.swift $(find Widget -name '*.swift')
 echo "ios compile check: ok"

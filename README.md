@@ -16,6 +16,7 @@ Status: the shell, environments, Sectors, Watchlists and Portfolio (read only) w
 | Check the app compiles for iOS | `bash scripts/check-ios-compile.sh` | Needs only Xcode's iOS SDK |
 | Generate the Xcode project | `xcodegen` | Creates `FolioPro.xcodeproj` from `project.yml` (not committed) |
 | Run on my iPhone | open `FolioPro.xcodeproj`, pick the phone, press Run | One-time setup: [docs/setup-and-run.md](docs/setup-and-run.md) |
+| Install the latest version on my iPhone over Wi-Fi | double-click `Install on iPhone.command` | Same as `bash scripts/install-on-iphone.sh`; details in [docs/setup-and-run.md](docs/setup-and-run.md) |
 | Point the app at my backends | More, Environment, Dev address | Your Mac's `name.local:8090`; the Mac's dev stack must be running |
 | Read the real backends once | `FOLIO_LIVE=1 FOLIO_DEV_HOST=<mac>:8090 swift test --filter LiveSectorsTests` | Read-only |
 | Check the docs | `bash scripts/check-docs.sh` | Also run by the pipeline |

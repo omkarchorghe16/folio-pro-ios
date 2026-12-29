@@ -29,7 +29,21 @@ The app is installed from Xcode onto your own iPhone. This needs no paid Apple a
 3. Choose your iPhone at the top and press Run. Allow the local network prompt on the first launch.
 4. In the app: More, Environment, Test connection.
 
-A free Apple ID signs the app for 7 days. After that, press Run again from Xcode to reinstall; your settings stay.
+## Install the latest version without Xcode or a cable
+
+After the one-time setups above and a first install, double-click **Install on iPhone.command** in this folder (or run
+`bash scripts/install-on-iphone.sh`). It builds what is in the folder and installs it over Wi-Fi: the iPhone must be unlocked and on
+the same Wi-Fi as the Mac. Your sign in, settings and saved data stay. `--check` builds and signs without installing. With more than
+one iPhone, set `FOLIO_IPHONE` to its name.
+
+A free Apple ID signs the app for 7 days; run it again before then. Why not a file or a link: an iPhone cannot open a DMG (a Mac
+format), and it installs an IPA from a link only with a distribution profile, which needs the paid Apple Developer Program. With that
+program, TestFlight gives a link that works without the Mac.
+
+## Home Screen widget
+
+Hold an empty spot of the Home Screen, tap Edit, Add Widget, and search for Folio Pro. It shows the figures of the last time the
+app loaded the portfolio. To hide the amounts: More, Settings, **Hide amounts when the app opens, and on the widget**.
 
 ## Without the Mac
 
@@ -41,7 +55,7 @@ The app keeps working while the Mac, its server and its database are off, but on
 3. New prices, new AI analyses, every change and the first sign in need the Mac. So does renewing the sign in, but the saved data
    stays readable as long as you do not sign out.
 
-With a free Apple ID the app itself stops opening after 7 days until you press Run again from Xcode, on or offline. With a paid
+With a free Apple ID the app itself stops opening after 7 days until you install it again (see above), on or offline. With a paid
 Apple Developer account that is a year.
 
 ## Simulator
@@ -57,7 +71,7 @@ The Simulator shares the Mac's network, but iOS refuses to resolve the Mac's `.l
 | "Server could not be reached" | The phone and Mac are on different Wi-Fi networks, the stack is not running, or the address is wrong. Open the address in the phone's Safari. |
 | Local network prompt was refused | Settings, Folio Pro, Local Network: switch on. |
 | "iOS 18.5 is not installed" from `xcodebuild` | Download the iOS platform in Xcode (step 3). Until then `bash scripts/check-ios-compile.sh` checks the code. |
-| App stops opening after a week | The free signing expired: run it again from Xcode. |
+| App stops opening after a week | The free signing expired: double-click **Install on iPhone.command**. |
 
 ## Environments
 

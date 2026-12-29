@@ -31,15 +31,11 @@ private struct SectorsContent: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            MarketPicker(allowed: environment.switches.markets(for: "sectors", of: ResearchMarket.self), selection: marketBinding,
-                         title: \.title) { market in Task { await model.select(market: market) } }
-
-            content
-        }
+        content
         .background(Theme.background)
         .navigationTitle("Sectors")
         .navigationBarTitleDisplayMode(.inline)
+        .marketSwitch(environment.switches.markets(for: "sectors", of: ResearchMarket.self), selection: marketBinding, title: \.title)
         .reorderMode(isAvailable: !model.sectors.isEmpty)
         .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }
         .task { if model.state == .idle { await model.load() } }
@@ -82,7 +78,7 @@ private struct SectorsContent: View {
                 } open: {
                     opened = .sector(id: sector.id, name: sector.name, market: model.market)
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
             }
             .onMove { source, destination in Task { await model.move(from: source, to: destination) } }
         }

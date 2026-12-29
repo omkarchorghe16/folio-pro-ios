@@ -36,15 +36,15 @@ private struct NotesContent: View {
                     if model.notes == nil { Button("Retry") { Task { await model.load() } } }
                 }
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
             if model.notes == nil, model.error == nil {
-                ProgressView("Loading your notes…").listRowBackground(Theme.panel)
+                ProgressView("Loading your notes…").compactRow()
             }
             if model.notes != nil, model.shown(kind).isEmpty {
-                Text(kind == .note ? "No notes yet." : "No to-do lists yet.").foregroundStyle(Theme.muted).listRowBackground(Theme.panel)
+                Text(kind == .note ? "No notes yet." : "No to-do lists yet.").foregroundStyle(Theme.muted).compactRow()
             }
             ForEach(model.shown(kind)) { note in
-                Section { card(note) }.listRowBackground(Theme.panel)
+                Section { card(note) }.compactRow()
             }
         }
         .themedScroll()

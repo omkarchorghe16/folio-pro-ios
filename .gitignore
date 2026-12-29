@@ -10,3 +10,5 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 .DS_Store
+Config/Widget-Info.plist
+Config/*.entitlements

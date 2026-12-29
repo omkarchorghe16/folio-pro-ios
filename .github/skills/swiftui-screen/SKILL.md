@@ -18,6 +18,8 @@ first. Copy the closest existing screen.
    action. Optimistic changes (a favorite star) revert and report on failure.
 3. **Screen (app).** A `<Name>Screen` that reads only the view model: loading, content, empty and error with Retry,
    pull to refresh, `.task { await model.load() }`. Add navigation in the tab or list that opens it.
+   Lay it out by the Density section of `swiftui-design-system.instructions.md`: low rows, controls in the navigation bar,
+   details one tap away. Do not copy the web page's layout.
 4. **Previews.** `#Preview` for each state using fixture data from the package.
 5. **Tests.** View model tests with a fake service (loading, loaded, empty, failed, an action and its revert). UI tests for
    a main path when the screen is a main path.
@@ -28,6 +30,7 @@ first. Copy the closest existing screen.
 
 - [ ] All four states are previewed and reachable.
 - [ ] `swift test` passes and the app target builds for iOS.
+- [ ] A list shows at least nine rows on a 6.1-inch phone, and the main figure is visible without scrolling.
 - [ ] No URL, `URLSession` or color literal in a screen.
 - [ ] VoiceOver labels and Dynamic Type checked in a preview.
 

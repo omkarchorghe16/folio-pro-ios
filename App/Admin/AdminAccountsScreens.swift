@@ -29,7 +29,7 @@ struct AdminAccountsLinks: View {
         } label: {
             Label(title, systemImage: icon)
         }
-        .listRowBackground(Theme.panel)
+        .compactRow()
     }
 }
 
@@ -47,8 +47,8 @@ struct PeopleScreen: View {
 
     var body: some View {
         List {
-            if let error = model.error { Text(error).foregroundStyle(Theme.negative).listRowBackground(Theme.panel) }
-            if let notice = model.notice { Text(notice).foregroundStyle(Theme.positive).listRowBackground(Theme.panel) }
+            if let error = model.error { Text(error).foregroundStyle(Theme.negative).compactRow() }
+            if let notice = model.notice { Text(notice).foregroundStyle(Theme.positive).compactRow() }
             Section {
                 ForEach(model.people) { person in
                     VStack(alignment: .leading, spacing: 6) {
@@ -62,7 +62,7 @@ struct PeopleScreen: View {
                             Button("Delete", role: .destructive) { deleting = person }
                         }
                         .font(.subheadline)
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.compact)
                     }
                     .padding(.vertical, 4)
                     .accessibilityElement(children: .contain)
@@ -77,7 +77,7 @@ struct PeopleScreen: View {
             } header: {
                 Text("\(model.total) \(model.total == 1 ? "person" : "people"), newest first")
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
         }
         .themedScroll()
         .searchable(text: $model.search, prompt: "Name or email")
@@ -165,8 +165,8 @@ struct AdminAdminsScreen: View {
 
     var body: some View {
         List {
-            if let error = model.error { Text(error).foregroundStyle(Theme.negative).listRowBackground(Theme.panel) }
-            if let notice = model.notice { Text(notice).foregroundStyle(Theme.positive).listRowBackground(Theme.panel) }
+            if let error = model.error { Text(error).foregroundStyle(Theme.negative).compactRow() }
+            if let notice = model.notice { Text(notice).foregroundStyle(Theme.positive).compactRow() }
             Section {
                 ForEach(model.admins) { admin in
                     VStack(alignment: .leading, spacing: 6) {
@@ -181,14 +181,14 @@ struct AdminAdminsScreen: View {
                                 if admin.isActive { switchingOff = admin } else { Task { await model.setEnabled(admin, true) } }
                             }
                         }
-                        .font(.subheadline).buttonStyle(.bordered)
+                        .font(.subheadline).buttonStyle(.compact)
                     }
                     .padding(.vertical, 4)
                     .accessibilityElement(children: .contain)
                 }
                 if model.admins.isEmpty && !model.isLoading { Text("No admin accounts.").foregroundStyle(Theme.muted) }
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
         }
         .themedScroll()
         .navigationTitle("Admin accounts")
@@ -301,8 +301,8 @@ struct PageAccessScreen: View {
 
     var body: some View {
         List {
-            if let error = model.error { Text(error).foregroundStyle(Theme.negative).listRowBackground(Theme.panel) }
-            if let notice = model.notice { Text(notice).foregroundStyle(Theme.positive).listRowBackground(Theme.panel) }
+            if let error = model.error { Text(error).foregroundStyle(Theme.negative).compactRow() }
+            if let notice = model.notice { Text(notice).foregroundStyle(Theme.positive).compactRow() }
             ForEach(model.pages) { page in
                 Section(page.label) {
                     ForEach(AccessRole.allCases) { role in
@@ -319,9 +319,9 @@ struct PageAccessScreen: View {
                         }
                     }
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
             }
-            if model.pages.isEmpty && !model.isLoading { Text("No pages.").foregroundStyle(Theme.muted).listRowBackground(Theme.panel) }
+            if model.pages.isEmpty && !model.isLoading { Text("No pages.").foregroundStyle(Theme.muted).compactRow() }
         }
         .themedScroll()
         .navigationTitle("Page access")
@@ -355,7 +355,7 @@ struct SiteEditorScreen: View {
 
     var body: some View {
         Form {
-            if let error = model.error { Section { Text(error).foregroundStyle(Theme.negative) }.listRowBackground(Theme.panel) }
+            if let error = model.error { Section { Text(error).foregroundStyle(Theme.negative) }.compactRow() }
             Section {
                 row("Company name", $model.draft.legalName)
                 row("Registration number", $model.draft.registration)
@@ -368,7 +368,7 @@ struct SiteEditorScreen: View {
             } footer: {
                 Text("Shown on the About page. A detail left empty is hidden.")
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
             Section {
                 row("Android app link", $model.draft.androidUrl, keyboard: .URL)
                 row("iPhone app link", $model.draft.iosUrl, keyboard: .URL)
@@ -377,19 +377,19 @@ struct SiteEditorScreen: View {
             } footer: {
                 Text("Each link is drawn as a QR code on the web About page.")
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
             Section {
                 Toggle("Registration is open", isOn: $model.draft.registrationOpen).frame(minHeight: 44)
             } footer: {
                 Text("Closed, nobody new can register. People who have an account can still sign in.")
             }
-            .listRowBackground(Theme.panel)
-            if let message = model.message { Section { Text(message).foregroundStyle(Theme.positive) }.listRowBackground(Theme.panel) }
+            .compactRow()
+            if let message = model.message { Section { Text(message).foregroundStyle(Theme.positive) }.compactRow() }
             Section {
                 Button(model.isSaving ? "Saving…" : "Save details") { Task { await model.save() } }
                     .disabled(!model.hasChanges || model.isSaving)
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
         }
         .themedScroll()
         .scrollDismissesKeyboard(.interactively)

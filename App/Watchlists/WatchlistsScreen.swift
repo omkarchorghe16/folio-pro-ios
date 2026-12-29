@@ -34,16 +34,11 @@ private struct WatchlistsContent: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            MarketPicker(allowed: environment.switches.watchlistMarkets(), selection: marketBinding, title: \.title) { market in
-                Task { await model.select(market: market) }
-            }
-
-            content
-        }
+        content
         .background(Theme.background)
         .navigationTitle("Watchlists")
         .navigationBarTitleDisplayMode(.inline)
+        .marketSwitch(environment.switches.watchlistMarkets(), selection: marketBinding, title: \.title, replacesTitle: true)
         .reorderMode(isAvailable: model.lists.count > 1)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -89,9 +84,9 @@ private struct WatchlistsContent: View {
                 HStack(spacing: Theme.spacing) {
                     NavigationLink(value: WatchlistRoute(id: list.id)) {
                         HStack {
-                            Text(list.name).font(.headline)
+                            Text(list.name).font(.subheadline.weight(.semibold))
                             Spacer(minLength: 8)
-                            Text("\(list.items.count)").foregroundStyle(Theme.muted).monospacedDigit()
+                            Text("\(list.items.count)").font(.footnote).foregroundStyle(Theme.muted).monospacedDigit()
                         }
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
@@ -110,7 +105,7 @@ private struct WatchlistsContent: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(list.isFavorite ? "Remove \(list.name) from favorites" : "Add \(list.name) to favorites")
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
             }
             .onMove { source, destination in Task { await model.moveLists(from: source, to: destination) } }
         }
@@ -139,17 +134,29 @@ private struct WatchlistRoute: Hashable { let id: Int }
 
 private struct WatchlistStocksScreen: View {
     let model: WatchlistsViewModel
-    let listID: Int
+    /// The list shown; the menu of the title changes it.
+    @State private var listID: Int
+    @State private var opened: StockRef?
+    @AppStorage("folio.watchlistFigure") private var figureLabel = ""
     @State private var adding: AddStockViewModel?
     @State private var removes: WatchlistItem?
     @State private var showsTable = false
     @Environment(AppEnvironmentModel.self) private var environment
 
+    init(model: WatchlistsViewModel, listID: Int) {
+        self.model = model
+        _listID = State(initialValue: listID)
+    }
+
     private var list: Watchlist? { model.lists.first { $0.id == listID } }
 
     var body: some View {
         Group {
-            if let list { if showsTable { WatchlistTableView(model: model, list: list) } else { stocks(of: list) } } else { ContentUnavailableView("This list is gone", systemImage: "tray") }
+            if let list {
+                if showsTable { WatchlistTableView(model: model, list: list) } else { stocks(of: list) }
+            } else {
+                ContentUnavailableView("This list is gone", systemImage: "tray")
+            }
         }
         .background(Theme.background)
         .navigationTitle(list?.name ?? "Watchlist")
@@ -157,19 +164,26 @@ private struct WatchlistStocksScreen: View {
         .toolbar {
             if let list {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(showsTable ? "Show as a list" : "Show as a table", systemImage: showsTable ? "list.bullet" : "tablecells") {
-                        showsTable.toggle()
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
                     Button("Add stock", systemImage: "plus") { openAdd(list) }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(list.isFavorite ? "Remove list from favorites" : "Make list a favorite",
-                           systemImage: list.isFavorite ? "star.fill" : "star") { Task { await model.toggleFavorite(list: list) } }
+                    Menu("List options", systemImage: "ellipsis.circle") {
+                        Button(showsTable ? "Show as a list" : "Show as a table", systemImage: showsTable ? "list.bullet" : "tablecells") {
+                            showsTable.toggle()
+                        }
+                        Button(list.isFavorite ? "Remove list from favorites" : "Make list a favorite",
+                               systemImage: list.isFavorite ? "star.slash" : "star") { Task { await model.toggleFavorite(list: list) } }
+                    }
                 }
             }
         }
+        .toolbarTitleMenu {
+            if model.lists.count > 1 {
+                Picker("Watchlist", selection: $listID) { ForEach(model.lists) { Text($0.name).tag($0.id) } }
+            }
+        }
+        .navigationDestination(item: $opened) { StockScreen(stock: $0) }
+        .onChange(of: listID) { if let list { model.select(list: list) } }
         .onAppear {
             if let list { model.select(list: list) }
             Task { await model.load() }
@@ -191,14 +205,17 @@ private struct WatchlistStocksScreen: View {
         List {
             Section {
                 if list.items.isEmpty {
-                    Text("No stocks in this list yet. Use + to add one.").foregroundStyle(Theme.muted).listRowBackground(Theme.panel)
+                    Text("No stocks in this list yet. Use + to add one.").foregroundStyle(Theme.muted).compactRow()
                 }
                 ForEach(list.sortedItems) { item in
-                    NavigationLink(value: StockRef(market: list.market,
-                                                   symbol: WatchlistSymbol.normalized(item.symbol, market: list.market),
-                                                   name: item.name)) {
-                        WatchlistRow(item: item, quote: model.quote(for: item), currency: list.currency,
-                                     isLoading: model.isUpdatingPrices, extras: model.extras(for: item))
+                    let figures = model.figures(for: item)
+                    let figure = RowFigure.shown(figureLabel, in: figures)
+                    WatchlistRow(item: item, quote: model.quote(for: item), currency: list.currency, isLoading: model.isUpdatingPrices,
+                                 figure: figure, showsRange: model.tableColumns.contains { $0.key == WeekRange.columnKey }) {
+                        opened = StockRef(market: list.market, symbol: WatchlistSymbol.normalized(item.symbol, market: list.market),
+                                          name: item.name)
+                    } nextFigure: {
+                        figureLabel = RowFigure.next(after: figure?.label ?? "", in: figures)
                     }
                     .swipeActions(allowsFullSwipe: false) {
                         Button("Remove", systemImage: "trash") { removes = item }
@@ -208,10 +225,11 @@ private struct WatchlistStocksScreen: View {
                         }
                         .tint(Theme.primary)
                     }
-                    .listRowBackground(Theme.panel)
+                    .compactRow()
                 }
             } header: {
-                Text("\(list.items.count) \(list.items.count == 1 ? "stock" : "stocks") · \(list.currency)")
+                CompactHeader(title: "\(list.items.count) \(list.items.count == 1 ? "stock" : "stocks") · \(list.currency)",
+                              detail: list.items.first.flatMap { RowFigure.shown(figureLabel, in: model.figures(for: $0))?.label })
             } footer: {
                 if model.priceError != nil || model.actionMessage != nil {
                     VStack(alignment: .leading, spacing: 6) {

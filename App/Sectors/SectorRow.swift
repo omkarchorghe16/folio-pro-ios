@@ -29,7 +29,7 @@ struct SectorRow: View {
     /// Only the name: the description and the saved analyses are on the sector's own page.
     private var details: some View {
         Text(sector.name)
-            .font(.headline)
+            .font(.subheadline.weight(.semibold))
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
     }

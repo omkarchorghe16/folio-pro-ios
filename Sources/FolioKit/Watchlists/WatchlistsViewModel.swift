@@ -1,13 +1,6 @@
 import Foundation
 import Observation
 
-/// One chosen column under a row's price: its label and text, or the 52-week range, which the row draws as a bar.
-public struct WatchlistExtra: Equatable, Sendable {
-    public let label: String
-    public let value: String
-    public let range: WeekRange?
-}
-
 @MainActor @Observable
 public final class WatchlistsViewModel {
     public enum State: Equatable, Sendable {
@@ -38,7 +31,7 @@ public final class WatchlistsViewModel {
     private let marketData: any MarketDataServicing
     private let repollDelay: Duration
     private let columnPreferences: (any ColumnPreferencesServicing)?
-    /// The first columns the person chose that the row does not show already, in order; each row shows these under its price.
+    /// The first columns the person chose that the row does not show already, in order; a tap on a row's badge goes through these.
     public private(set) var extraColumns: [WatchlistColumn] = []
     /// Every column the person chose, in order, for the table view.
     public private(set) var chosenKeys: [String] = WatchlistColumn.defaultKeys
@@ -61,12 +54,11 @@ public final class WatchlistsViewModel {
     /// The 52-week range of a stock; nil while the price, the low or the high is missing.
     public func weekRange(for item: WatchlistItem) -> WeekRange? { WeekRange(quote: quote(for: item)) }
 
-    /// The extra values of a row, in the order of the person's columns; empty without chosen columns.
-    public func extras(for item: WatchlistItem) -> [WatchlistExtra] {
-        guard let quote = quote(for: item) else { return [] }
-        return extraColumns.map { column in
-            WatchlistExtra(label: column.label, value: column.text(quote.extras[column.key], market: market),
-                           range: column.key == WeekRange.columnKey ? WeekRange(quote: quote) : nil)
+    /// What the badge of a row can show: the day's change, then the person's own columns (the 52-week range is drawn in the row).
+    public func figures(for item: WatchlistItem) -> [RowFigure] {
+        let quote = quote(for: item)
+        return RowFigure.day(quote) + extraColumns.filter { $0.key != WeekRange.columnKey }.map { column in
+            RowFigure(label: column.label, text: column.text(quote?.extras[column.key], market: market))
         }
     }
 

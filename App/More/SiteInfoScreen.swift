@@ -39,12 +39,12 @@ struct SiteInfoScreen: View {
                     Text(SiteInfo.headline).font(.title3.weight(.semibold))
                     Text(SiteInfo.intro).foregroundStyle(Theme.muted)
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
             }
             Section {
                 ForEach(page.paragraphs, id: \.self) { Text($0) }
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
             if page == .about {
                 Section("Why Folio Pro") {
                     ForEach(SiteInfo.points) { point in
@@ -55,18 +55,18 @@ struct SiteInfoScreen: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
             }
             if let site = model?.site, !site.contactLines.isEmpty, page == .about || page == .privacy {
                 Section("Contact") {
                     ForEach(site.contactLines, id: \.label) { LabeledContent($0.label, value: $0.value) }
                 }
-                .listRowBackground(Theme.panel)
+                .compactRow()
             }
             Section {
                 Text("Folio Pro is a research aid. Nothing in it is investment advice.").font(.footnote).foregroundStyle(Theme.muted)
             }
-            .listRowBackground(Theme.panel)
+            .compactRow()
         }
         .themedScroll()
         .navigationTitle(page.rawValue)
