@@ -48,28 +48,33 @@ extension AnalysisReport {
     }
 
     private static func parts(_ titles: String...) -> [Place] { titles.map(Place.part) }
+    /// Not a chain of `+`: the older Swift compiler of the pipeline takes too long to type-check one.
+    private static func joined(_ groups: [Place]...) -> [Place] { groups.flatMap { $0 } }
 
-    static let stockOrder: [Place] = parts("Summary", "The business", "Verdict", "Key facts", "Revenue split", "Order book")
-        + [.open(.business)] + parts("Fundamentals") + [.open(.numbers)]
-        + parts("Strengths", "Weaknesses", "Peers") + [.open(.position)]
-        + parts("Valuation", "Share price") + [.open(.price)]
-        + parts("What moves it", "Outlook") + [.open(.growth)]
-        + parts("Risks") + [.open(.risk), .open(.more)] + parts("Research further", "Watch", "Notes")
+    static let stockOrder: [Place] = joined(
+        parts("Summary", "The business", "Verdict", "Key facts", "Revenue split", "Order book"),
+        [.open(.business)], parts("Fundamentals"), [.open(.numbers)],
+        parts("Strengths", "Weaknesses", "Peers"), [.open(.position)],
+        parts("Valuation", "Share price"), [.open(.price)],
+        parts("What moves it", "Outlook"), [.open(.growth)],
+        parts("Risks"), [.open(.risk), .open(.more)], parts("Research further", "Watch", "Notes"))
 
-    static let sectorOrder: [Place] = parts("Overview", "How it makes money", "Verdict", "Key figures", "Market size", "Segments",
-                                            "Industries", "Value chain")
-        + [.open(.business), .open(.numbers)]
-        + parts("Leading companies", "Global landscape", "Who controls key materials", "Five forces", "Competitive positions",
-                "Typical profitability", "Costs and pricing power", "SWOT")
-        + [.open(.position), .open(.price)]
-        + parts("Cycle", "Demand drivers", "Regulation", "Opportunities", "Risk map") + [.open(.growth)]
-        + parts("Growth drivers", "Risks") + [.open(.risk)]
-        + parts("Policy and developments") + [.open(.more)] + parts("All stocks")
+    static let sectorOrder: [Place] = joined(
+        parts("Overview", "How it makes money", "Verdict", "Key figures", "Market size", "Segments",
+              "Industries", "Value chain"),
+        [.open(.business), .open(.numbers)],
+        parts("Leading companies", "Global landscape", "Who controls key materials", "Five forces", "Competitive positions",
+              "Typical profitability", "Costs and pricing power", "SWOT"),
+        [.open(.position), .open(.price)],
+        parts("Cycle", "Demand drivers", "Regulation", "Opportunities", "Risk map"), [.open(.growth)],
+        parts("Growth drivers", "Risks"), [.open(.risk)],
+        parts("Policy and developments"), [.open(.more)], parts("All stocks"))
 
-    static let etfOrder: [Place] = parts("Summary", "Objective", "Verdict", "Key facts", "Holdings", "Sectors") + [.open(.business), .open(.numbers)]
-        + parts("Alternatives") + [.open(.position)] + parts("Performance") + [.open(.price)]
-        + parts("What moves it") + [.open(.growth)] + parts("Risks") + [.open(.risk)]
-        + parts("Who it suits", "Tax") + [.open(.more)] + parts("Research further", "Avoid", "All stocks", "Notes")
+    static let etfOrder: [Place] = joined(
+        parts("Summary", "Objective", "Verdict", "Key facts", "Holdings", "Sectors"), [.open(.business), .open(.numbers)],
+        parts("Alternatives"), [.open(.position)], parts("Performance"), [.open(.price)],
+        parts("What moves it"), [.open(.growth)], parts("Risks"), [.open(.risk)],
+        parts("Who it suits", "Tax"), [.open(.more)], parts("Research further", "Avoid", "All stocks", "Notes"))
 
     static let etfTypeOrder: [Place] = parts(
         "Summary", "Used for", "What counts", "Verdict", "Category figures", "How it works", "Composition", "Top holdings", "Countries", "Indices",
