@@ -147,8 +147,8 @@ final class SectorsFlowTests: XCTestCase {
         func total(_ text: String) -> XCUIElement {
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
         }
-        XCTAssertTrue(total("$4,000.00").waitForExistence(timeout: 5), "US total: holdings value plus gold")
-        XCTAssertTrue(total("₹4,000.00").exists, "India total value in rupees")
+        XCTAssertTrue(total("$5,108.00").waitForExistence(timeout: 5), "US total: holdings value plus gold")
+        XCTAssertTrue(total("₹5,108.00").exists, "India total value in rupees")
         // The day's movers of both markets, each in its own currency.
         XCTAssertTrue(total("$1,000.00").waitForExistence(timeout: 5) && total("₹1,000.00").exists)
         attach(app, "overview")
@@ -163,9 +163,6 @@ final class SectorsFlowTests: XCTestCase {
         app.buttons["Allocation"].tap()
         XCTAssertTrue(label("By type").waitForExistence(timeout: 3) && label("By sector").exists)
         attach(app, "portfolio-allocation")
-        app.buttons["Growth"].tap()
-        XCTAssertTrue(label("Growth of entries").waitForExistence(timeout: 3))
-        attach(app, "portfolio-growth")
         app.buttons["Holdings"].tap()
         stockRow(app, "AAA").tap()
         XCTAssertTrue(app.navigationBars["AAA"].waitForExistence(timeout: 5), "a holding opens its stock page")
@@ -175,13 +172,52 @@ final class SectorsFlowTests: XCTestCase {
         XCTAssertTrue(rupees.waitForExistence(timeout: 5), "India shows rupees")
     }
 
+    /// The web's Sectors & company size, Rebalance and Performance & risk tabs.
+    @MainActor func testPortfolioShowsSizesRebalanceAndPerformance() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        func text(_ part: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+        }
+        XCTAssertTrue(app.buttons["US"].waitForExistence(timeout: 5))
+        app.buttons["US"].tap()
+        app.buttons["Allocation"].tap()
+        for _ in 0..<4 where !text("Size not set").isHittable { app.swipeUp() }
+        XCTAssertTrue(text("Size not set").exists, "the demo fund's types do not tell its size")
+        attach(app, "portfolio-sizes")
+        for _ in 0..<4 where !app.buttons["Rebalance"].isHittable { app.swipeDown() }
+
+        app.buttons["Rebalance"].tap()
+        XCTAssertTrue(text("Mid cap, 47.4%, No target").waitForExistence(timeout: 5))
+        app.buttons["Targets and limits"].tap()
+        let target = app.textFields["Mid cap %"]
+        XCTAssertTrue(target.waitForExistence(timeout: 3))
+        target.tap()
+        target.typeText("60")
+        attach(app, "portfolio-plan")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(text("Mid cap, 47.4% of 60.0%, Add $264.80").waitForExistence(timeout: 3))
+        attach(app, "portfolio-rebalance")
+        app.swipeUp()
+        attach(app, "portfolio-themes")
+        for _ in 0..<4 where !app.buttons["Returns"].isHittable { app.swipeDown() }
+
+        app.buttons["Returns"].tap()
+        XCTAssertTrue(text("AAA, 47.4% of the value").waitForExistence(timeout: 5))
+        attach(app, "portfolio-performance")
+        for _ in 0..<4 where !text("Growth of entries").isHittable { app.swipeUp() }
+        XCTAssertTrue(text("Beta 1.2").exists && text("Growth of entries").exists)
+        attach(app, "portfolio-risk")
+    }
+
     @MainActor func testPortfolioHidesAmountsAndOpensTheEditors() {
         let app = XCUIApplication()
         app.launchArguments = ["-FolioDemo"]
         app.launch()
         // The value and gain; the market price of a stock is not private, so it stays.
         let total = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS '$4,000.00' OR label CONTAINS '+200.00' OR label CONTAINS '$1,000.00'")).firstMatch
+            .matching(NSPredicate(format: "label CONTAINS '$5,108.00' OR label CONTAINS '+208.00' OR label CONTAINS '$1,000.00'")).firstMatch
         XCTAssertTrue(total.waitForExistence(timeout: 5))
         app.buttons["Hide amounts"].tap()
         XCTAssertFalse(total.exists, "no dollar amount while hidden")
@@ -226,10 +262,8 @@ final class SectorsFlowTests: XCTestCase {
         attach(app, "stock")
         XCTAssertLessThan(app.buttons["Add to portfolio"].frame.height, 80, "the buttons keep the height of their text")
         // A link is a button to iOS 18 and a link to iOS 27.
-        let finviz = app.descendants(matching: .any)["Finviz"].firstMatch
-        for _ in 0..<6 where !finviz.exists { app.swipeUp() }
-        XCTAssertTrue(finviz.exists, "research links")
-        attach(app, "stock-links")
+        let finviz = app.descendants(matching: .any)["Open CCC on Finviz"].firstMatch
+        XCTAssertTrue(finviz.isHittable, "the research sites are icons under the buttons")
     }
 
     @MainActor func testWatchlistAddStarRemoveAndOpenStock() {
@@ -275,7 +309,9 @@ final class SectorsFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 5))
         attach(app, "analysis")
         app.buttons["Stop"].tap()
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Gamma Ltd")).firstMatch.tap()
+        let gamma = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Gamma Ltd")).firstMatch
+        for _ in 0..<6 where !gamma.exists || !gamma.isHittable { app.swipeUp() }
+        gamma.tap()
         XCTAssertTrue(app.navigationBars["CCC"].waitForExistence(timeout: 5))
     }
 
@@ -309,7 +345,9 @@ final class SectorsFlowTests: XCTestCase {
         let first = sector.waitForExistence(timeout: 5) ? sector : app.cells.firstMatch.buttons.firstMatch
         first.tap()
         XCTAssertTrue(app.staticTexts["A made-up analysis for demos."].waitForExistence(timeout: 5))
-        app.buttons["Add CCC to a watchlist"].tap()
+        let plus = app.buttons["Add CCC to a watchlist"]
+        for _ in 0..<6 where !plus.exists || !plus.isHittable { app.swipeUp() }
+        plus.tap()
         XCTAssertTrue(popupTitle(app, "Add CCC").waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Core, not ticked"].waitForExistence(timeout: 3))
         attach(app, "save-to-watchlist-popup")
@@ -340,6 +378,7 @@ final class SectorsFlowTests: XCTestCase {
         attach(app, "etf-type")
         etf.tap()
         XCTAssertTrue(app.buttons["Price and figures"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["Open DDD on TradingView"].firstMatch.exists)
         attach(app, "etf-analysis")
     }
 

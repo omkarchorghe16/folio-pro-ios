@@ -15,8 +15,10 @@ extension AnalysisReport {
         report.points(content["holdings"], "name", ["symbol", "weightPercent"], symbolKey: "symbol")
         report.section("Holdings")
         report.points(content["sectors"], "name", ["percent"])
+        report.chart(ReportChart.shares(content["sectors"], name: "name", percent: "percent"))
         report.section("Sectors")
         report.points(content["performance"]["returns"], "period", ["percent"])
+        report.chart(ReportChart.changes(content["performance"]["returns"], name: "period", percent: "percent"))
         report.points(content["performance"]["risk"], "label", ["value", "note"])
         report.line(nil, content["performance"]["notes"].text)
         report.section("Performance")
@@ -54,20 +56,24 @@ extension AnalysisReport {
         report.points(content["categoryStats"], "label", ["value", "note"])
         report.section("Category figures")
         report.points(content["composition"], "name", ["sharePercent", "note"])
+        report.chart(ReportChart.shares(content["composition"], name: "name", percent: "sharePercent"))
         report.section("Composition")
         report.points(content["topHoldings"], "name", ["symbol", "weightPercent", "note"], symbolKey: "symbol")
         report.section("Top holdings")
         report.points(content["indices"], "name", ["provider", "constituents", "weighting", "note"])
         report.section("Indices")
         report.points(content["countries"], "name", ["sharePercent", "note"])
+        report.chart(ReportChart.shares(content["countries"], name: "name", percent: "sharePercent"))
         report.section("Countries")
         report.points(content["issuers"], "name", ["sharePercent", "note"])
+        report.chart(ReportChart.shares(content["issuers"], name: "name", percent: "sharePercent"))
         report.section("Issuers")
         report.points(content["developments"], "title", ["period", "detail"])
         report.section("Developments")
         for year in content["calendarYears"].list {
             if let number = year["year"].number, let percent = year["percent"].text { report.line("\(Int(number))", "\(percent)%") }
         }
+        report.chart(ReportChart.changes(content["calendarYears"], name: "year", percent: "percent"))
         for item in content["performance"]["returns"].list {
             let parts = [item["categoryPercent"].text.map { "Category \($0)%" },
                          item["benchmarkPercent"].text.map { "Benchmark \($0)%" }].compactMap { $0 }

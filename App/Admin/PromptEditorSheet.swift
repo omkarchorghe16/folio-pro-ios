@@ -41,7 +41,7 @@ struct PromptEditorSheet: View {
                 } else if model.errorText == nil {
                     ProgressView("Loading the prompt…").frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    Button("Retry") { Task { await model.load() } }.buttonStyle(.borderedProminent)
+                    Button("Retry") { Task { await model.load() } }.prominentButton()
                 }
                 if let error = model.errorText { Text(error).font(.caption).foregroundStyle(Theme.negative) }
                 if let note = model.note { Text(note).font(.caption) }

@@ -65,7 +65,7 @@ private struct WatchlistsContent: View {
             } description: {
                 Text(message)
             } actions: {
-                Button("Retry") { Task { await model.load() } }.buttonStyle(.borderedProminent)
+                Button("Retry") { Task { await model.load() } }.prominentButton()
             }
         case .loaded where model.isEmpty:
             ContentUnavailableView("No watchlists", systemImage: "tray", description: Text("This market has no watchlists yet."))

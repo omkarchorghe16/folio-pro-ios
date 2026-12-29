@@ -116,6 +116,11 @@ public final class AppEnvironmentModel {
         return client.map { PortfolioService(client: $0, userID: session.userID) }
     }
 
+    /// Where the targets, limits and picked sizes of the Portfolio page are kept.
+    public func makePortfolioPlanStore() -> any PortfolioPlanStoring {
+        settings.useDemoData ? InMemoryPortfolioPlanStore() : UserDefaultsPortfolioPlanStore(userID: session.userID)
+    }
+
     public func makeSymbolSearchService() -> (any SymbolSearchServicing)? {
         if settings.useDemoData { return DemoSymbolSearchService() }
         return client.map { SymbolSearchService(client: $0) }

@@ -100,7 +100,12 @@ public struct DemoStockDataService: StockDataServicing {
     public init() {}
 
     public func data(market: WatchlistMarket, symbol: String) async throws -> (data: StockMarketData?, isRefreshing: Bool) {
-        (StockMarketData(values: [
+        // One symbol differs, so that a comparison has something to show.
+        if symbol == "BBB" {
+            return (StockMarketData(values: ["price": .number(48.5), "changePercentage": .number(-0.7), "peRatio": .number(11),
+                                             "marketCap": .number(900_000_000), "sector": .text("Energy")]), false)
+        }
+        return (StockMarketData(values: [
             "price": .number(100), "changePercentage": .number(1.2), "dayLow": .number(95), "dayHigh": .number(105),
             "week52Low": .number(60), "week52High": .number(140), "open": .number(99), "peRatio": .number(21.5),
             "marketCap": .number(2_500_000_000), "sector": .text("Technology"),

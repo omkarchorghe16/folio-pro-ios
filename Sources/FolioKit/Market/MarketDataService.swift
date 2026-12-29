@@ -38,7 +38,8 @@ public struct DemoMarketDataService: MarketDataServicing {
         let quotes = symbols.enumerated().map { index, symbol in
             Quote(symbol: symbol, price: 100 + Double(index) * 25.5, change: index.isMultiple(of: 2) ? 1.25 : -0.8,
                   changePercent: index.isMultiple(of: 2) ? 1.2 : -0.8, companyName: symbol,
-                  extras: details ? ["peRatio": .number(21.5), "marketCap": .number(2_500_000_000), "sector": .text("Technology"),
+                  extras: details ? ["peRatio": .number(21.5), "marketCap": .number(index == 0 ? 2_500_000_000 : 1_500_000_000),
+                                     "sector": .text("Technology"), "beta": .number(index == 0 ? 0.9 : 1.6),
                                      "week52Low": .number(80), "week52High": .number(160)] : [:])
         }
         return QuoteBatch(quotes: quotes, refreshing: [])

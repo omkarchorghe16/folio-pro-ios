@@ -22,7 +22,14 @@ struct ResearchScreen: View {
         Area(key: "etfs", name: "ETFs", detail: "By type, with prices", icon: "chart.bar"),
         Area(key: "crypto", name: "Crypto", detail: "Your groups of coins", icon: "bitcoinsign.circle"),
         Area(key: "mutual-funds", name: "Mutual Funds", detail: "India, by category", icon: "banknote"),
+        Area(key: newsKey, name: "News", detail: "Of your favorite watchlists", icon: "newspaper"),
     ]
+    /// Not a page of the web app, so it has no switch of its own: it goes with the watchlists.
+    private static let newsKey = "news"
+
+    private func isOn(_ key: String) -> Bool {
+        key == Self.newsKey ? !environment.switches.watchlistMarkets().isEmpty : environment.switches.isOn(key)
+    }
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -31,7 +38,7 @@ struct ResearchScreen: View {
         NavigationStack {
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 10) {
-                    ForEach(Self.areas.filter { environment.switches.isOn($0.key) }) { area in
+                    ForEach(Self.areas.filter { isOn($0.key) }) { area in
                         NavigationLink { screen(area.key) } label: { tile(area) }
                             .buttonStyle(.plain)
                             .accessibilityLabel(area.name)
@@ -64,6 +71,7 @@ struct ResearchScreen: View {
         case "ipo": IpoScreen()
         case "etfs": EtfScreen()
         case "crypto": CryptoScreen()
+        case Self.newsKey: NewsScreen()
         default: MutualFundsScreen()
         }
     }

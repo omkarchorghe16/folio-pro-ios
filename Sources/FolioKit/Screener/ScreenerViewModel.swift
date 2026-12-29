@@ -14,6 +14,9 @@ public final class ScreenerViewModel {
     public private(set) var message: String?
     public private(set) var filters: ScreenerFilters { didSet { store?.save(filters) } }
 
+    /// The filters saved under a name, by name.
+    public private(set) var presets: [ScreenerPreset] = []
+
     private let service: any ScreenerServicing
     private let store: (any ScreenerFilterStoring)?
     private var savedTask: Task<Void, Never>?
@@ -22,6 +25,7 @@ public final class ScreenerViewModel {
         self.service = service
         self.store = store
         filters = store?.load() ?? ScreenerFilters(market: market)
+        presets = store?.loadPresets() ?? []
     }
 
     /// The newest screen of the filters.
@@ -80,6 +84,37 @@ public final class ScreenerViewModel {
     public func clearFilters() async {
         filters.clear()
         industries = []
+        await refreshSaved()
+    }
+
+    // MARK: Named filters
+
+    /// Keeps the filters under a name; the same name again (in any case) replaces what it held. False without a name or a filter.
+    @discardableResult
+    public func savePreset(named text: String) -> Bool {
+        let name = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(ScreenerPreset.nameLimit))
+        guard !name.isEmpty, filters.chosenCount > 0 else { return false }
+        let preset = ScreenerPreset(name: name, filters: filters)
+        presets = (presets.filter { $0.id != preset.id } + [preset])
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        store?.savePresets(presets)
+        return true
+    }
+
+    public func deletePreset(_ preset: ScreenerPreset) {
+        presets.removeAll { $0.id == preset.id }
+        store?.savePresets(presets)
+    }
+
+    /// Chooses the filters of a preset, also of the other market, and shows their saved screen.
+    public func apply(_ preset: ScreenerPreset) async {
+        let isOtherMarket = preset.filters.market != filters.market
+        filters = preset.filters
+        industries = []
+        results = []
+        message = nil
+        if isOtherMarket || sectors.isEmpty { await loadSectors() }
+        await loadIndustries()
         await refreshSaved()
     }
 

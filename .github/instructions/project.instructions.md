@@ -53,19 +53,20 @@ also apply; where this file is more specific, it wins. Edit this file here.
   for the coverage gate (minimum in the script; raise it as tests are added, never lower it to pass).
 - `xcodegen` and an Xcode build need the iOS platform installed in Xcode; CI does the full build.
 
-### UI tests: few while developing, all before an install
+### UI tests: only the ones a change needs
 
 The UI tests take minutes, everything else seconds, so the owner decided (2026-12-28):
 
-1. **While developing:** the package tests and the compile check, then only the one to three UI tests of the screens that changed, on one
+1. **While developing:** only the package tests of the changed code (`swift test --filter 'Portfolio|Holding'`; not all of them for a small
+   change, owner 2026-12-28; the pipeline runs all on every push), then only the one to three UI tests of the screens that changed, on one
    simulator with the newest iOS. A change without an effect on a screen needs no UI test.
 2. **Look at the picture of the changed screen before any longer run.** A test can pass while the screen is wrong.
-3. **Before an install on the iPhone:** all UI tests once, on the newest iOS only. Never skip this run.
+3. **Before an install, commit or push:** the same tests are enough; no full run (owner, later on 2026-12-28). A change to shared code such as
+   `App/Shared`, the theme or the demo data needs one test for each kind of page it touches. Run all of them only when the owner asks.
 4. **The older iOS (18.6):** only for a big layout change, or about once a week.
-5. **Group small changes**, so that they share one full run and one install.
+5. **Group small changes**, so that they share one run and one install. Do not repeat a test that passed after the last change to its screens.
 
-A commit or push without an install needs steps 1 and 2 only; say then that the full run was not done. After a failure, run the failed tests
-again, not the whole set, unless the fix touches shared code such as `App/Shared`.
+Say in the report which UI tests ran and that the others did not. After a failure, run the failed tests again.
 
 ```bash
 xcodegen && xcodebuild test -project FolioPro.xcodeproj -scheme FolioPro -destination 'platform=iOS Simulator,name=<simulator>' \
@@ -80,7 +81,7 @@ same commit: `docs/code-map.md` for any screen or service, `docs/screens.md` for
 
 ## Before finishing
 
-- [ ] `swift test` passes and `bash scripts/check-ios-compile.sh` is ok.
-- [ ] The UI tests of the changed screens pass and their pictures were looked at; all UI tests only before an install.
+- [ ] The package tests of the changed code pass and the app compiles (the UI test build, or `bash scripts/check-ios-compile.sh`).
+- [ ] The UI tests of the changed screens pass and their pictures were looked at; no full run.
 - [ ] `bash scripts/check-docs.sh` passes.
 - [ ] Affected docs and skills updated.

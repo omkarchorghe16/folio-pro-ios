@@ -21,6 +21,14 @@ private struct StockContent: View {
     @State private var addedToPortfolio = false
     @State private var showsAnalysis = false
     @Environment(AppEnvironmentModel.self) private var environment
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Side by side; under each other with very large text, where a name would break in the middle of a word.
+    private func beside(_ spacing: CGFloat, @ViewBuilder _ content: () -> some View) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .top, spacing: spacing))
+        return layout { content() }
+    }
 
     init(model: @autoclosure @escaping () -> StockPageViewModel) {
         _model = State(wrappedValue: model())
@@ -57,7 +65,7 @@ private struct StockContent: View {
             } description: {
                 Text(message)
             } actions: {
-                Button("Retry") { Task { await model.load() } }.buttonStyle(.borderedProminent)
+                Button("Retry") { Task { await model.load() } }.prominentButton()
             }
         case .loaded:
             list
@@ -69,7 +77,7 @@ private struct StockContent: View {
             Section { header.compactRow() }
             if !model.ranges.isEmpty {
                 Section {
-                    HStack(alignment: .top, spacing: 20) {
+                    beside(20) {
                         ForEach(model.ranges) { RangeRow(range: $0, currency: model.currency) }
                     }
                     .padding(.vertical, 6)
@@ -86,17 +94,6 @@ private struct StockContent: View {
             if let about = model.data?.text("description") {
                 Section { ExpandableText(text: about).compactRow() } header: { CompactHeader(title: "About the company") }
             }
-            Section {
-                FlowLayout(spacing: 8) {
-                    ForEach(model.researchLinks) { link in
-                        Link(link.name, destination: link.url).buttonStyle(.compact)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .compactRow()
-            } header: {
-                CompactHeader(title: "Research")
-            }
         }
         .listStyle(.insetGrouped)
         .themedScroll()
@@ -105,18 +102,19 @@ private struct StockContent: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .top, spacing: 12) {
+            beside(12) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(model.name).font(.headline).lineLimit(2)
+                    Text(model.name).font(.headline).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                        .accessibilityAddTraits(.isHeader)
                     let classification = [model.data?.text("sector"), model.data?.text("industry")].compactMap { $0 }
                     if !classification.isEmpty {
                         Text(classification.joined(separator: " · ")).font(.caption).foregroundStyle(Theme.muted).lineLimit(2)
                     }
                 }
-                Spacer(minLength: 0)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 price
             }
-            Text(watchlistText).font(.caption).foregroundStyle(Theme.muted).lineLimit(2)
+            Text(watchlistText).font(.caption).foregroundStyle(Theme.muted).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             if let error = model.addError {
                 Label(error, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Theme.negative)
             }
@@ -131,6 +129,7 @@ private struct StockContent: View {
             }
             // Without this, a list on iOS 27 stretches the buttons to the height of the row.
             .fixedSize(horizontal: false, vertical: true)
+            ResearchIcons(symbol: model.stock.symbol, links: model.researchLinks)
             if addedToPortfolio {
                 Label("Added to your portfolio.", systemImage: "checkmark.circle").font(.caption).foregroundStyle(Theme.positive)
             }
@@ -139,7 +138,7 @@ private struct StockContent: View {
     }
 
     @ViewBuilder private var price: some View {
-        VStack(alignment: .trailing, spacing: 1) {
+        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
             if let price = model.data?.number("price") {
                 Text(PriceFormat.price(price, currency: model.currency)).font(.title2.bold())
                 if let change = model.data?.number("changePercentage") {
@@ -148,13 +147,21 @@ private struct StockContent: View {
                 }
                 if let asOf = model.data?.priceAsOf {
                     Text(asOf.formatted(date: .abbreviated, time: .shortened)).font(.caption2).foregroundStyle(Theme.muted)
-                        .accessibilityLabel("As of \(asOf.formatted(date: .abbreviated, time: .shortened))")
                 }
             } else {
                 Text(model.isRefreshing ? "Fetching the price…" : "No price saved").font(.caption).foregroundStyle(Theme.muted)
             }
         }
         .monospacedDigit().lineLimit(1).layoutPriority(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenPrice)
+    }
+
+    private var spokenPrice: String {
+        guard let price = model.data?.number("price") else { return model.isRefreshing ? "Fetching the price" : "No price saved" }
+        let change = model.data?.number("changePercentage").map { "\($0 < 0 ? "down" : "up") \(PriceFormat.percent(abs($0)).dropFirst())" }
+        let asOf = model.data?.priceAsOf.map { "as of \($0.formatted(date: .abbreviated, time: .shortened))" }
+        return ["Price \(PriceFormat.price(price, currency: model.currency))", change, asOf].compactMap { $0 }.joined(separator: ", ")
     }
 
     @ViewBuilder private var addMenu: some View {
@@ -196,7 +203,7 @@ private struct RangeRow: View {
             }
             .monospacedDigit()
         }
-        .font(.caption).lineLimit(1).minimumScaleFactor(0.7)
+        .font(.caption).oneLine()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(range.label): price is \(Int(range.percent)) percent of the way from "
                             + "\(PriceFormat.price(range.low, currency: currency)) to \(PriceFormat.price(range.high, currency: currency))")

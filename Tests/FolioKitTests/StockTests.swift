@@ -107,10 +107,14 @@ struct StockPageTests {
     @Test func researchLinksFollowTheMarket() {
         let us = ResearchLinks.links(market: .us, symbol: "AAA", name: "Alpha & Co", exchange: "NYSE")
         #expect(us.map(\.name) == ["Yahoo Finance", "TradingView", "Finviz", "Google Finance", "Google image search"])
+        #expect(us.allSatisfy { $0.icon?.hasPrefix("site-") == true })
         #expect(us[3].url.absoluteString.hasSuffix("AAA:NYSE"))
         #expect(us[4].url.absoluteString.contains("q=AAA+Alpha%20%26%20Co+business"))
         let india = ResearchLinks.links(market: .india, symbol: "M&M", name: "M&M", exchange: nil)
         #expect(india[0].url.absoluteString == "https://in.tradingview.com/symbols/NSE-M%26M/")
         #expect(india.last?.url.absoluteString.contains("q=M%26M+business") == true)
+        #expect(india.map(\.name) == ["TradingView", "Screener", "Finology", "Google image search"])
+        let fund = ResearchLinks.links(market: .india, symbol: "GGG", name: "", exchange: nil, isEtf: true)
+        #expect(fund.map(\.name) == ["TradingView", "Screener", "ETF Screen", "Zerodha", "Google image search"])
     }
 }

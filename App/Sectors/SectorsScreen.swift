@@ -56,7 +56,7 @@ private struct SectorsContent: View {
                 Text(message)
             } actions: {
                 Button("Retry") { Task { await model.load() } }
-                    .buttonStyle(.borderedProminent)
+                    .prominentButton()
             }
         case .loaded where model.isEmpty:
             ContentUnavailableView("No sectors", systemImage: "tray", description: Text("This market has no sectors yet."))

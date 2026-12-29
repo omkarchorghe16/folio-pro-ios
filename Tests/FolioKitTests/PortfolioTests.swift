@@ -97,8 +97,8 @@ struct PortfolioViewModelTests {
         #expect(model.state == .loaded)
         #expect(model.summary?.totals?.profit == 2_500)
         // Demo prices are 100 and 125.5; only AAA (quantity 10) has a value, BBB has no quantity.
-        #expect(model.rows.map(\.holding.symbol) == ["AAA", "BBB"])
-        #expect(model.holdingTotals?.currentValue == 1_000)
+        #expect(model.rows.map(\.holding.symbol) == ["AAA", "CCC", "DDD", "BBB"])
+        #expect(model.holdingTotals?.currentValue == 2_108)
         #expect(!model.isUpdatingPrices)
     }
 

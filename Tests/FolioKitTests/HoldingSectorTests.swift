@@ -53,12 +53,7 @@ struct HoldingSectorTests {
     }
 
     @Test func theScreenerStartsWithTheLastFilters() async {
-        final class Store: ScreenerFilterStoring, @unchecked Sendable {
-            var saved: Data?
-            func load() -> ScreenerFilters? { saved.flatMap { try? JSONDecoder().decode(ScreenerFilters.self, from: $0) } }
-            func save(_ filters: ScreenerFilters) { saved = try? JSONEncoder().encode(filters) }
-        }
-        let store = Store()
+        let store = InMemoryScreenerFilterStore()
         let first = ScreenerViewModel(service: DemoScreenerService(), store: store)
         await first.load()
         let sector = first.sectors.first?.name ?? ""

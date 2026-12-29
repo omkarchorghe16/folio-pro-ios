@@ -92,6 +92,8 @@ public struct DemoPortfolioService: PortfolioServicing {
         return [
             StockHolding(id: 1, currency: currency, symbol: "AAA", name: "Alpha Corp", quantity: 10, averageCost: 80, sector: "Banks"),
             StockHolding(id: 2, currency: currency, symbol: "BBB", name: "Beta Inc", quantity: nil, averageCost: 50),
+            StockHolding(id: 3, currency: currency, symbol: "CCC", name: "Gamma Ltd", quantity: 5, averageCost: 160, sector: "Technology"),
+            StockHolding(id: 4, currency: currency, symbol: "DDD", name: "Delta Fund", assetType: "ETF", quantity: 2, averageCost: 150),
         ]
     }
 

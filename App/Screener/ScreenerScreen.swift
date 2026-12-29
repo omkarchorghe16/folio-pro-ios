@@ -8,7 +8,7 @@ struct ScreenerScreen: View {
 
     var body: some View {
         if let service = environment.makeScreenerService() {
-            ScreenerContent(service: service, store: environment.settings.useDemoData ? nil : UserDefaultsScreenerFilterStore()).id(environment.revision)
+            ScreenerContent(service: service, store: environment.settings.useDemoData ? InMemoryScreenerFilterStore() : UserDefaultsScreenerFilterStore()).id(environment.revision)
         } else {
             ContentUnavailableView("No backend address", systemImage: "network.slash")
         }
@@ -19,9 +19,13 @@ private struct ScreenerContent: View {
     @State private var model: ScreenerViewModel
     @State private var opened: StockRef?
     @State private var saving: SaveRequest?
+    @State private var namesFilters = false
+    @State private var choosing: CompareChoice?
+    @State private var compared: StockPair?
     /// The filters take most of the screen, so they fold away once a screen is shown.
     @State private var filtersOpen = true
     @Environment(AppEnvironmentModel.self) private var environment
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(service: any ScreenerServicing, store: (any ScreenerFilterStoring)?) {
         _model = State(initialValue: ScreenerViewModel(service: service, store: store))
@@ -37,9 +41,15 @@ private struct ScreenerContent: View {
         .background(Theme.background)
         .navigationTitle("Stock screener")
         .navigationBarTitleDisplayMode(.inline)
-        .marketSwitch(environment.switches.markets(for: "stocks", of: ResearchMarket.self),
+        .marketSwitch(markets,
                       selection: Binding(get: { model.filters.market }, set: { market in Task { await model.setMarket(market) } }), title: \.title)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { ScreenerPresetMenu(model: model, markets: markets) { namesFilters = true } }
+        }
         .saveToWatchlistPopup($saving)
+        .popup(isPresented: $namesFilters, size: .small) { ScreenerPresetPopup(model: model) }
+        .popup(item: $choosing) { choice in ComparePopup(choice: choice) { compared = $0 } }
+        .navigationDestination(item: $compared) { CompareScreen(pair: $0) }
         .navigationDestination(item: $opened) { StockScreen(stock: $0) }
         .task {
             await model.load()
@@ -50,6 +60,8 @@ private struct ScreenerContent: View {
         }
         .refreshable { await model.refreshSaved() }
     }
+
+    private var markets: [ResearchMarket] { environment.switches.markets(for: "stocks") }
 
     // MARK: Filters
 
@@ -126,7 +138,7 @@ private struct ScreenerContent: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 32)
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentButton()
             }
             if let message = model.message {
                 Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
@@ -147,7 +159,8 @@ private struct ScreenerContent: View {
             }
             .compactRow()
 
-            Section("Stocks that fit (\(shown.stocks.count))") {
+            let stocks = shown.stocks.compactMap { $0.reference(market: shown.market) }
+            Section {
                 if shown.stocks.isEmpty {
                     Text("This screen found no stocks.").foregroundStyle(Theme.muted)
                 }
@@ -155,6 +168,13 @@ private struct ScreenerContent: View {
                     row(stock, market: shown.market)
                 }
                 .compactRow()
+            } header: {
+                HStack {
+                    CompactHeader(title: "Stocks that fit (\(shown.stocks.count))")
+                    if stocks.count > 1 {
+                        Button("Compare two") { choosing = CompareChoice(stocks: stocks) }.buttonStyle(.compact).textCase(nil)
+                    }
+                }
             }
             if !shown.notes.isEmpty {
                 Section("Notes") { ExpandableText(text: shown.notes) }.compactRow()
@@ -176,10 +196,10 @@ private struct ScreenerContent: View {
         let reference = stock.reference(market: market)
         let place = [stock.symbol, stock.place].filter { !$0.isEmpty }.joined(separator: " · ")
         let text = VStack(alignment: .leading, spacing: 1) {
-            Text(stock.name.isEmpty ? stock.symbol : stock.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-            Text(place).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
-            if !stock.figures.isEmpty { Text(stock.figures).font(.caption).lineLimit(1) }
-            if !stock.reason.isEmpty { Text(stock.reason).font(.caption).foregroundStyle(Theme.muted).lineLimit(2) }
+            Text(stock.name.isEmpty ? stock.symbol : stock.name).font(.subheadline.weight(.semibold)).oneLine()
+            Text(place).font(.caption).foregroundStyle(Theme.muted).oneLine()
+            if !stock.figures.isEmpty { Text(stock.figures).font(.caption).oneLine() }
+            if !stock.reason.isEmpty { Text(stock.reason).font(.caption).foregroundStyle(Theme.muted).lineLimit(typeSize.isAccessibilitySize ? nil : 2) }
         }
         if let reference {
             HStack {

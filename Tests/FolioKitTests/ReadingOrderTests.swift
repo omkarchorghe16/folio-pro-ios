@@ -43,7 +43,7 @@ struct ReadingOrderTests {
         let places = [AnalysisReport.stockOrder, AnalysisReport.sectorOrder, AnalysisReport.etfOrder, AnalysisReport.etfTypeOrder,
                       AnalysisReport.cryptoOrder, AnalysisReport.mutualFundOrder, AnalysisReport.ipoOrder].flatMap { $0 }
         let named = Set(places.compactMap { place in if case let .part(title) = place { title } else { nil } })
-        for file in ["AnalysisReport", "StockAnalysisFigures", "EtfAnalysisReport", "CryptoAnalysisReport", "MutualFundAnalysisReport", "IpoAnalysisReport"] {
+        for file in ["AnalysisReport", "SectorAnalysisReport", "StockAnalysisFigures", "EtfAnalysisReport", "CryptoAnalysisReport", "MutualFundAnalysisReport", "IpoAnalysisReport"] {
             let code = try String(contentsOf: folder.appending(path: file + ".swift"), encoding: .utf8)
             let used = Set(code.matches(of: /section\("([^"]+)"\)/).map { String($0.1) })
             #expect(used.subtracting(named).isEmpty, "\(file)")

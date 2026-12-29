@@ -40,11 +40,7 @@ private struct AnalysisContent: View {
                     }
                 }
                 if let text = model.shareText {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        ShareLink(item: text, subject: Text(model.subject.title)) {
-                            Label("Share this analysis", systemImage: "square.and.arrow.up")
-                        }
-                    }
+                    ToolbarItem(placement: .topBarTrailing) { AnalysisShareMenu(text: text, pdf: pdf) }
                 }
                 ToolbarItem(placement: .topBarTrailing) { fetchButton }
             }
@@ -67,7 +63,7 @@ private struct AnalysisContent: View {
             } description: {
                 Text(message)
             } actions: {
-                Button("Retry") { Task { await model.load() } }.buttonStyle(.borderedProminent)
+                Button("Retry") { Task { await model.load() } }.prominentButton()
             }
         case .loaded:
             report
@@ -75,7 +71,7 @@ private struct AnalysisContent: View {
     }
 
     private var report: some View {
-        ScrollViewReader { scroller in reportList.followsReading(reader, scroller: scroller, reduceMotion: reduceMotion) }
+        ScrollViewReader { scroller in reportList.followsReading(reader, sections: model.sections, scroller: scroller, reduceMotion: reduceMotion) }
     }
 
     private var reportList: some View {
@@ -94,17 +90,27 @@ private struct AnalysisContent: View {
             }
             .compactRow()
 
-            // An ETF opens here first; its price and figures are one tap away.
-            if case let .etf(etf, _) = model.subject {
+            if let stock = subjectStock {
                 Section {
-                    Button("Price and figures", systemImage: "chart.line.uptrend.xyaxis") { opened = etf }
+                    ResearchIcons(symbol: stock.symbol, links: ResearchLinks.links(market: stock.market, symbol: stock.symbol, name: stock.name,
+                                                                                   exchange: nil, isEtf: isEtf))
                         .compactRow()
+                    // An ETF opens here first; its price and figures are one tap away.
+                    if isEtf {
+                        Button("Price and figures", systemImage: "chart.line.uptrend.xyaxis") { opened = stock }.compactRow()
+                    }
                 }
             }
 
             ForEach(model.sections) { section in
                 Section {
-                    ForEach(section.lines) { line in
+                    if let chart = section.chart {
+                        ReportChartView(chart: chart)
+                            .padding(.vertical, 6)
+                            .compactRow(background: isReading(chart) ? Theme.primary.opacity(0.25) : Theme.panel)
+                            .id(ChartRowID(section: section.title))
+                    }
+                    ForEach(section.rows) { line in
                         row(line, tone: section.tone(of: line))
                             // Given to compactRow: a background set after it would not show.
                             .compactRow(background: reader.lineID == line.id ? Theme.primary.opacity(0.25) : Theme.panel)
@@ -119,6 +125,12 @@ private struct AnalysisContent: View {
         .refreshable { await model.load() }
     }
 
+    private func isReading(_ chart: ReportChart) -> Bool { reader.lineID.map(chart.lineIDs.contains) ?? false }
+
+    private var pdf: AnalysisPDF {
+        AnalysisPDF(title: model.subject.title, caption: model.shown.map(caption) ?? "", sections: model.sections)
+    }
+
     /// The stock or ETF the analysis is about, which can be saved to a watchlist.
     private var subjectStock: StockRef? {
         switch model.subject {
@@ -127,6 +139,8 @@ private struct AnalysisContent: View {
         default: nil
         }
     }
+
+    private var isEtf: Bool { if case .etf = model.subject { true } else { false } }
 
     private func caption(_ analysis: SavedAnalysis) -> String {
         let when = analysis.generatedAt.map { " · " + $0.formatted(date: .abbreviated, time: .shortened) } ?? ""
@@ -202,13 +216,19 @@ private struct AnalysisContent: View {
     }
 }
 
+private struct ChartRowID: Hashable { let section: String }
+
 private extension View {
     /// Keeps the line being read on the screen. In a line longer than the screen, the part being read stays at the same share of it.
-    func followsReading(_ reader: SpeechReader, scroller: ScrollViewProxy, reduceMotion: Bool) -> some View {
+    func followsReading(_ reader: SpeechReader, sections: [ReportSection], scroller: ScrollViewProxy, reduceMotion: Bool) -> some View {
         func follow() {
             guard let line = reader.lineID else { return }
+            // A line that its chart stands for has no row of its own.
+            let chart = sections.first { $0.chart?.lineIDs.contains(line) == true }.map { ChartRowID(section: $0.title) }
             let anchor = reader.tenthsRead == 0 ? UnitPoint.center : UnitPoint(x: 0.5, y: Double(reader.tenthsRead) / 10)
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { scroller.scrollTo(line, anchor: anchor) }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                if let chart { scroller.scrollTo(chart, anchor: .center) } else { scroller.scrollTo(line, anchor: anchor) }
+            }
         }
         return onChange(of: reader.lineID) { follow() }.onChange(of: reader.tenthsRead) { follow() }
     }

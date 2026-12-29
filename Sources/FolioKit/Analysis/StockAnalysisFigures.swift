@@ -43,6 +43,10 @@ extension AnalysisReport.Builder {
                 line(period, nil, facts: [ReportFact(label: nil, value: amount)])
             }
         }
+        chart(ReportChart.columns(book["history"].list.compactMap { point in
+            guard let period = point["period"].text, let value = point["amount"].number, let amount = money(point["amount"]) else { return nil }
+            return ChartPoint(label: period, value: value, display: amount)
+        }))
         line(nil, book["note"].text)
         section("Order book")
     }

@@ -81,7 +81,7 @@ private struct SaveToWatchlistPopup: View {
             } description: {
                 Text(message)
             } actions: {
-                Button("Retry") { Task { await model.load() } }.buttonStyle(.borderedProminent)
+                Button("Retry") { Task { await model.load() } }.prominentButton()
             }
         case .loaded:
             List {

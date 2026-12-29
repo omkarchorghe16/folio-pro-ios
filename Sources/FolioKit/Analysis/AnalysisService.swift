@@ -134,27 +134,3 @@ public struct AnalysisService: AnalysisServicing {
         }
     }
 }
-
-public struct DemoAnalysisService: AnalysisServicing {
-    public init() {}
-
-    private var state: AnalysisState {
-        AnalysisState(analyses: [SavedAnalysis(provider: "GEMINI", model: "demo", generatedAt: Date(timeIntervalSince1970: 1_790_000_000),
-            content: .object([
-                "summary": .string("A made-up analysis for demos."),
-                "companies": .array([.object(["name": .string("Gamma Ltd"), "symbol": .string("NASDAQ:CCC"),
-                                              "role": .string("Example company")])]),
-                "peers": .array([.object(["name": .string("Gamma Ltd"), "symbol": .string("CCC")])]),
-                "risks": .array([.object(["title": .string("Demo risk"), "level": .string("LOW"),
-                                          "detail": .string("Made-up text that explains the risk in a sentence or two, so the layout can be checked.")])]),
-                "keyMetrics": .array([.object(["label": .string("Typical margin"), "value": .string("18%"),
-                                               "note": .string("An example figure, not real data.")])]),
-                "industries": .array([.object(["name": .string("Example industry"), "outlook": .string("POSITIVE"),
-                                               "growthPercent": .number(12),
-                                               "description": .string("What this part of the sector does, in plain words.")])]),
-            ]))])
-    }
-
-    public func saved(_ subject: AnalysisSubject) async throws -> AnalysisState { state }
-    public func generate(_ subject: AnalysisSubject) async throws -> AnalysisState { state }
-}

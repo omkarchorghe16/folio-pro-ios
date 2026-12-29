@@ -51,6 +51,19 @@ public enum StockFigures {
         }
     }
 
+    /// The same groups for two stocks side by side; a figure that only one has shows a dash for the other.
+    static func compare(_ first: StockMarketData?, _ second: StockMarketData?, market: WatchlistMarket) -> [ComparisonGroup] {
+        let known = [first, second]
+        return groups.compactMap { group in
+            let rows = group.keys.compactMap { key, label -> ComparisonRow? in
+                let values = known.map { $0?.values[key].map { text($0, key: key, market: market) } }
+                guard values.contains(where: { $0 != nil }) else { return nil }
+                return ComparisonRow(label: label, first: values[0] ?? PriceFormat.missing, second: values[1] ?? PriceFormat.missing)
+            }
+            return rows.isEmpty ? nil : ComparisonGroup(title: group.title, rows: rows)
+        }
+    }
+
     public static func ranges(_ data: StockMarketData) -> [PriceRange] {
         guard let price = data.number("price") else { return [] }
         return [("Today", "dayLow", "dayHigh"), ("52 weeks", "week52Low", "week52High")].compactMap { label, lowKey, highKey in

@@ -1,15 +1,16 @@
 import FolioKit
 import SwiftUI
 
-/// The Portfolio tab: an overview of both markets, or one market in detail (totals, growth, allocation, sectors, holdings
-/// with live prices), with editing of the month's amounts and of the holdings.
+/// The Portfolio tab: an overview of both markets, or one market in detail (totals, holdings with live prices, allocation,
+/// rebalance, performance and risk), with editing of the month's amounts and of the holdings.
 struct PortfolioScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
     var body: some View {
         NavigationStack {
-            if let service = environment.makePortfolioService(), let marketData = environment.makeMarketDataService() {
-                PortfolioContent(service: service, marketData: marketData)
+            if let service = environment.makePortfolioService(), let marketData = environment.makeMarketDataService(),
+               let etfs = environment.makeEtfCatalogService() {
+                PortfolioContent(service: service, marketData: marketData, etfs: etfs, plans: environment.makePortfolioPlanStore())
                     .id(environment.revision)
             } else {
                 ContentUnavailableView {
@@ -38,14 +39,18 @@ private enum PortfolioMode: Hashable {
 
 private struct PortfolioContent: View {
     @State private var overview: PortfolioOverviewModel
+    @State private var insights: [WatchlistMarket: HoldingInsightsModel]
     @State private var mode: PortfolioMode = .overview
     @State private var amountsHidden = false
     @State private var editsEntries: PortfolioViewModel?
     @State private var opened: StockRef?
     @Environment(AppEnvironmentModel.self) private var environment
 
-    init(service: any PortfolioServicing, marketData: any MarketDataServicing) {
+    init(service: any PortfolioServicing, marketData: any MarketDataServicing, etfs: any EtfCatalogServicing, plans: any PortfolioPlanStoring) {
         _overview = State(initialValue: PortfolioOverviewModel(service: service, marketData: marketData))
+        _insights = State(initialValue: Dictionary(uniqueKeysWithValues: WatchlistMarket.allCases.map {
+            ($0, HoldingInsightsModel(market: $0, marketData: marketData, etfs: etfs, store: plans))
+        }))
     }
 
     var body: some View {
@@ -53,8 +58,11 @@ private struct PortfolioContent: View {
             switch mode {
             case .overview: PortfolioOverviewList(overview: overview, open: { mode = .market($0) }, openStock: { opened = $0 })
             case let .market(market):
-                MarketPortfolioList(model: overview.model(for: market), onUpdate: { editsEntries = $0 }, openStock: { opened = $0 })
-                    .id(market)
+                if let insights = insights[market] {
+                    MarketPortfolioList(model: overview.model(for: market), insights: insights,
+                                        onUpdate: { editsEntries = $0 }, openStock: { opened = $0 })
+                        .id(market)
+                }
             }
         }
         .background(Theme.background)

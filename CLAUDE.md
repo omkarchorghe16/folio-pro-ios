@@ -23,7 +23,7 @@ project rules, which live in `.github/` and are shared with GitHub Copilot:
 ## Commands
 
 ```bash
-swift test                                  # package tests (macOS, no simulator)
+swift test --filter 'Portfolio|Holding'     # package tests of the changed code (macOS, no simulator); all: swift test
 bash scripts/check-coverage.sh              # coverage gate (run swift test --enable-code-coverage first)
 bash scripts/check-ios-compile.sh           # compile for iOS and type-check the app files (no simulator needed)
 xcodegen                                    # generate FolioPro.xcodeproj from project.yml

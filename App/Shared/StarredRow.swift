@@ -7,13 +7,16 @@ struct StarredRow: View {
     let isOn: Bool
     let open: () -> Void
     let toggle: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // With very large text nothing is cut off.
+        let lines = typeSize.isAccessibilitySize ? nil : 2
         HStack {
             Button(action: open) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(2)
-                    if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(Theme.muted).lineLimit(2) }
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(lines)
+                    if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(Theme.muted).lineLimit(lines) }
                 }
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())

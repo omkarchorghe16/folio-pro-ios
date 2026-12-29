@@ -47,7 +47,7 @@ struct FolioProApp: App {
                 .environment(environment)
                 .environment(lock)
                 .preferredColorScheme(.dark)
-                .tint(Theme.primary)
+                .tint(Theme.link)
         }
     }
 }

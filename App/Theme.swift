@@ -7,6 +7,8 @@ enum Theme {
     static let panel = Color(hex: 0x1E1E20)
     static let panelRaised = Color(hex: 0x26262A)
     static let primary = Color(hex: 0x4B8CFF)
+    /// Blue text on the page and on grey buttons: `primary` is too dark for small text there (contrast under 4.5).
+    static let link = Color(hex: 0x6BA1FF)
     static let accent = Color(hex: 0xF2CA63)
     static let positive = Color(hex: 0x35BE84)
     static let negative = Color(hex: 0xEB707B)
@@ -17,6 +19,11 @@ enum Theme {
     static let buttonFill = Color(hex: 0x2F2F35)
     static let buttonBorder = Color(hex: 0x4A4A53)
     static let primarySolid = Color(hex: 0x2563EB)
+    /// The page of a PDF: dark text on white.
+    static let paper = Color.white
+    static let paperText = Color(hex: 0x1F2329)
+    static let paperMuted = Color(hex: 0x5A6270)
+    static let paperBorder = Color(hex: 0xD5D9E0)
     /// Behind a popup (the web's `#0009` backdrop).
     static let scrim = Color.black.opacity(0.6)
 
@@ -49,6 +56,9 @@ extension View {
 }
 
 extension View {
+    /// The solid blue main button of a page; white text needs the darker blue.
+    func prominentButton() -> some View { buttonStyle(.borderedProminent).tint(Theme.primarySolid) }
+
     /// A list or form inside a popup: the card shows through, and the rows are a little raised.
     func popupScroll() -> some View {
         scrollContentBackground(.hidden).background(Color.clear).scrollBounceBehavior(.basedOnSize)

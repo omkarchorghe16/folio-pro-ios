@@ -16,7 +16,7 @@ struct LockScreen: View {
                     Text("\(lock.methodName) did not open it.").foregroundStyle(Theme.muted)
                 }
                 Button("Unlock with \(lock.methodName)") { Task { await lock.unlock() } }
-                    .buttonStyle(.borderedProminent)
+                    .prominentButton()
                     .disabled(lock.isChecking)
                 Button("Sign out", role: .destructive, action: signOut)
             }

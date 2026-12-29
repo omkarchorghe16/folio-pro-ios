@@ -88,7 +88,7 @@ struct CompactStockRow<Middle: View>: View {
                             }
                         }
                         if !detail.isEmpty {
-                            Text(detail).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+                            Text(detail).font(.caption).foregroundStyle(Theme.muted).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -132,7 +132,7 @@ struct FigureGrid: View {
                         Spacer(minLength: 4)
                         Text(figure.value).fontWeight(.medium).monospacedDigit().layoutPriority(1)
                     }
-                    .font(.footnote).lineLimit(1).minimumScaleFactor(0.75)
+                    .font(.footnote).lineLimit(typeSize.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.75)
                     .padding(.vertical, 6)
                     Rectangle().fill(Theme.border.opacity(0.6)).frame(height: 0.5)
                 }
@@ -141,6 +141,17 @@ struct FigureGrid: View {
         }
         .padding(.vertical, 4)
     }
+}
+
+extension View {
+    /// One line at the usual text sizes; as many as it needs with very large text, where a cut text says too little.
+    func oneLine() -> some View { modifier(OneLine()) }
+}
+
+private struct OneLine: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View { content.lineLimit(typeSize.isAccessibilitySize ? nil : 1) }
 }
 
 /// A caption over a value, for the few figures under a total.
@@ -168,7 +179,7 @@ struct CompactButtonStyle: ButtonStyle {
         configuration.label
             .labelStyle(CompactLabelStyle())
             .font(.footnote.weight(.semibold)).lineLimit(1)
-            .foregroundStyle(configuration.role == .destructive ? Theme.negative : Theme.primary)
+            .foregroundStyle(configuration.role == .destructive ? Theme.negative : Theme.link)
             .padding(.horizontal, 10).padding(.vertical, 6)
             .background(Theme.buttonFill, in: Capsule())
             .opacity(configuration.isPressed || !isEnabled ? 0.5 : 1)
@@ -201,7 +212,7 @@ struct ExpandableText: View {
             Text(text).font(.footnote).lineLimit(isOpen ? nil : 4).padding(.top, 6)
             if text.count > 180 {
                 Button(isOpen ? "Show less" : "Show more") { withAnimation { isOpen.toggle() } }
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.primary).buttonStyle(.plain)
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.link).buttonStyle(.plain)
                     .frame(minHeight: 44)
             }
         }

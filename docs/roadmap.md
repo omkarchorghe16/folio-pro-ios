@@ -22,6 +22,9 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
   prices; read only.
 - Portfolio editing: this month's entries, hide asset types, add/edit/delete holdings; Stocks and ETFs valued from
   holdings unless the typed amount is chosen; hide amounts; add, rename, hide and delete asset types and sub asset types. Writes are tested with fakes only.
+- The web's portfolio widgets (2026-12-28): company size under Allocation, Rebalance (targets, concentration, themes) and Returns (map,
+  gains, risk, growth). The rules are the web's, in `SizeAllocation.swift` and `HoldingInsights.swift`; change them in both apps.
+- Research sites as icons (TradingView, Screener, Finology, Yahoo Finance, Google and so on) on the stock page and on stock and ETF analyses (2026-12-28).
 - Search tab and stock page: US and India search, price, ranges, figures, watchlists, research links.
 - Watchlist editing: add and remove stocks, favorite a stock or list, add from the stock page.
 - AI analyses of sectors and stocks, with Listen (system speech). Generating uses provider quota; tested with fakes only.
@@ -41,7 +44,12 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - 2026-12-27, from the web: coloured findings, fundamentals, order book, niche and P/E of peers, starred stocks on top of the table,
   notes and to-do lists, alerts, job switches, AI daily use and switches, Copy in the prompt editor. Also: the sector of a new holding
   is filled in, Add to portfolio on the stock page, reading speed, the screener keeps its last filters.
-- Accessibility: an automated audit of tap targets and descriptions, and screenshots at a large text size.
+- Accessibility: an automated audit of tap targets and descriptions, and screenshots at a large text size, since 2026-12-28 also of
+  the stock page, a popup, an analysis, the news and the comparison. Fixed then: names broken inside a word and cut figures with very
+  large text, blue text and main buttons with too little contrast, and the price now read as one sentence.
+- News (2026-12-28, Research): the headlines in the saved analyses of the stocks in your favorite watchlists, newest day first.
+- Screener (2026-12-28): filters saved under a name (on this phone), and Compare two for the stocks found.
+- Charts in analyses and an analysis as a PDF (2026-12-28).
 - iOS 27 (2026-12-28): builds with Xcode 27.3; the UI tests run on iOS 18.6 and 27.3. Fixed there: stretched buttons without text on
   the stock page, and rows with a text field (`LabeledField`) that did not start typing when tapped beside the field.
 - 2026-12-28, later: all 22 UI tests pass on iOS 18.6 and 27.3. Fixed: two arrows on a Watchlists row, the backup size on Alerts, the
@@ -61,8 +69,7 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - All planned steps are done, through Admin and polish. `main` was clean and pushed, last feature commit `f12158e` (CI
   passed). The sibling repos (web, both backends, dev-standards) had nothing uncommitted or unpushed.
 - Only tested with fakes: saving changes, running Admin jobs, generating analyses.
-- Not checked: VoiceOver by hand; large text on the stock page, analyses and sheets; the contrast, clipping and text
-  scaling findings of Apple's accessibility audit.
+- Not checked: VoiceOver by hand.
 
 ## Pending since the web app moved on (2026-12-19)
 
@@ -95,9 +102,10 @@ Not started; each is small enough for one sitting. They use what a phone has and
 1. ~~Home Screen widget with the Portfolio total and day change~~ done (2026-12-28). Still an idea: a Lock Screen widget for one watchlist.
 2. **Price alerts as notifications** (needs a backend job; the app only sets the level). Start by listing what the backend has.
 3. **Face ID** to open the app is built (an app lock). Still an idea: Face ID to show amounts, next to the existing Hide amounts switch.
-4. **Share** an analysis: built as text (2026-12-22, a share button on every analysis screen, the system share sheet). Still an idea: PDF, and a Spotlight search for saved tickers.
-5. **Screener extras:** the last filters are kept (2026-12-27). Still ideas: save a screen's filters as a named preset, compare two stocks.
-6. **Pull the news into one place:** the analyses now carry news; a Today list of news for the stocks in the favorite watchlist.
+4. ~~Share an analysis~~ done as text (2026-12-22) and as a PDF (2026-12-28). Still an idea: a Spotlight search for saved tickers.
+5. ~~Screener extras~~ done: last filters (2026-12-27), named filters and Compare two (2026-12-28).
+6. ~~Pull the news into one place~~ done (2026-12-28). It is as new as each saved analysis; fresher news would need an endpoint in
+   folio-market-feed-svc that asks the news providers without an AI.
 7. ~~Quicker offline start~~ done (2026-12-27).
 8. **Changes made offline**, sent later: not planned without a way to see that the web changed the same thing meanwhile.
 
@@ -106,7 +114,7 @@ Not started; each is small enough for one sitting. They use what a phone has and
 The owner picks at the start of the next session. Suggested: the sign in work above first, since the other screens depend on
 it once the backend requires tokens. Older items:
 
-1. Finish the accessibility checks above.
+1. Accessibility: only trying VoiceOver by hand on the iPhone is left (the simulator has no VoiceOver).
 2. ~~Shorten the wait before saved data is shown when offline~~ done (2026-12-22, shorter 2026-12-27).
 3. Close another known gap (the Portfolio entry gaps are done).
 
@@ -116,22 +124,15 @@ it once the backend requires tokens. Older items:
   adds `details: true` only when such columns are chosen). List options, **Show as a table** shows all chosen columns as a sortable table (tap a header: ascending, descending, usual order).
 - The new screens are tested through their view models and fakes only; no UI test of the popups yet.
   Reordering stocks inside a list does not exist (the backend has no order for it).
-- Portfolio, web only, on hold (owner, 2026-12-26: not now, keep it on this list):
-  - **By company size**: large, mid and small cap share of the stocks and ETFs, US and India. An ETF without a known size takes
-    the one the person picks.
-  - **Portfolio check-up**: target vs actual, concentration check, portfolio map, theme exposure, gain and loss by holding, risk
-    level. Growth over time is on the phone already.
-  - First: the web keeps targets, limits and size picks in the browser only. To share them with the phone, folio-portfolio-api
-    needs to store them per account. The rules to copy are in folio-pro-ui: `insight-calculations.ts` and
-    `size-allocation-calculations.ts`.
-
+- Portfolio targets, limits and picked company sizes are kept on the phone, and the web keeps its own in the browser, so they are set twice.
+  To share them, folio-portfolio-api needs to store them per account.
 - Never looked at the screens with the owner's real data on the simulator (only demo data and read-only decode checks).
 - Git history of the first two commits contains the owner's Mac hostname and LAN IP; harmless, not rewritten.
 - ETFs, web only: adding types and ETFs, notes. CSV import and export are left out of the app on purpose (a phone has no file workflow).
 - Crypto, web only: adding groups and coins, notes.
 - Mutual Funds, web only: reordering funds inside a category, and the fund house filter inside a category table. Top funds and fund houses (with each house's funds) are on the phone (2026-12-22).
 - Admin: no links to the log dashboard or Swagger.
-- Analyses: no charts, PDF or industry analyses.
+- Analyses: no industry analyses.
 
 Since 2026-12-25, as on the web: every analysis has one **Fetch AI** button and the screener **Find stocks**, both asking
 Gemini, then Groq; the provider choices (Claude's too) and the Settings choice are gone, one analysis is shown per

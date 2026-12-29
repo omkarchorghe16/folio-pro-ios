@@ -29,7 +29,7 @@ private struct ProfileContent: View {
                     } description: {
                         Text(error)
                     } actions: {
-                        Button("Retry") { Task { await model.load() } }.buttonStyle(.borderedProminent)
+                        Button("Retry") { Task { await model.load() } }.prominentButton()
                     }
                 } else {
                     ProgressView("Loading your profile…").frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -40,6 +40,59 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// The pages behind the first ones: a stock, its popup and its analysis, the news and a comparison.
+    @MainActor private func visitDeeperScreens(_ app: XCUIApplication, _ visit: (String) throws -> Void) rethrows {
+        func see(_ name: String) throws { waitUntilStill(app); try visit(name) }
+        func button(_ start: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch }
+        /// Scrolls until the button can be tapped: with large text it can be below the screen.
+        func tap(_ start: String) {
+            XCTAssertTrue(button(start).waitForExistence(timeout: 5), start)
+            for _ in 0..<6 where !button(start).isHittable { app.swipeUp() }
+            button(start).tap()
+        }
+        app.tabBars.buttons["Watchlists"].tap()
+        tap("Core,")
+        tap("MSFT,")
+        try see("Stock")
+        tap("Add to portfolio")
+        try see("Add holding popup")
+        app.buttons["Cancel"].tap()
+        tap("AI analysis")
+        try see("Analysis")
+        app.swipeUp()
+        try see("Analysis charts")
+        app.tabBars.buttons["Research"].tap()
+        tap("News")
+        try see("News")
+        app.navigationBars.buttons.firstMatch.tap()
+        tap("Stock screener")
+        tap("Compare two")
+        for symbol in ["AAA", "BBB"] { tap("\(symbol), ") }
+        try see("Compare popup")
+        app.buttons["Compare"].tap()
+        try see("Compare")
+    }
+
+    @MainActor private func keepPicture(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    @MainActor func testDeeperControlsCanBeTappedAndAreDescribed() throws {
+        let app = launch()
+        try visitDeeperScreens(app) { screen in
+            keepPicture(app, screen)
+            try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .trait])
+        }
+    }
+
+    @MainActor func testLargeTextDeeperScreens() {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        visitDeeperScreens(app) { keepPicture(app, "large-\($0)") }
+    }
+
     @MainActor func testControlsCanBeTappedAndAreDescribed() throws {
         let app = launch()
         try visitMainScreens(app) { _ in
@@ -52,10 +105,7 @@ final class AccessibilityAuditTests: XCTestCase {
         visitMainScreens(app) { screen in
             // The button comes with the loaded list: wait for it, so the picture is not taken too early.
             if screen == "ETFs" { XCTAssertTrue(app.buttons["Reorder"].waitForExistence(timeout: 5)) }
-            let shot = XCTAttachment(screenshot: app.screenshot())
-            shot.name = "large-\(screen)"
-            shot.lifetime = .keepAlways
-            add(shot)
+            keepPicture(app, "large-\(screen)")
         }
     }
 }

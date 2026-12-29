@@ -10,16 +10,17 @@ extension AnalysisReport {
         var taken = Set(existing.map(\.title))
         var result: [ReportSection] = []
 
-        func add(_ wanted: String, _ lines: [(String?, String?, [ReportFact], [ReportFact])]) {
+        func add(_ wanted: String, _ lines: [(String?, String?, [ReportFact], [ReportFact])], chart: ReportChart.Kind? = nil, chartTitle: String? = nil) {
             let made = lines.filter { $0.0 != nil || $0.1 != nil }
             guard !made.isEmpty else { return }
             var title = wanted
             while taken.contains(title) { title += " (more)" }
             taken.insert(title)
-            result.append(ReportSection(title: title, lines: made.map { pair in
+            let shown = made.map { pair in
                 defer { nextID += 1 }
                 return ReportLine(id: nextID, title: pair.0, text: pair.1 ?? "", symbol: nil, facts: pair.2, cells: pair.3)
-            }))
+            }
+            result.append(ReportSection(title: title, lines: shown, chart: chart.map { ReportChart($0, title: chartTitle, after: shown) }))
         }
 
         for section in content["sections"].list.prefix(40) {
@@ -38,7 +39,9 @@ extension AnalysisReport {
                 let texts = rest.filter { $0.tone == nil }.map(\.display)
                 lines.append((first, texts.isEmpty ? nil : texts.joined(separator: " · "), rest.filter { $0.tone != nil }, rest))
             }
-            add(title, lines)
+            let amounts = ColumnFigures.first(of: section["rows"].list.map { $0["cells"].list.map { $0.text ?? "" } })
+            add(title, lines, chart: amounts.map { .bars($0.points, isChange: false) },
+                chartTitle: amounts.flatMap { columns.indices.contains($0.column) ? columns[$0.column] : nil })
         }
 
         add("News", content["news"].list.prefix(15).compactMap { item in

@@ -62,7 +62,7 @@ private struct EtfContent: View {
             } description: {
                 Text(message)
             } actions: {
-                Button("Retry") { Task { await model.load() } }.buttonStyle(.borderedProminent)
+                Button("Retry") { Task { await model.load() } }.prominentButton()
             }
         default:
             list

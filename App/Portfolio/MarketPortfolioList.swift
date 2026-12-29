@@ -1,19 +1,26 @@
 import FolioKit
 import SwiftUI
 
-/// One market in detail: the totals, then one part at a time (holdings, allocation or growth), so nothing is far down the page.
+/// One market in detail: the totals, then one part at a time (the tabs of the web's Portfolio page), so nothing is far down the page.
 struct MarketPortfolioList: View {
     let model: PortfolioViewModel
+    let insights: HoldingInsightsModel
     let onUpdate: (PortfolioViewModel) -> Void
     let openStock: (StockRef) -> Void
 
     private enum Part: String, CaseIterable, Identifiable {
-        case holdings = "Holdings", allocation = "Allocation", growth = "Growth"
+        case holdings = "Holdings", allocation = "Allocation", rebalance = "Rebalance", performance = "Returns"
         var id: String { rawValue }
     }
 
+    /// The company figures are asked for only when a part that needs them is open.
+    private struct InsightsRequest: Equatable {
+        let part: Part
+        let symbols: [String]
+    }
+
     @State private var part = Part.holdings
-    @State private var basis: AllocationBasis = .currentValue
+    @State private var editsPlan = false
     @AppStorage("folio.holdingFigure") private var figureLabel = ""
     @Environment(AppEnvironmentModel.self) private var environment
     @Environment(\.amountsHidden) private var amountsHidden
@@ -24,6 +31,10 @@ struct MarketPortfolioList: View {
         content
             .popup(item: $holdingForm) { form in
                 HoldingEditorSheet(model: form) { await model.load() }
+            }
+            .popup(isPresented: $editsPlan) { PlanPopup(insights: insights) }
+            .task(id: InsightsRequest(part: part, symbols: model.holdings.map(\.symbol))) {
+                if part != .holdings { await insights.load(model.holdings) }
             }
             .confirmPopup("Delete \(deletes?.symbol ?? "this holding")?", isPresented: Binding(
                 get: { deletes != nil }, set: { if !$0 { deletes = nil } }), confirmTitle: "Delete holding", role: .destructive) {
@@ -47,7 +58,7 @@ struct MarketPortfolioList: View {
             } description: {
                 Text(message)
             } actions: {
-                Button("Retry") { Task { await model.load() } }.buttonStyle(.borderedProminent)
+                Button("Retry") { Task { await model.load() } }.prominentButton()
             }
         case .loaded where model.isEmpty:
             ContentUnavailableView {
@@ -55,7 +66,7 @@ struct MarketPortfolioList: View {
             } description: {
                 Text("No \(model.market.title) portfolio entries or holdings yet.")
             } actions: {
-                Button("Update portfolio") { onUpdate(model) }.buttonStyle(.borderedProminent)
+                Button("Update portfolio") { onUpdate(model) }.prominentButton()
                 Button("Add holding") { openHolding() }
             }
         default:
@@ -88,25 +99,24 @@ struct MarketPortfolioList: View {
             case .holdings: holdingsSection
             case .allocation:
                 if !model.isValuing, let valuation { assetSection(valuation) }
-                if !model.holdings.isEmpty { sectorSection }
-            case .growth: growthSection(valuation?.summary.history ?? [])
+                if !model.holdings.isEmpty { AllocationSections(rows: model.rows, insights: insights, currency: model.currency) }
+            case .rebalance:
+                if model.isValuing {
+                    ProgressView("Valuing holdings…").compactRow()
+                } else {
+                    RebalanceSections(rows: model.rows, insights: insights, currency: model.currency) { editsPlan = true }
+                }
+            case .performance:
+                if model.isValuing {
+                    ProgressView("Valuing holdings…").compactRow()
+                } else {
+                    PerformanceSections(rows: model.rows, insights: insights, history: valuation?.summary.history ?? [], openStock: openStock)
+                }
             }
         }
         .listStyle(.insetGrouped)
         .themedScroll()
         .refreshable { await model.load() }
-    }
-
-    private func growthSection(_ history: [PortfolioHistoryPoint]) -> some View {
-        Section {
-            if history.count >= 2 {
-                GrowthChart(history: history).padding(.vertical, 6).compactRow()
-            } else {
-                Text("The chart needs the entries of at least two months.").font(.footnote).foregroundStyle(Theme.muted).compactRow()
-            }
-        } header: {
-            CompactHeader(title: "Growth of entries")
-        }
     }
 
     @ViewBuilder private func assetSection(_ valuation: PortfolioValuation) -> some View {
@@ -168,49 +178,6 @@ struct MarketPortfolioList: View {
                           detail: model.rows.first.flatMap { RowFigure.shown(figureLabel, in: RowFigure.holding($0, mask: nil))?.label })
         } footer: {
             holdingsFooter
-        }
-    }
-
-    @ViewBuilder private var sectorSection: some View {
-        let allocation = SectorAllocation(rows: model.rows, basis: basis)
-        Section {
-            if allocation.slices.isEmpty {
-                Text("No holding has a \(basis == .invested ? "quantity" : "price and quantity") yet.")
-                    .foregroundStyle(Theme.muted).compactRow()
-            }
-            ForEach(allocation.slices) { slice in
-                DisclosureGroup {
-                    ForEach(slice.holdings) { holding in
-                        HStack {
-                            Text(holding.symbol).foregroundStyle(Theme.muted)
-                            Spacer()
-                            Text(Amounts(hidden: amountsHidden).price(holding.amount, model.currency)).monospacedDigit()
-                        }
-                        .font(.footnote)
-                    }
-                } label: {
-                    AllocationBar(name: slice.name, percent: slice.share)
-                }
-                .compactRow()
-            }
-        } header: {
-            HStack {
-                CompactHeader(title: "By sector")
-                Menu {
-                    Picker("Basis", selection: $basis) { ForEach(AllocationBasis.allCases) { Text($0.rawValue).tag($0) } }
-                } label: {
-                    HStack(spacing: 3) {
-                        Text(basis.rawValue)
-                        Image(systemName: "chevron.up.chevron.down").font(.caption2)
-                    }
-                    .font(.caption).textCase(nil).frame(minHeight: 44).contentShape(Rectangle())
-                }
-                .accessibilityLabel("Sector allocation by \(basis.rawValue)")
-            }
-        } footer: {
-            if !allocation.leftOut.isEmpty {
-                Text("Left out, without the needed figures: \(allocation.leftOut.joined(separator: ", ")).")
-            }
         }
     }
 
