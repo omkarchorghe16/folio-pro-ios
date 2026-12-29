@@ -70,6 +70,8 @@ final class FakeSectorsService: SectorsServicing, @unchecked Sendable {
         return sectors
     }
 
+    func industries(market: ResearchMarket, sectorID: Int) async throws -> [ResearchIndustry] { [] }
+
     func favoriteSectorIDs(market: ResearchMarket) async throws -> Set<Int> { favorites }
     func sectorOrder(market: ResearchMarket) async throws -> [Int] { order }
     var orderError: (any Error)?

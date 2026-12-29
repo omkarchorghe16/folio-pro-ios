@@ -1,4 +1,5 @@
 import AVFoundation
+import FolioKit
 import Observation
 
 /// Reads an analysis aloud with the system voice, one piece after the other.
@@ -12,6 +13,8 @@ final class SpeechReader: NSObject, AVSpeechSynthesizerDelegate {
     private(set) var playback: Playback = .idle
     /// The report line being read, to mark it on screen.
     private(set) var lineID: Int?
+    /// The word being read, for the line that shows it; nil while the voice says something that is not on the screen.
+    private(set) var word: ReadingWord?
     /// How far the voice is in a long line, in tenths, so the screen can follow it; 0 for a line that fits on the screen.
     private(set) var tenthsRead = 0
 
@@ -19,7 +22,7 @@ final class SpeechReader: NSObject, AVSpeechSynthesizerDelegate {
     private static let longLine = 400
 
     private let synthesizer = AVSpeechSynthesizer()
-    private var queued: [ObjectIdentifier: Int?] = [:]
+    private var queued: [ObjectIdentifier: NarrationPiece] = [:]
     private var lastPiece: ObjectIdentifier?
 
     override init() {
@@ -27,7 +30,7 @@ final class SpeechReader: NSObject, AVSpeechSynthesizerDelegate {
         synthesizer.delegate = self
     }
 
-    func play(_ pieces: [(lineID: Int?, text: String)], speed: Double) {
+    func play(_ pieces: [NarrationPiece], speed: Double) {
         if playback == .paused {
             synthesizer.continueSpeaking()
         } else {
@@ -36,7 +39,7 @@ final class SpeechReader: NSObject, AVSpeechSynthesizerDelegate {
             for piece in pieces {
                 let utterance = AVSpeechUtterance(string: piece.text)
                 utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * Float(speed))
-                queued[ObjectIdentifier(utterance)] = piece.lineID
+                queued[ObjectIdentifier(utterance)] = piece
                 lastPiece = ObjectIdentifier(utterance)
                 synthesizer.speak(utterance)
             }
@@ -57,6 +60,7 @@ final class SpeechReader: NSObject, AVSpeechSynthesizerDelegate {
     private func finish() {
         playback = .idle
         lineID = nil
+        word = nil
         tenthsRead = 0
         lastPiece = nil
         queued = [:]
@@ -64,14 +68,19 @@ final class SpeechReader: NSObject, AVSpeechSynthesizerDelegate {
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         let piece = ObjectIdentifier(utterance)
-        Task { @MainActor in if let found = queued[piece] { tenthsRead = 0; lineID = found } }
+        Task { @MainActor in if let found = queued[piece] { tenthsRead = 0; word = nil; lineID = found.lineID } }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString range: NSRange,
                                        utterance: AVSpeechUtterance) {
         let length = utterance.speechString.utf16.count
         let tenths = range.location * 10 / max(length, 1)
-        Task { @MainActor in if playback != .idle, length > Self.longLine, tenths != tenthsRead { tenthsRead = tenths } }
+        let piece = ObjectIdentifier(utterance)
+        Task { @MainActor in
+            guard playback != .idle, let read = queued[piece] else { return }
+            word = read.word(at: range)
+            if length > Self.longLine, tenths != tenthsRead { tenthsRead = tenths }
+        }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {

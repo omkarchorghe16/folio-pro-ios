@@ -20,6 +20,7 @@ private struct StockContent: View {
     @State private var holdingForm: HoldingFormModel?
     @State private var addedToPortfolio = false
     @State private var showsAnalysis = false
+    @State private var saving: SaveRequest?
     @Environment(AppEnvironmentModel.self) private var environment
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -39,6 +40,11 @@ private struct StockContent: View {
             .background(Theme.background)
             .navigationTitle(model.stock.symbol)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { StockStar(stock: model.stock) { saving = $0 } }
+            }
+            .saveToWatchlistPopup($saving)
+            .loadsStockStars([model.stock.market])
             .task { await model.load() }
             .navigationDestination(isPresented: $showsAnalysis) { AnalysisScreen(subject: model.analysisSubject) }
             .popup(item: $holdingForm) { form in

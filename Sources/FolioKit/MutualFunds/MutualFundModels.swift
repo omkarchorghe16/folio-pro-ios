@@ -114,10 +114,25 @@ public struct FundPreferences: Decodable, Equatable, Sendable {
     public var favoriteFunds: [String]
     public var favoriteCategories: [String]
     public var categoryOrder: [String]
+    /// Per category key, the scheme codes from the top down.
+    public var fundOrders: [String: [String]]
 
-    public init(favoriteFunds: [String] = [], favoriteCategories: [String] = [], categoryOrder: [String] = []) {
+    public init(favoriteFunds: [String] = [], favoriteCategories: [String] = [], categoryOrder: [String] = [],
+                fundOrders: [String: [String]] = [:]) {
         self.favoriteFunds = favoriteFunds
         self.favoriteCategories = favoriteCategories
         self.categoryOrder = categoryOrder
+        self.fundOrders = fundOrders
+    }
+
+    private enum Keys: String, CodingKey { case favoriteFunds, favoriteCategories, categoryOrder, fundOrders }
+
+    /// An answer saved on the phone by an older version has no fund orders.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        favoriteFunds = try c.decode([String].self, forKey: .favoriteFunds)
+        favoriteCategories = try c.decode([String].self, forKey: .favoriteCategories)
+        categoryOrder = try c.decode([String].self, forKey: .categoryOrder)
+        fundOrders = try c.decodeIfPresent([String: [String]].self, forKey: .fundOrders) ?? [:]
     }
 }

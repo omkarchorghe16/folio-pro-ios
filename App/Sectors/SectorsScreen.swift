@@ -36,7 +36,9 @@ private struct SectorsContent: View {
         .navigationTitle("Sectors")
         .navigationBarTitleDisplayMode(.inline)
         .marketSwitch(environment.switches.markets(for: "sectors", of: ResearchMarket.self), selection: marketBinding, title: \.title)
-        .reorderMode(isAvailable: !model.sectors.isEmpty)
+        .reorderMode(isAvailable: model.canReorder)
+        .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Sector")
+        .autocorrectionDisabled()
         .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }
         .task { if model.state == .idle { await model.load() } }
         .noticePopup("Could not save", message: model.actionError ?? "", isPresented: actionErrorBinding) {
@@ -72,7 +74,7 @@ private struct SectorsContent: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.negative)
             }
-            ForEach(model.arranged) { sector in
+            ForEach(model.shown) { sector in
                 SectorRow(sector: sector, isFavorite: model.favoriteIDs.contains(sector.id)) {
                     Task { await model.toggleFavorite(sector) }
                 } open: {
@@ -80,7 +82,8 @@ private struct SectorsContent: View {
                 }
                 .compactRow()
             }
-            .onMove { source, destination in Task { await model.move(from: source, to: destination) } }
+            .onMove(perform: model.canReorder ? { source, destination in Task { await model.move(from: source, to: destination) } } : nil)
+            if model.shown.isEmpty { Text("Nothing matches.").foregroundStyle(Theme.muted).compactRow() }
         }
         .listStyle(.plain)
         .themedScroll()

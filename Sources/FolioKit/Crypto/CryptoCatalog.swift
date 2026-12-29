@@ -49,6 +49,9 @@ public protocol CryptoCatalogServicing: Sendable {
     func saveGroupOrder(ids: [Int]) async throws
     /// Saves the order of the coins of one group.
     func saveCoinOrder(groupID: Int, ids: [Int]) async throws
+    func addGroup(name: String, description: String?) async throws
+    /// Adds a coin to one or more groups.
+    func addCoin(symbol: String, name: String?, groupIDs: [Int]) async throws
 }
 
 /// The user's groups of coins and favorites, kept by folio-portfolio-api.
@@ -84,6 +87,17 @@ public struct CryptoCatalogService: CryptoCatalogServicing {
         try await client.put(path: "\(base)/categories/\(groupID)/coin-order", query: user, body: CoinOrder(coinIds: ids))
     }
 
+    public func addGroup(name: String, description: String?) async throws {
+        _ = try await client.post(JSONValue.self, path: "\(base)/categories", query: user, body: NewGroup(name: name, description: description))
+    }
+
+    public func addCoin(symbol: String, name: String?, groupIDs: [Int]) async throws {
+        _ = try await client.post(JSONValue.self, path: "\(base)/coins", query: user,
+                                  body: NewCoin(symbol: symbol, name: name, categoryIds: groupIDs))
+    }
+
+    private struct NewGroup: Encodable, Sendable { let name: String; let description: String? }
+    private struct NewCoin: Encodable, Sendable { let symbol: String; let name: String?; let categoryIds: [Int] }
     private struct Favorite: Encodable, Sendable { let isFavorite: Bool }
     private struct GroupOrder: Encodable, Sendable { let categoryIds: [Int] }
     private struct CoinOrder: Encodable, Sendable { let coinIds: [Int] }
@@ -103,6 +117,8 @@ public struct DemoCryptoCatalogService: CryptoCatalogServicing {
     public func setGroupFavorite(id: Int, isFavorite: Bool) async throws {}
     public func saveGroupOrder(ids: [Int]) async throws {}
     public func saveCoinOrder(groupID: Int, ids: [Int]) async throws {}
+    public func addGroup(name: String, description: String?) async throws {}
+    public func addCoin(symbol: String, name: String?, groupIDs: [Int]) async throws {}
 }
 
 /// The Crypto screen: groups with their coins, a filter and favorites.
@@ -119,7 +135,7 @@ public final class CryptoViewModel {
     public var query = ""
 
     private var saving: Set<String> = []
-    private let service: any CryptoCatalogServicing
+    public let service: any CryptoCatalogServicing
 
     public init(service: any CryptoCatalogServicing) {
         self.service = service

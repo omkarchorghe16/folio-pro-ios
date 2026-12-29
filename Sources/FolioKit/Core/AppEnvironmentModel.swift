@@ -12,6 +12,7 @@ public final class AppEnvironmentModel {
             offline.reset()
             // The figures of another server, or none in demo mode: the Portfolio screen writes them anew.
             widget.clear()
+            favorites.reset()
             revision += 1
         }
     }
@@ -21,6 +22,8 @@ public final class AppEnvironmentModel {
     public let session: SessionModel
     /// Which pages the admin switched on for the signed-in person's role.
     public let switches = PageSwitches()
+    /// The stars of stocks, the same in every screen.
+    public let favorites = StockFavorites()
     /// Everything that is saved on the phone at once, for days without the server.
     public let offlineDownload: OfflineDownloadModel
     /// The figures of the Home Screen widget.
@@ -66,6 +69,7 @@ public final class AppEnvironmentModel {
         cache?.clear()
         offlineDownload.forget()
         widget.clear()
+        favorites.reset()
         offline.reset()
     }
 

@@ -37,7 +37,7 @@ extension AnalysisReport {
                 }
                 // A cell with only a rating word, such as "Tailwind", is a coloured chip.
                 let texts = rest.filter { $0.tone == nil }.map(\.display)
-                lines.append((first, texts.isEmpty ? nil : texts.joined(separator: " · "), rest.filter { $0.tone != nil }, rest))
+                lines.append((first, texts.isEmpty ? nil : texts.joined(separator: ReportLine.cellSeparator), rest.filter { $0.tone != nil }, rest))
             }
             let amounts = ColumnFigures.first(of: section["rows"].list.map { $0["cells"].list.map { $0.text ?? "" } })
             add(title, lines, chart: amounts.map { .bars($0.points, isChange: false) },

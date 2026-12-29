@@ -49,6 +49,7 @@ private struct IpoContent: View {
                     }
                 }
                 Spacer(minLength: 0)
+                SortMenu(selection: $model.sort, choices: IpoSort.choices(model.market), title: \.rawValue)
             }
             .labelsHidden().pickerStyle(.menu).font(.subheadline)
             .frame(minHeight: 44)

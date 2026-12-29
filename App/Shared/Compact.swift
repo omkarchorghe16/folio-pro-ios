@@ -64,7 +64,6 @@ struct FigureBadge: View {
 struct CompactStockRow<Middle: View>: View {
     let symbol: String
     let detail: String
-    var isFavorite = false
     let value: String
     var isLoading = false
     let figure: RowFigure?
@@ -81,12 +80,7 @@ struct CompactStockRow<Middle: View>: View {
             Button(action: open) {
                 layout {
                     VStack(alignment: .leading, spacing: 1) {
-                        HStack(spacing: 4) {
-                            Text(symbol).font(.subheadline.weight(.semibold)).lineLimit(1)
-                            if isFavorite {
-                                Image(systemName: "star.fill").font(.caption2).foregroundStyle(Theme.accent).accessibilityLabel("Favorite")
-                            }
-                        }
+                        Text(symbol).font(.subheadline.weight(.semibold)).lineLimit(1)
                         if !detail.isEmpty {
                             Text(detail).font(.caption).foregroundStyle(Theme.muted).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                         }
@@ -110,9 +104,9 @@ struct CompactStockRow<Middle: View>: View {
 }
 
 extension CompactStockRow where Middle == EmptyView {
-    init(symbol: String, detail: String, isFavorite: Bool = false, value: String, isLoading: Bool = false, figure: RowFigure?,
+    init(symbol: String, detail: String, value: String, isLoading: Bool = false, figure: RowFigure?,
          open: @escaping () -> Void, nextFigure: @escaping () -> Void) {
-        self.init(symbol: symbol, detail: detail, isFavorite: isFavorite, value: value, isLoading: isLoading, figure: figure,
+        self.init(symbol: symbol, detail: detail, value: value, isLoading: isLoading, figure: figure,
                   open: open, nextFigure: nextFigure) { EmptyView() }
     }
 }

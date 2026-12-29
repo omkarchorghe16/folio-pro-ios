@@ -15,15 +15,21 @@ struct EntryEditorSheet: View {
         self.onSaved = onSaved
     }
 
+    /// Cancel, or a tap beside the popup.
+    private func close() {
+        if model.hasChanges { confirmsDiscard = true } else { dismissPopup(systemDismiss) }
+    }
+
     var body: some View {
         PopupFrame("Update \(model.market.title)") {
             content
         } footer: {
-            Button("Cancel") { if model.hasChanges { confirmsDiscard = true } else { dismissPopup(systemDismiss) } }
+            Button("Cancel") { close() }
                 .buttonStyle(.popupSecondary)
             Button("Save") { Task { await save() } }
                 .buttonStyle(.popupPrimary).disabled(model.state != .ready || model.isSaving)
         }
+        .onTapOutsidePopup { if !model.isSaving { close() } }
         .confirmPopup("Discard your unsaved changes?", isPresented: $confirmsDiscard, confirmTitle: "Discard", role: .destructive) {
             dismissPopup(systemDismiss)
         }

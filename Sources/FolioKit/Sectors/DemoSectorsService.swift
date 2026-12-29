@@ -8,6 +8,11 @@ public struct DemoSectorsService: SectorsServicing {
         Self.sectors
     }
 
+    public func industries(market: ResearchMarket, sectorID: Int) async throws -> [ResearchIndustry] {
+        [ResearchIndustry(id: 11, name: "Example industry", description: "A made-up part of the sector", savedProviders: ["GEMINI"]),
+         ResearchIndustry(id: 12, name: "Second industry", description: "Another made-up part")]
+    }
+
     public func favoriteSectorIDs(market: ResearchMarket) async throws -> Set<Int> { [1, 3] }
 
     public func sectorOrder(market: ResearchMarket) async throws -> [Int] { [3, 1, 2, 4] }

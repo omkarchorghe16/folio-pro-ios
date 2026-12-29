@@ -41,6 +41,12 @@ public struct ResearchSector: Codable, Equatable, Hashable, Identifiable, Sendab
         self.lastGeneratedAt = lastGeneratedAt
     }
 
+    /// The name or the description contains the text (any case); an empty text matches every sector.
+    public func matches(_ query: String) -> Bool {
+        let text = query.trimmingCharacters(in: .whitespaces)
+        return text.isEmpty || name.localizedCaseInsensitiveContains(text) || description?.localizedCaseInsensitiveContains(text) == true
+    }
+
     public var hasSavedAnalysis: Bool { !savedProviders.isEmpty }
 
     /// `["Gemini", "Groq"]` for the providers with a saved analysis; an unknown provider is shown as sent.
@@ -55,3 +61,6 @@ public struct ResearchSector: Codable, Equatable, Hashable, Identifiable, Sendab
         }
     }
 }
+
+/// One industry of a sector (`GET /api/research/sectors/{id}/industries`), with its own analyses.
+public typealias ResearchIndustry = ResearchSector

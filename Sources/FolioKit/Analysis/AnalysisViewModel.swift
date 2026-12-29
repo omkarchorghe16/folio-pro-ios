@@ -34,7 +34,7 @@ public final class AnalysisViewModel {
         guard let shown else { return [] }
         let fixed: [ReportSection] = switch subject {
         case .stock: AnalysisReport.stock(shown.content, market: subject.market)
-        case .sector: AnalysisReport.sector(shown.content)
+        case .sector, .industry: AnalysisReport.sector(shown.content)
         case .etf: AnalysisReport.etf(shown.content)
         case .etfType: AnalysisReport.etfType(shown.content)
         case .coin, .coinGroup: AnalysisReport.crypto(shown.content)
@@ -47,7 +47,7 @@ public final class AnalysisViewModel {
         // Only stocks, ETFs and sectors carry the open sections and news.
         switch subject {
         case .stock: return withOpen(AnalysisReport.stockOrder)
-        case .sector: return withOpen(AnalysisReport.sectorOrder)
+        case .sector, .industry: return withOpen(AnalysisReport.sectorOrder)
         case .etf: return withOpen(AnalysisReport.etfOrder)
         default: return fixed
         }

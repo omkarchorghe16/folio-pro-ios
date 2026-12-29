@@ -18,9 +18,10 @@ web layout.
   `.footnote`/`.caption` in muted for detail. No fixed sizes.
 - Popups use `App/Shared/Popup.swift`: `PopupFrame` (heading, content, buttons bottom right), `.popup`,
   `.confirmPopup`, `.noticePopup`, with `.popupPrimary`, `.popupSecondary`, `.popupDestructive`. No `.alert`,
-  `confirmationDialog` or bottom sheet of its own, so every question looks the same.
-- Reordering uses `.reorderMode()` (a Reorder/Done button in the navigation bar) with `onMove`, not a permanent Edit
-  button.
+  `confirmationDialog` or bottom sheet of its own, so every question looks the same. A tap beside a popup closes it; a form whose
+  changes would be lost, or that is saving, sets `.onTapOutsidePopup`.
+- Reordering uses `onMove` (hold a row and drag it) and `.reorderMode()` (a Reorder/Done button in the navigation bar that shows
+  handles), not a permanent Edit button.
 - Navigation: a tab bar with at most five areas (the last is More), `NavigationStack` for detail, inline titles.
 - Favorites are a star button (accent when on) with a label naming the item; favorites sort first.
 - A market or category switch is hidden when there is only one choice. See Density for where it goes.

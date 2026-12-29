@@ -131,6 +131,11 @@ private struct NoteEditorPopup: View {
         return model.note == nil ? "Add \(name)" : "Edit \(name)"
     }
 
+    /// Cancel, or a tap beside the popup.
+    private func close() {
+        if model.isEdited { confirmsClose = true } else { dismissPopup(systemDismiss) }
+    }
+
     var body: some View {
         PopupFrame(title) {
             Form {
@@ -148,7 +153,7 @@ private struct NoteEditorPopup: View {
             }
             .popupScroll()
         } footer: {
-            Button("Cancel") { if model.isEdited { confirmsClose = true } else { dismissPopup(systemDismiss) } }
+            Button("Cancel") { close() }
                 .buttonStyle(.popupSecondary)
             Button("Save") {
                 Task {
@@ -160,6 +165,7 @@ private struct NoteEditorPopup: View {
             .buttonStyle(.popupPrimary)
             .disabled(!model.canSave)
         }
+        .onTapOutsidePopup { close() }
         .confirmPopup("Discard your changes?", isPresented: $confirmsClose, confirmTitle: "Discard changes", role: .destructive) {
             dismissPopup(systemDismiss)
         }

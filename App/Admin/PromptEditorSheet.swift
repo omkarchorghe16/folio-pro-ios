@@ -13,6 +13,11 @@ struct PromptEditorSheet: View {
         _model = State(initialValue: PromptEditorViewModel(summary: summary, service: service))
     }
 
+    /// Cancel, or a tap beside the popup.
+    private func close() {
+        if model.isEdited { confirmsClose = true } else { dismissPopup(systemDismiss) }
+    }
+
     var body: some View {
         PopupFrame(model.summary.title) {
             VStack(alignment: .leading, spacing: 8) {
@@ -47,10 +52,11 @@ struct PromptEditorSheet: View {
                 if let note = model.note { Text(note).font(.caption) }
             }
         } footer: {
-            Button("Close") { if model.isEdited { confirmsClose = true } else { dismissPopup(systemDismiss) } }
+            Button("Close") { close() }
                 .buttonStyle(.popupSecondary)
             Button("Save") { confirmsSave = true }.buttonStyle(.popupPrimary).disabled(!model.canSave)
         }
+        .onTapOutsidePopup { if !model.isBusy { close() } }
         .confirmPopup("Save this prompt?", message: "New analyses on the backend use it.", isPresented: $confirmsSave,
                       confirmTitle: "Save prompt") { Task { await model.save() } }
         .confirmPopup("Delete the saved prompt?", message: "This cannot be undone.", isPresented: $confirmsDelete,

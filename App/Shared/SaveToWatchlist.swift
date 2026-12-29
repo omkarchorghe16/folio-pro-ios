@@ -4,6 +4,10 @@ import SwiftUI
 /// What a "+" beside a ticker asks for: this stock or ETF saved to one of the watchlists of its market.
 struct SaveRequest: Identifiable {
     let stock: StockRef
+    /// The star was tapped: it is also marked as a favorite.
+    var stars = false
+    /// Why a star was not saved; shown instead of the watchlists.
+    var problem: String?
     var id: String { stock.id }
 }
 
@@ -36,10 +40,18 @@ private struct SaveToWatchlistPopupModifier: ViewModifier {
     @Environment(AppEnvironmentModel.self) private var environment
 
     func body(content: Content) -> some View {
-        content.popup(item: $request) { request in
-            SaveToWatchlistPopup(stock: request.stock, watchlists: environment.makeWatchlistsService(),
-                                 symbols: environment.makeSymbolSearchService())
-        }
+        content
+            .popup(item: Binding(get: { request?.problem == nil ? request : nil }, set: { request = $0 }), onDismiss: reloadStars) { request in
+                SaveToWatchlistPopup(request: request, watchlists: environment.makeWatchlistsService(),
+                                     symbols: environment.makeSymbolSearchService())
+            }
+            .noticePopup("Could not save", message: request?.problem ?? "",
+                         isPresented: Binding(get: { request?.problem != nil }, set: { if !$0 { request = nil } }))
+    }
+
+    private func reloadStars() {
+        guard let service = environment.makeWatchlistsService() else { return }
+        Task { for market in WatchlistMarket.allCases { await environment.favorites.load(market, from: service) } }
     }
 }
 
@@ -47,16 +59,19 @@ private struct SaveToWatchlistPopupModifier: ViewModifier {
 /// already shown ticked and locked, and Save for all the ticked ones at once.
 private struct SaveToWatchlistPopup: View {
     @State private var model: SaveToWatchlistModel?
-    let stock: StockRef
+    let request: SaveRequest
+    private var stock: StockRef { request.stock }
     @Environment(\.dismiss) private var systemDismiss
 
-    init(stock: StockRef, watchlists: (any WatchlistsServicing)?, symbols: (any SymbolSearchServicing)?) {
-        self.stock = stock
-        _model = State(initialValue: watchlists.map { SaveToWatchlistModel(stock: stock, watchlists: $0, symbols: symbols) })
+    init(request: SaveRequest, watchlists: (any WatchlistsServicing)?, symbols: (any SymbolSearchServicing)?) {
+        self.request = request
+        _model = State(initialValue: watchlists.map {
+            SaveToWatchlistModel(stock: request.stock, watchlists: $0, symbols: symbols, starsStock: request.stars)
+        })
     }
 
     var body: some View {
-        PopupFrame("Add \(stock.symbol)") {
+        PopupFrame("Add \(stock.symbol)", message: request.stars ? "A favorite belongs to a watchlist. Pick one, and the star is set too." : nil) {
             Group {
                 if let model { content(model) } else {
                     ContentUnavailableView("No backend address", systemImage: "network.slash")
@@ -68,6 +83,7 @@ private struct SaveToWatchlistPopup: View {
                 .buttonStyle(.popupPrimary)
                 .disabled(model?.selected.isEmpty != false || model?.isSaving == true)
         }
+        .onTapOutsidePopup { if model?.isSaving != true { dismissPopup(systemDismiss) } }
         .task { await model?.load() }
     }
 

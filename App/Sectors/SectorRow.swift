@@ -14,14 +14,7 @@ struct SectorRow: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the analysis")
             Spacer(minLength: 0)
-            Button(action: toggleFavorite) {
-                Image(systemName: isFavorite ? "star.fill" : "star")
-                    .foregroundStyle(isFavorite ? Theme.accent : Theme.muted)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(isFavorite ? "Remove \(sector.name) from favorites" : "Add \(sector.name) to favorites")
+            StarButton(isOn: isFavorite, name: sector.name, toggle: toggleFavorite)
         }
         .accessibilityElement(children: .contain)
     }

@@ -18,6 +18,9 @@ public final class SectorsViewModel {
     /// A failed star change; the star has been put back.
     public private(set) var actionError: String?
 
+    /// The find box: keeps the sectors whose name or description contains the text.
+    public var query = ""
+
     private var order: [Int] = []
     private var loadCount = 0
     private let service: any SectorsServicing
@@ -32,11 +35,17 @@ public final class SectorsViewModel {
         SectorOrdering.arrange(sectors, favorites: favoriteIDs, order: order)
     }
 
+    public var shown: [ResearchSector] { arranged.filter { $0.matches(query) } }
+
+    /// Sectors can be moved while the list is not filtered.
+    public var canReorder: Bool { !sectors.isEmpty && query.trimmingCharacters(in: .whitespaces).isEmpty }
+
     public var isEmpty: Bool { state == .loaded && sectors.isEmpty }
 
     public func select(market newMarket: ResearchMarket) async {
         guard newMarket != market else { return }
         market = newMarket
+        query = ""
         sectors = []
         favoriteIDs = []
         order = []
@@ -84,6 +93,7 @@ public final class SectorsViewModel {
 
     /// Moves rows of the shown list by dragging. The new order shows at once and is put back if saving fails.
     public func move(from source: IndexSet, to destination: Int) async {
+        guard canReorder else { return }
         let before = order
         let askedMarket = market
         let ids = ListOrder.moved(arranged.map(\.id), from: source, to: destination)

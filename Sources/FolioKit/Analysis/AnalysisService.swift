@@ -3,6 +3,7 @@ import Foundation
 public enum AnalysisSubject: Hashable, Sendable {
     case stock(StockRef)
     case sector(id: Int, name: String, market: ResearchMarket)
+    case industry(id: Int, sectorID: Int, name: String, market: ResearchMarket)
     case etf(StockRef, types: [String])
     case etfType(name: String, market: WatchlistMarket, symbols: [String])
     case coin(name: String, symbol: String)
@@ -15,6 +16,7 @@ public enum AnalysisSubject: Hashable, Sendable {
         switch self {
         case let .stock(stock): stock.name.isEmpty ? stock.symbol : stock.name
         case let .sector(_, name, _): name
+        case let .industry(_, _, name, _): name
         case let .etf(etf, _): etf.symbol
         case let .etfType(name, _, _): name
         case let .coin(name, _): name
@@ -29,7 +31,7 @@ public enum AnalysisSubject: Hashable, Sendable {
     public var market: WatchlistMarket {
         switch self {
         case let .stock(stock): stock.market
-        case let .sector(_, _, market): market == .us ? .us : .india
+        case let .sector(_, _, market), let .industry(_, _, _, market): market == .us ? .us : .india
         case let .etf(etf, _): etf.market
         case let .etfType(_, market, _): market
         // Coins have no stock market; their reports open no stock.
@@ -83,7 +85,7 @@ public struct AnalysisService: AnalysisServicing {
         var query: [String: String] = [:]
         switch subject {
         case let .stock(stock): query["symbol"] = stock.symbol
-        case let .sector(_, _, market): query["market"] = market.rawValue
+        case let .sector(_, _, market), let .industry(_, _, _, market): query["market"] = market.rawValue
         case let .etf(etf, _): query["symbol"] = etf.symbol
         case let .etfType(name, _, _): query["name"] = name
         case let .coin(name, symbol): query = ["kind": "COIN", "name": name, "symbol": symbol]
@@ -100,7 +102,7 @@ public struct AnalysisService: AnalysisServicing {
         var body = Request()
         switch subject {
         case let .stock(stock): body = Request(symbol: stock.symbol, name: stock.name)
-        case let .sector(_, _, market): query["market"] = market.rawValue
+        case let .sector(_, _, market), let .industry(_, _, _, market): query["market"] = market.rawValue
         case let .etf(etf, types): body = Request(symbol: etf.symbol, name: etf.name, types: types)
         case let .etfType(name, _, symbols): body = Request(name: name, symbols: symbols)
         case let .coin(name, symbol): body = Request(symbol: symbol, name: name, symbols: [], kind: "COIN")
@@ -126,6 +128,7 @@ public struct AnalysisService: AnalysisServicing {
         switch subject {
         case let .stock(stock): "/api/stocks/\(stock.market == .us ? "us" : "india")/analysis"
         case let .sector(id, _, _): "/api/research/sectors/\(id)/analyses"
+        case let .industry(id, sectorID, _, _): "/api/research/sectors/\(sectorID)/industries/\(id)/analyses"
         case let .etf(etf, _): "/api/etfs/\(etf.market == .us ? "us" : "india")/analysis"
         case let .etfType(_, market, _): "/api/etf-types/\(market == .us ? "us" : "india")/analysis"
         case .coin, .coinGroup: "/api/crypto/analysis"

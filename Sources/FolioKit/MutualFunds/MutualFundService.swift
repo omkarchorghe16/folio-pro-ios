@@ -16,6 +16,10 @@ public protocol MutualFundServicing: Sendable {
     func setCategoryFavorite(key: String, isFavorite: Bool) async throws
     /// Saves the order of every category (keys, top first); it applies within each type.
     func saveCategoryOrder(keys: [String]) async throws
+    /// The largest funds of a category (at most 500), for the person's own order.
+    func allFunds(category: String) async throws -> [FundRow]
+    /// Saves the order of the funds of one category (scheme codes, top first).
+    func saveFundOrder(category: String, codes: [String]) async throws
 }
 
 /// The catalog from folio-market-feed-svc (its own tables) and the favorites from folio-portfolio-api.
@@ -81,6 +85,16 @@ public struct MutualFundService: MutualFundServicing {
         try await client.put(path: "\(user)/mutual-fund-order/categories", body: CategoryOrder(categoryKeys: keys))
     }
 
+    public func allFunds(category: String) async throws -> [FundRow] {
+        try await client.get(FundPage.self, path: "/api/mutual-funds/funds",
+                             query: ["category": category, "sort": FundSort.size.rawValue, "ascending": "false", "page": "0", "size": "500"]).funds
+    }
+
+    public func saveFundOrder(category: String, codes: [String]) async throws {
+        try await client.put(path: "\(user)/mutual-fund-order/categories/\(category)", body: FundOrder(schemeCodes: codes))
+    }
+
+    private struct FundOrder: Encodable, Sendable { let schemeCodes: [String] }
     private struct Favorite: Encodable, Sendable { let isFavorite: Bool }
     private struct CategoryOrder: Encodable, Sendable { let categoryKeys: [String] }
 }
@@ -126,4 +140,6 @@ public struct DemoMutualFundService: MutualFundServicing {
     public func setFundFavorite(code: String, isFavorite: Bool) async throws {}
     public func setCategoryFavorite(key: String, isFavorite: Bool) async throws {}
     public func saveCategoryOrder(keys: [String]) async throws {}
+    public func allFunds(category: String) async throws -> [FundRow] { rows }
+    public func saveFundOrder(category: String, codes: [String]) async throws {}
 }

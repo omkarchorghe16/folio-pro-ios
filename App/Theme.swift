@@ -12,6 +12,8 @@ enum Theme {
     static let accent = Color(hex: 0xF2CA63)
     static let positive = Color(hex: 0x35BE84)
     static let negative = Color(hex: 0xEB707B)
+    /// A high risk or price in an analysis: between yellow and red.
+    static let orange = Color(hex: 0xF2915F)
     static let text = Color(hex: 0xDEDEE6)
     static let muted = Color(hex: 0x92929D)
     static let border = Color(hex: 0x38383E)
@@ -31,9 +33,15 @@ enum Theme {
         switch tone {
         case .good: positive
         case .mid: accent
+        case .caution: orange
         case .bad: negative
         }
     }
+
+    /// Behind a finding: the panel with a little of its colour (the web mixes in 9%).
+    static func tint(of tone: AnalysisTone) -> Color { panel.mix(with: color(of: tone), by: 0.09) }
+    /// Behind the line that is being read aloud.
+    static let reading = primary.opacity(0.25)
 
     /// Parts of a whole (the allocation strip), in this order; checked for color blindness on `panel`. Green and red are left out,
     /// because they mean gain and loss. A seventh part and later ones are `muted`.

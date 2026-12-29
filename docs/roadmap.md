@@ -55,6 +55,10 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - 2026-12-28, later: all 22 UI tests pass on iOS 18.6 and 27.3. Fixed: two arrows on a Watchlists row, the backup size on Alerts, the
   schedule on Job switches, Find stocks off-centre, and `check-ios-compile.sh` with Xcode 27. The Reorder button "missing" on ETFs at a
   large text size was a screenshot taken too early; the test now waits for it.
+- 2026-12-28, evening: a tap beside a popup closes it; a star on every stock (watchlists, search, screener, stock page); Listen marks
+  the word being read; findings and rating bars in the colours of the web, with orange for high risk; rows are dragged by holding them;
+  find box and industry analyses in Sectors, own order of funds, sort menus for ETFs, IPOs and screener results, adding crypto groups
+  and coins.
 - Phone install (2026-12-28): on the owner's iPhone (iOS 27.2.1) with a free Apple ID; the owner tried sign in and Offline use there.
   The signing lasts 7 days, then install it again (`docs/setup-and-run.md`).
 - Home Screen widget (2026-12-28): total and day change of each market, small and medium. It shows what the app last loaded and never
@@ -129,10 +133,10 @@ it once the backend requires tokens. Older items:
 - Never looked at the screens with the owner's real data on the simulator (only demo data and read-only decode checks).
 - Git history of the first two commits contains the owner's Mac hostname and LAN IP; harmless, not rewritten.
 - ETFs, web only: adding types and ETFs, notes. CSV import and export are left out of the app on purpose (a phone has no file workflow).
-- Crypto, web only: adding groups and coins, notes.
-- Mutual Funds, web only: reordering funds inside a category, and the fund house filter inside a category table. Top funds and fund houses (with each house's funds) are on the phone (2026-12-22).
+- Crypto, web only: notes.
+- Mutual Funds, web only: the fund house filter inside a category table. Top funds and fund houses (with each house's funds) are on the phone (2026-12-22).
 - Admin: no links to the log dashboard or Swagger.
-- Analyses: no industry analyses.
+- Analyses: sectors and industries are added on the web only.
 
 Since 2026-12-25, as on the web: every analysis has one **Fetch AI** button and the screener **Find stocks**, both asking
 Gemini, then Groq; the provider choices (Claude's too) and the Settings choice are gone, one analysis is shown per

@@ -20,8 +20,8 @@ extension EnvironmentValues {
 }
 
 /// A card over a dimmed page instead of a sheet from the bottom, like the web app's dialogs. It covers the tab bar too, so
-/// nothing behind it can be tapped. Tapping the dimmed part does nothing, so nothing typed is lost; the content has its own
-/// buttons (use `PopupFrame`).
+/// nothing behind it can be tapped. A tap on the dimmed part closes it, like Cancel; a form with changes that would be lost asks
+/// first (`onTapOutsidePopup`). The content has its own buttons (use `PopupFrame`).
 extension View {
     func popup<Item: Identifiable, Content: View>(
         item: Binding<Item?>, size: PopupSize = .large, onDismiss: (() -> Void)? = nil,
@@ -78,7 +78,39 @@ private struct NoticePopupContent: View {
             }
             .buttonStyle(.popupPrimary)
         }
+        .onTapOutsidePopup {
+            onClose()
+            dismissPopup(dismiss)
+        }
     }
+}
+
+/// What a tap beside the card does when the popup does not just close.
+@MainActor private final class PopupCloser {
+    var action: (() -> Void)?
+}
+
+private struct PopupCloserKey: EnvironmentKey {
+    static let defaultValue: PopupCloser? = nil
+}
+
+extension EnvironmentValues {
+    fileprivate var popupCloser: PopupCloser? {
+        get { self[PopupCloserKey.self] }
+        set { self[PopupCloserKey.self] = newValue }
+    }
+}
+
+private struct TapOutsidePopup: ViewModifier {
+    let action: () -> Void
+    @Environment(\.popupCloser) private var closer
+
+    func body(content: Content) -> some View { content.onAppear { closer?.action = action } }
+}
+
+extension View {
+    /// Replaces the closing by a tap beside the card, for a popup that asks before it loses changes or that is saving.
+    func onTapOutsidePopup(perform action: @escaping () -> Void) -> some View { modifier(TapOutsidePopup(action: action)) }
 }
 
 private struct PopupFlag: Identifiable { let id = 0 }
@@ -94,12 +126,22 @@ private struct PopupCard<Content: View>: View {
     let size: PopupSize
     @ViewBuilder let content: Content
     @State private var shown = false
+    @State private var closer = PopupCloser()
+    @Environment(\.dismiss) private var dismiss
+
+    private func close() {
+        if let action = closer.action { action() } else { dismissPopup(dismiss) }
+    }
 
     var body: some View {
         ZStack {
             Theme.scrim.opacity(shown ? 1 : 0).ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture(perform: close)
+                .accessibilityHidden(true)
             content
                 .environment(\.popupSize, size)
+                .environment(\.popupCloser, closer)
                 .background(Theme.panel)
                 .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous).stroke(Theme.border))
@@ -110,6 +152,7 @@ private struct PopupCard<Content: View>: View {
                 .scaleEffect(shown ? 1 : 0.94)
                 .opacity(shown ? 1 : 0)
                 .accessibilityAddTraits(.isModal)
+                .accessibilityAction(.escape, close)
         }
         .onAppear { withAnimation(.easeOut(duration: 0.18)) { shown = true } }
     }

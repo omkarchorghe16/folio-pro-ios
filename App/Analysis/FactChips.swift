@@ -2,15 +2,17 @@ import FolioKit
 import SwiftUI
 
 /// The short details of a point as small labelled chips that wrap onto the next line when they do not fit. A rating word, such as
-/// Tailwind or Weak, is green, yellow or red.
+/// Tailwind or Weak, and a level is green, yellow, orange or red.
 struct FactChips: View {
     let facts: [ReportFact]
+    /// The word being read aloud, when it is in one of the chips.
+    var reading: ReadingWord?
 
     var body: some View {
         FlowLayout(spacing: 6) {
-            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
+            ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
                 let tone = fact.tone.map(Theme.color(of:))
-                Text(fact.display)
+                ReadableText(text: fact.display, reading: reading?.place == .fact(index) ? reading : nil)
                     .font(.caption.weight(.medium))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)

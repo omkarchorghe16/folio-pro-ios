@@ -23,6 +23,8 @@ struct SearchScreen: View {
 
 private struct SearchContent: View {
     @State private var model: StockSearchViewModel
+    @State private var opened: StockRef?
+    @State private var saving: SaveRequest?
 
     init(symbols: any SymbolSearchServicing) {
         _model = State(initialValue: StockSearchViewModel(symbols: symbols))
@@ -31,14 +33,21 @@ private struct SearchContent: View {
     var body: some View {
         List {
             ForEach(model.matches) { match in
-                NavigationLink(value: match) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        HStack(spacing: 6) {
-                            Text(match.symbol).font(.subheadline.weight(.semibold))
-                            Text(match.market.title).font(.caption2).foregroundStyle(Theme.accent)
+                HStack {
+                    Button { opened = match } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            HStack(spacing: 6) {
+                                Text(match.symbol).font(.subheadline.weight(.semibold))
+                                Text(match.market.title).font(.caption2).foregroundStyle(Theme.accent)
+                            }
+                            Text(match.name).font(.caption).foregroundStyle(Theme.muted).oneLine()
                         }
-                        Text(match.name).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens the stock")
+                    StockStar(stock: match) { saving = $0 }
                 }
                 .compactRow()
             }
@@ -65,6 +74,8 @@ private struct SearchContent: View {
             try? await Task.sleep(for: .milliseconds(200))
             if !Task.isCancelled { await model.search() }
         }
-        .navigationDestination(for: StockRef.self) { StockScreen(stock: $0) }
+        .saveToWatchlistPopup($saving)
+        .loadsStockStars(WatchlistMarket.allCases)
+        .navigationDestination(item: $opened) { StockScreen(stock: $0) }
     }
 }

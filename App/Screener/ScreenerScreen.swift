@@ -20,6 +20,7 @@ private struct ScreenerContent: View {
     @State private var opened: StockRef?
     @State private var saving: SaveRequest?
     @State private var namesFilters = false
+    @State private var sort = ScreenerSort.found
     @State private var choosing: CompareChoice?
     @State private var compared: StockPair?
     /// The filters take most of the screen, so they fold away once a screen is shown.
@@ -47,6 +48,7 @@ private struct ScreenerContent: View {
             ToolbarItem(placement: .topBarTrailing) { ScreenerPresetMenu(model: model, markets: markets) { namesFilters = true } }
         }
         .saveToWatchlistPopup($saving)
+        .loadsStockStars([model.filters.market == .us ? .us : .india])
         .popup(isPresented: $namesFilters, size: .small) { ScreenerPresetPopup(model: model) }
         .popup(item: $choosing) { choice in ComparePopup(choice: choice) { compared = $0 } }
         .navigationDestination(item: $compared) { CompareScreen(pair: $0) }
@@ -164,7 +166,7 @@ private struct ScreenerContent: View {
                 if shown.stocks.isEmpty {
                     Text("This screen found no stocks.").foregroundStyle(Theme.muted)
                 }
-                ForEach(shown.stocks) { stock in
+                ForEach(sort.arrange(shown.stocks)) { stock in
                     row(stock, market: shown.market)
                 }
                 .compactRow()
@@ -172,6 +174,7 @@ private struct ScreenerContent: View {
                 HStack {
                     CompactHeader(title: "Stocks that fit (\(shown.stocks.count))")
                     if stocks.count > 1 {
+                        SortMenu(selection: $sort, choices: ScreenerSort.allCases, title: \.rawValue)
                         Button("Compare two") { choosing = CompareChoice(stocks: stocks) }.buttonStyle(.compact).textCase(nil)
                     }
                 }
@@ -212,7 +215,10 @@ private struct ScreenerContent: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens \(reference.symbol)")
-                AddToWatchlistButton(stock: reference) { saving = SaveRequest(stock: reference) }
+                HStack(spacing: 0) {
+                    AddToWatchlistButton(stock: reference) { saving = SaveRequest(stock: reference) }
+                    StockStar(stock: reference) { saving = $0 }
+                }
             }
         } else {
             text

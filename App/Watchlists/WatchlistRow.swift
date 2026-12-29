@@ -16,7 +16,7 @@ struct WatchlistRow: View {
 
     var body: some View {
         let name = quote?.companyName ?? item.name
-        CompactStockRow(symbol: item.symbol, detail: name == item.symbol ? "" : name, isFavorite: item.isFavorite,
+        CompactStockRow(symbol: item.symbol, detail: name == item.symbol ? "" : name,
                         value: PriceFormat.price(quote?.price, currency: currency), isLoading: quote == nil && isLoading,
                         figure: figure, open: open, nextFigure: nextFigure) {
             if showsRange, let range = WeekRange(quote: quote) {
@@ -48,7 +48,7 @@ struct MiniRangeBar: View {
     List {
         ForEach(["AAPL", "MSFT"], id: \.self) { symbol in
             let quote = Quote(symbol: symbol, price: 338.65, change: -2.78, changePercent: -0.81)
-            WatchlistRow(item: WatchlistItem(id: 1, symbol: symbol, name: "A company", isFavorite: true), quote: quote,
+            WatchlistRow(item: WatchlistItem(id: 1, symbol: symbol, name: "A company"), quote: quote,
                          currency: "USD", isLoading: false, figure: RowFigure.day(quote).first) {} nextFigure: {}
                 .compactRow()
         }

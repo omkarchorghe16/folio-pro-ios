@@ -20,15 +20,7 @@ public struct ReportLine: Equatable, Identifiable, Sendable {
         self.cells = cells
     }
 
-    public var spoken: String { spoken(namingColumns: true) }
-
-    /// Without the column names for a later row of a table: the listener has just heard them.
-    func spoken(namingColumns: Bool) -> String {
-        let details = cells.isEmpty ? facts : cells
-        let factText = details.isEmpty ? nil : details.map { namingColumns ? $0.spoken : $0.spokenValue }.joined(separator: ", ")
-        return [title, factText, text.isEmpty || !cells.isEmpty ? nil : text].compactMap { $0 }
-            .map { $0.hasSuffix(".") ? String($0.dropLast()) : $0 }.joined(separator: ". ") + "."
-    }
+    public var spoken: String { narration(namingColumns: true).text }
 
     /// True for a row of the same table, or a point with the same details, as the line before it.
     func hasColumns(of previous: ReportLine) -> Bool {
@@ -47,7 +39,6 @@ public struct ReportFact: Equatable, Hashable, Sendable {
     }
 
     public var display: String { label.map { "\($0): \(value)" } ?? value }
-    var spoken: String { label.map { "\($0) \(spokenValue)" } ?? spokenValue }
     /// An empty cell is said, because the listener follows the columns by their place.
     var spokenValue: String { value == "—" ? "not given" : value }
 }
@@ -231,16 +222,5 @@ public enum AnalysisReport {
         report.line(nil, content["notes"].text)
         report.section("Notes")
         return arrange(report.sections, by: stockOrder)
-    }
-
-    /// The text to read aloud in order, in pieces that pause and resume cleanly. Column names are read with a table's first row only.
-    public static func narration(subject: String, sections: [ReportSection]) -> [(lineID: Int?, text: String)] {
-        [(nil, "\(subject) analysis. These are AI-generated estimates and can be wrong.")]
-            + sections.flatMap { section in
-                [(section.lines.first?.id, "\(section.title).")] + section.lines.enumerated().map { index, line in
-                    let isLaterRow = index > 0 && line.hasColumns(of: section.lines[index - 1])
-                    return (Optional(line.id), line.spoken(namingColumns: !isLaterRow))
-                }
-            }
     }
 }

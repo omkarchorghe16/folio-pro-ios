@@ -108,13 +108,14 @@ private struct EtfTypeScreen: View {
     let typeID: Int
     @State private var opened: AnalysisSubject?
     @State private var saving: SaveRequest?
+    @State private var sort = EtfSort.own
     @AppStorage("folio.watchlistFigure") private var figureLabel = ""
 
     var body: some View {
         List {
             if let type = model.type(typeID) {
                 Section {
-                    ForEach(model.etfs(in: type)) { etf in
+                    ForEach(sort.arrange(model.etfs(in: type), quotes: model.quotes)) { etf in
                         HStack(spacing: 4) {
                             let stock = StockRef(market: model.market, symbol: etf.symbol, name: etf.name ?? etf.symbol)
                             let figures = RowFigure.day(model.quotes[etf.symbol])
@@ -136,7 +137,9 @@ private struct EtfTypeScreen: View {
                             .tint(Theme.primary)
                         }
                     }
-                    .onMove { source, destination in Task { await model.moveEtfs(in: type, from: source, to: destination) } }
+                    .onMove(perform: sort == .own ? { source, destination in
+                        Task { await model.moveEtfs(in: type, from: source, to: destination) }
+                    } : nil)
                     if type.etfIds.isEmpty {
                         Text("No ETF here yet.").foregroundStyle(Theme.muted)
                     }
@@ -149,6 +152,7 @@ private struct EtfTypeScreen: View {
         .themedScroll()
         .toolbar {
             if let type = model.type(typeID) {
+                ToolbarItem(placement: .topBarTrailing) { SortMenu(selection: $sort, choices: EtfSort.allCases, title: \.rawValue) }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("AI analysis of this type", systemImage: "sparkles") {
                         opened = .etfType(name: type.name, market: model.market, symbols: model.etfs(in: type).map(\.symbol))
@@ -156,7 +160,7 @@ private struct EtfTypeScreen: View {
                 }
             }
         }
-        .reorderMode(isAvailable: (model.type(typeID)?.etfIds.count ?? 0) > 1)
+        .reorderMode(isAvailable: sort == .own && (model.type(typeID)?.etfIds.count ?? 0) > 1)
         .navigationTitle(model.type(typeID)?.name ?? "ETF type")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }

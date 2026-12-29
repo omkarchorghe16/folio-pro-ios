@@ -21,10 +21,14 @@ public final class SaveToWatchlistModel {
     /// Lists saved to since the popup opened.
     public private(set) var addedTo: [String] = []
 
+    /// The star was tapped: the stock is also marked as a favorite once a list holds it.
+    public let starsStock: Bool
     private let watchlists: any WatchlistsServicing
     private let symbols: (any SymbolSearchServicing)?
 
-    public init(stock: StockRef, watchlists: any WatchlistsServicing, symbols: (any SymbolSearchServicing)? = nil) {
+    public init(stock: StockRef, watchlists: any WatchlistsServicing, symbols: (any SymbolSearchServicing)? = nil,
+                starsStock: Bool = false) {
+        self.starsStock = starsStock
         self.stock = stock
         self.watchlists = watchlists
         self.symbols = symbols
@@ -80,6 +84,17 @@ public final class SaveToWatchlistModel {
         } else {
             note = (saved.isEmpty ? "" : "\(stock.symbol) added to \(saved.joined(separator: ", ")). ")
                 + "\(stock.symbol) was not added to \(failed.joined(separator: ", ")). " + reason
+        }
+        if starsStock, !saved.isEmpty { await star() }
+    }
+
+    private func star() async {
+        let symbol = WatchlistSymbol.normalized(stock.symbol, market: stock.market)
+        do {
+            try await watchlists.setStockFavorite(market: stock.market, symbol: symbol, isFavorite: true)
+            note = (note ?? "") + " It is a favorite now."
+        } catch {
+            note = (note ?? "") + " The favorite was not saved. " + Self.message(error)
         }
     }
 

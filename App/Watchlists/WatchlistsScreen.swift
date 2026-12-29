@@ -94,16 +94,7 @@ private struct WatchlistsContent: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(list.name), \(list.items.count) \(list.items.count == 1 ? "stock" : "stocks")")
                     .accessibilityHint("Opens the stocks")
-                    Button {
-                        Task { await model.toggleFavorite(list: list) }
-                    } label: {
-                        Image(systemName: list.isFavorite ? "star.fill" : "star")
-                            .foregroundStyle(list.isFavorite ? Theme.accent : Theme.muted)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(list.isFavorite ? "Remove \(list.name) from favorites" : "Add \(list.name) to favorites")
+                    StarButton(isOn: list.isFavorite, name: list.name) { Task { await model.toggleFavorite(list: list) } }
                 }
                 .compactRow()
             }
@@ -210,20 +201,19 @@ private struct WatchlistStocksScreen: View {
                 ForEach(list.sortedItems) { item in
                     let figures = model.figures(for: item)
                     let figure = RowFigure.shown(figureLabel, in: figures)
-                    WatchlistRow(item: item, quote: model.quote(for: item), currency: list.currency, isLoading: model.isUpdatingPrices,
-                                 figure: figure, showsRange: model.tableColumns.contains { $0.key == WeekRange.columnKey }) {
-                        opened = StockRef(market: list.market, symbol: WatchlistSymbol.normalized(item.symbol, market: list.market),
-                                          name: item.name)
-                    } nextFigure: {
-                        figureLabel = RowFigure.next(after: figure?.label ?? "", in: figures)
+                    HStack(spacing: 2) {
+                        WatchlistRow(item: item, quote: model.quote(for: item), currency: list.currency, isLoading: model.isUpdatingPrices,
+                                     figure: figure, showsRange: model.tableColumns.contains { $0.key == WeekRange.columnKey }) {
+                            opened = StockRef(market: list.market, symbol: WatchlistSymbol.normalized(item.symbol, market: list.market),
+                                              name: item.name)
+                        } nextFigure: {
+                            figureLabel = RowFigure.next(after: figure?.label ?? "", in: figures)
+                        }
+                        StarButton(isOn: item.isFavorite, name: item.symbol) { Task { await model.toggleFavorite(item) } }
                     }
                     .swipeActions(allowsFullSwipe: false) {
                         Button("Remove", systemImage: "trash") { removes = item }
                             .tint(Theme.negative)
-                        Button(item.isFavorite ? "Unstar" : "Star", systemImage: item.isFavorite ? "star.slash" : "star") {
-                            Task { await model.toggleFavorite(item) }
-                        }
-                        .tint(Theme.primary)
                     }
                     .compactRow()
                 }

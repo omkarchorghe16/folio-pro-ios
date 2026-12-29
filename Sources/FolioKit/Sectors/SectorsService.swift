@@ -3,6 +3,8 @@ import Foundation
 /// What the Sectors screen needs from the backends. A fake implements it in tests and previews.
 public protocol SectorsServicing: Sendable {
     func listSectors(market: ResearchMarket) async throws -> [ResearchSector]
+    /// The industries of a sector, A to Z.
+    func industries(market: ResearchMarket, sectorID: Int) async throws -> [ResearchIndustry]
     func favoriteSectorIDs(market: ResearchMarket) async throws -> Set<Int>
     /// The user's saved order of the sector list (ids; sectors it does not name follow).
     func sectorOrder(market: ResearchMarket) async throws -> [Int]
@@ -25,6 +27,10 @@ public struct SectorsService: SectorsServicing {
 
     public func listSectors(market: ResearchMarket) async throws -> [ResearchSector] {
         try await client.get([ResearchSector].self, path: "/api/research/sectors", query: ["market": market.rawValue])
+    }
+
+    public func industries(market: ResearchMarket, sectorID: Int) async throws -> [ResearchIndustry] {
+        try await client.get([ResearchIndustry].self, path: "/api/research/sectors/\(sectorID)/industries", query: ["market": market.rawValue])
     }
 
     public func favoriteSectorIDs(market: ResearchMarket) async throws -> Set<Int> {

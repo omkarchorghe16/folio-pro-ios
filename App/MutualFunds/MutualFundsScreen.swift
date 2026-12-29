@@ -14,7 +14,7 @@ struct MutualFundsScreen: View {
     }
 }
 
-private struct FundRef: Hashable { let code: String; let name: String }
+struct FundRef: Hashable { let code: String; let name: String }
 
 private struct MutualFundsContent: View {
     @State private var model: MutualFundsViewModel
@@ -39,7 +39,7 @@ private struct MutualFundsContent: View {
                 if !Task.isCancelled { await model.search() }
             }
             .task { if model.state == .idle { await model.load() } }
-            .navigationDestination(item: $category) { CategoryScreen(model: model, category: $0) }
+            .navigationDestination(item: $category) { FundCategoryScreen(model: model, category: $0) }
             .navigationDestination(isPresented: $showsTop) { TopFundsScreen(model: model) }
             .navigationDestination(item: $fund) { FundScreen(model: model, code: $0.code, name: $0.name) }
     }
@@ -117,7 +117,7 @@ private struct MutualFundsContent: View {
     }
 }
 
-private struct FundListRow: View {
+struct FundListRow: View {
     let row: FundRow
     let model: MutualFundsViewModel
     let open: () -> Void
@@ -132,71 +132,6 @@ private struct FundListRow: View {
             .compactMap { label, value in value.map { "\(label) \(String(format: "%.2f", $0))%" } }
         let cost = row.expenseRatio.map { "Expense \(String(format: "%.2f", $0))%" }
         return (returns + [cost].compactMap { $0 }).joined(separator: " · ")
-    }
-}
-
-/// The order of a list of funds, as a button of the navigation bar.
-private struct FundSortMenu: View {
-    let list: FundListViewModel
-
-    var body: some View {
-        Menu("Sort", systemImage: "line.3.horizontal.decrease") {
-            Picker("Sort", selection: Binding(get: { list.sort }, set: { sort in Task { await list.select(sort: sort) } })) {
-                ForEach(FundSort.allCases) { Text($0.title).tag($0) }
-            }
-        }
-        .accessibilityValue(list.sort.title)
-    }
-}
-
-private struct CategoryScreen: View {
-    let model: MutualFundsViewModel
-    @State private var list: FundListViewModel
-    @State private var fund: FundRef?
-    @State private var analysis: AnalysisSubject?
-
-    init(model: MutualFundsViewModel, category: FundCategory) {
-        self.model = model
-        _list = State(initialValue: FundListViewModel(category: category, service: model.service))
-    }
-
-    var body: some View {
-        List {
-            Section {
-                ForEach(list.funds) { row in
-                    FundListRow(row: row, model: model) { fund = FundRef(code: row.schemeCode, name: row.name) }
-                }
-                if list.isLoading {
-                    ProgressView().frame(maxWidth: .infinity)
-                } else if let error = list.errorText {
-                    Text(error).foregroundStyle(Theme.negative)
-                    Button("Retry") { Task { await (list.funds.isEmpty ? list.load() : list.loadMore()) } }
-                } else if list.hasMore {
-                    Button("Show more (\(list.funds.count) of \(list.total))") { Task { await list.loadMore() } }
-                } else if list.funds.isEmpty {
-                    Text("No funds here.").foregroundStyle(Theme.muted)
-                }
-            } footer: {
-                if let message = model.message { Text(message) }
-            }
-        }
-        .listStyle(.plain)
-        .themedScroll()
-        .toolbar {
-            if let category = list.category {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("AI analysis of this category", systemImage: "sparkles") {
-                        analysis = .fundCategory(key: category.key, name: category.name)
-                    }
-                }
-            }
-            ToolbarItem(placement: .topBarTrailing) { FundSortMenu(list: list) }
-        }
-        .navigationTitle(list.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .task { if list.funds.isEmpty { await list.load() } }
-        .navigationDestination(item: $fund) { FundScreen(model: model, code: $0.code, name: $0.name) }
-        .navigationDestination(item: $analysis) { AnalysisScreen(subject: $0) }
     }
 }
 
@@ -289,7 +224,7 @@ private struct HouseScreen: View {
     }
 }
 
-private struct FundScreen: View {
+struct FundScreen: View {
     let model: MutualFundsViewModel
     let code: String
     let name: String

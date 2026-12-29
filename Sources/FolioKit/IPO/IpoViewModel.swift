@@ -19,6 +19,7 @@ public final class IpoViewModel {
     public private(set) var message: String?
     public var query = ""
     public var issue: IssueFilter = .all
+    public var sort: IpoSort = .own
 
     private var lists: [String: [IpoListing]] = [:]
     private var order: [String] = []
@@ -39,14 +40,14 @@ public final class IpoViewModel {
             (issue == .all || ipo.issueType == issue.rawValue)
                 && (text.isEmpty || [ipo.name, ipo.symbol, ipo.industry].contains { $0?.lowercased().contains(text) == true })
         }
-        return IpoView.arranged(rows, status: status, order: order)
+        return sort.arrange(IpoView.arranged(rows, status: status, order: order))
     }
 
     public var favorites: [IpoListing] { shown.filter { favoriteIDs.contains($0.id) } }
     public var others: [IpoListing] { shown.filter { !favoriteIDs.contains($0.id) } }
 
     /// The order can change only while the whole list of the status is shown, as in the web app.
-    public var canReorder: Bool { query.trimmingCharacters(in: .whitespaces).isEmpty && issue == .all && failures.isEmpty }
+    public var canReorder: Bool { query.trimmingCharacters(in: .whitespaces).isEmpty && issue == .all && sort == .own && failures.isEmpty }
 
     /// Moves rows within the favorites or within the others. The new order shows at once and is put back if saving fails.
     public func move(favorites inFavorites: Bool, from source: IndexSet, to destination: Int) async {
@@ -79,6 +80,7 @@ public final class IpoViewModel {
         favoriteIDs = []
         query = ""
         issue = .all
+        sort = .own
         await load()
     }
 

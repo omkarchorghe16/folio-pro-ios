@@ -40,4 +40,20 @@ struct AnalysisToneTests {
         #expect(sections[2].lines[0].facts.map(\.display) == ["Ticker: BBB", "Size: Small", "P/E: Loss-making", "Niche: Trust services"])
         #expect(AnalysisReport.stock(content, market: .us)[0].lines[0].title == "US$125,000.5 billion")
     }
+
+    @Test func aRatingIsColouredByWhatItRates() {
+        func tones(_ label: String) -> [AnalysisTone?] { ["Low", "Medium", "High", "Very high", "Other"].map { AnalysisTone.of(rating: $0, named: label) } }
+        #expect(tones("Risk level") == [.good, .mid, .caution, .bad, nil])
+        #expect(tones("Opportunity") == [.caution, .mid, .good, .good, nil])
+        #expect(tones("Market cap").allSatisfy { $0 == nil })
+        #expect(AnalysisTone.of(rating: "Expensive", named: "Valuation") == .caution)
+    }
+
+    @Test func aLineOfANeutralSectionTakesTheColourOfItsRating() {
+        let risk = ReportLine(id: 0, title: "Rates", text: "", symbol: nil, facts: [ReportFact(label: "Level", value: "High")])
+        let driver = ReportLine(id: 1, title: "Demand", text: "", symbol: nil, facts: [ReportFact(label: "Effect", value: "Tailwind")])
+        let plain = ReportLine(id: 2, title: "Founded", text: "1999", symbol: nil)
+        let section = ReportSection(title: "Notes", lines: [risk, driver, plain])
+        #expect(section.lines.map(section.tone(of:)) == [.caution, .good, nil])
+    }
 }

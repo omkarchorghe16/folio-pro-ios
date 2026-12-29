@@ -107,6 +107,11 @@ public final class MutualFundsViewModel {
         }
     }
 
+    public func fundOrder(of category: FundCategory) -> [String] { preferences.fundOrders[category.key] ?? [] }
+
+    /// Remembers an order that was just saved.
+    public func rememberFundOrder(_ codes: [String], of category: FundCategory) { preferences.fundOrders[category.key] = codes }
+
     public func toggleFavorite(category: FundCategory) async {
         let wanted = !isFavorite(category: category)
         await save(key: "category \(category.key)", wanted: wanted, apply: { favorite in
@@ -228,6 +233,56 @@ public final class FundListViewModel {
             errorText = MutualFundsViewModel.message(error)
         }
         if mine == request { isLoading = false }
+    }
+}
+
+/// The funds of a category in the person's own order, which is the same on the web. Funds not in the saved order follow, largest first.
+@MainActor @Observable
+public final class OwnFundOrderModel {
+    public private(set) var funds: [FundRow] = []
+    public private(set) var isLoading = false
+    public private(set) var message: String?
+
+    private let category: FundCategory
+    private let service: any MutualFundServicing
+
+    public init(category: FundCategory, service: any MutualFundServicing) {
+        self.category = category
+        self.service = service
+    }
+
+    public func load(order: [String]) async {
+        isLoading = funds.isEmpty
+        message = nil
+        defer { isLoading = false }
+        do {
+            let place = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+            funds = try await service.allFunds(category: category.key).enumerated().sorted {
+                (place[$0.element.schemeCode] ?? Int.max, $0.offset) < (place[$1.element.schemeCode] ?? Int.max, $1.offset)
+            }.map(\.element)
+        } catch is CancellationError {
+            return
+        } catch {
+            message = "The funds could not be loaded. " + MutualFundsViewModel.message(error)
+        }
+    }
+
+    /// The new order shows at once and is put back, with a message, if saving fails. Answers the saved order.
+    public func move(from source: IndexSet, to destination: Int) async -> [String]? {
+        let before = funds
+        let moved = ListOrder.moved(funds, from: source, to: destination)
+        guard moved != before else { return nil }
+        message = nil
+        funds = moved
+        let codes = moved.map(\.schemeCode)
+        do {
+            try await service.saveFundOrder(category: category.key, codes: codes)
+            return codes
+        } catch {
+            funds = before
+            message = "The order was not saved. " + MutualFundsViewModel.message(error)
+            return nil
+        }
     }
 }
 

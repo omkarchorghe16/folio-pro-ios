@@ -102,21 +102,31 @@ private struct AnalysisContent: View {
                 }
             }
 
+            if case let .sector(id, name, market) = model.subject {
+                Section {
+                    NavigationLink { IndustriesScreen(sectorID: id, sectorName: name, market: market) } label: {
+                        Label("Industries of this sector", systemImage: "square.grid.2x2").font(.subheadline)
+                    }
+                    .compactRow()
+                }
+            }
+
             ForEach(model.sections) { section in
                 Section {
                     if let chart = section.chart {
-                        ReportChartView(chart: chart)
+                        ReportChartView(chart: chart, readLine: lineRead(in: chart))
                             .padding(.vertical, 6)
-                            .compactRow(background: isReading(chart) ? Theme.primary.opacity(0.25) : Theme.panel)
+                            .compactRow(background: lineRead(in: chart) != nil ? Theme.reading : Theme.panel)
                             .id(ChartRowID(section: section.title))
                     }
                     ForEach(section.rows) { line in
-                        row(line, tone: section.tone(of: line))
+                        let tone = section.tone(of: line)
+                        row(line, tone: tone)
                             // Given to compactRow: a background set after it would not show.
-                            .compactRow(background: reader.lineID == line.id ? Theme.primary.opacity(0.25) : Theme.panel)
+                            .compactRow(background: reader.lineID == line.id ? Theme.reading : tone.map(Theme.tint(of:)) ?? Theme.panel)
                     }
                 } header: {
-                    CompactHeader(title: section.title)
+                    AnalysisSectionHeader(section: section, reader: reader)
                 }
             }
         }
@@ -125,7 +135,11 @@ private struct AnalysisContent: View {
         .refreshable { await model.load() }
     }
 
-    private func isReading(_ chart: ReportChart) -> Bool { reader.lineID.map(chart.lineIDs.contains) ?? false }
+    /// The name of the point being read, when the chart stands for that line.
+    private func lineRead(in chart: ReportChart) -> String? {
+        guard let id = reader.lineID, chart.lineIDs.contains(id) else { return nil }
+        return model.sections.lazy.flatMap(\.lines).first { $0.id == id }?.title
+    }
 
     private var pdf: AnalysisPDF {
         AnalysisPDF(title: model.subject.title, caption: model.shown.map(caption) ?? "", sections: model.sections)
@@ -171,21 +185,7 @@ private struct AnalysisContent: View {
     }
 
     @ViewBuilder private func row(_ line: ReportLine, tone: AnalysisTone?) -> some View {
-        let text = VStack(alignment: .leading, spacing: 5) {
-            if let title = line.title { Text(title).font(.subheadline.weight(.semibold)) }
-            if !line.facts.isEmpty { FactChips(facts: line.facts) }
-            if !line.text.isEmpty {
-                ForEach(Array(line.text.components(separatedBy: "\n\n").enumerated()), id: \.offset) { _, paragraph in
-                    Text(paragraph).font(.subheadline).foregroundStyle(line.title == nil ? Theme.text : Theme.muted.opacity(0.95))
-                }
-            }
-        }
-        .padding(.vertical, 4)
-        .padding(.leading, tone == nil ? 0 : 10)
-        // A strength is marked green and a weakness red; the heading above says which it is.
-        .overlay(alignment: .leading) {
-            if let tone { Capsule().fill(Theme.color(of: tone)).frame(width: 3).padding(.vertical, 4) }
-        }
+        let text = AnalysisLineRow(line: line, tone: tone, reader: reader)
         if let symbol = line.symbol {
             let stock = StockRef(market: model.subject.market, symbol: symbol, name: line.title ?? symbol)
             HStack {

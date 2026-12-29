@@ -4,12 +4,18 @@ import SwiftUI
 /// Adds a stock or ETF holding, or changes one.
 struct HoldingEditorSheet: View {
     @State private var model: HoldingFormModel
+    @State private var confirmsDiscard = false
     @Environment(\.dismiss) private var systemDismiss
     private let onSaved: () async -> Void
 
     init(model: HoldingFormModel, onSaved: @escaping () async -> Void) {
         _model = State(initialValue: model)
         self.onSaved = onSaved
+    }
+
+    /// Cancel, or a tap beside the popup.
+    private func close() {
+        if model.hasChanges { confirmsDiscard = true } else { dismissPopup(systemDismiss) }
     }
 
     var body: some View {
@@ -26,9 +32,13 @@ struct HoldingEditorSheet: View {
             }
             .popupScroll()
         } footer: {
-            Button("Cancel") { dismissPopup(systemDismiss) }.buttonStyle(.popupSecondary)
+            Button("Cancel") { close() }.buttonStyle(.popupSecondary)
             Button("Save") { Task { await save() } }
                 .buttonStyle(.popupPrimary).disabled(model.choice == nil || model.isSaving || model.isFindingSector)
+        }
+        .onTapOutsidePopup { if !model.isSaving { close() } }
+        .confirmPopup("Discard your changes?", isPresented: $confirmsDiscard, confirmTitle: "Discard changes", role: .destructive) {
+            dismissPopup(systemDismiss)
         }
         .task { await model.loadSectors() }
         .task(id: model.choice) { await model.suggestSector() }

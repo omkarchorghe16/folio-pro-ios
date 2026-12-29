@@ -18,6 +18,8 @@ private struct CryptoContent: View {
     @State private var model: CryptoViewModel
     @State private var opened: Int?
 
+    @State private var form: CryptoFormModel?
+
     init(service: any CryptoCatalogServicing) {
         _model = State(initialValue: CryptoViewModel(service: service))
     }
@@ -28,6 +30,16 @@ private struct CryptoContent: View {
             .navigationTitle("Crypto")
             .navigationBarTitleDisplayMode(.inline)
             .reorderMode(isAvailable: model.canReorderGroups && !model.catalog.categories.isEmpty)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("Add", systemImage: "plus") {
+                        Button("Add a group") { form = CryptoFormModel(kind: .group, service: model.service) }
+                        Button("Add a coin") { form = CryptoFormModel(kind: .coin, groups: model.catalog.categories, service: model.service) }
+                            .disabled(model.catalog.categories.isEmpty)
+                    }
+                }
+            }
+            .popup(item: $form) { CryptoFormPopup(model: $0) { await model.load() } }
             .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Group or coin")
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -89,6 +101,7 @@ private struct CryptoGroupScreen: View {
     let model: CryptoViewModel
     let groupID: Int
     @State private var opened: AnalysisSubject?
+    @State private var form: CryptoFormModel?
 
     var body: some View {
         List {
@@ -113,12 +126,18 @@ private struct CryptoGroupScreen: View {
         .toolbar {
             if let group = model.group(groupID) {
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button("Add a coin", systemImage: "plus") {
+                        form = CryptoFormModel(kind: .coin, groups: model.catalog.categories, group: group.id, service: model.service)
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("AI analysis of this group", systemImage: "sparkles") {
                         opened = .coinGroup(name: group.name, symbols: model.coins(in: group).map(\.symbol))
                     }
                 }
             }
         }
+        .popup(item: $form) { CryptoFormPopup(model: $0) { await model.load() } }
         .reorderMode(isAvailable: (model.group(groupID)?.coinIds.count ?? 0) > 1)
         .navigationTitle(model.group(groupID)?.name ?? "Group")
         .navigationBarTitleDisplayMode(.inline)

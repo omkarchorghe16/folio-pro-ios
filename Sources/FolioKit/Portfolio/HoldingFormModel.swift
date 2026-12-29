@@ -17,6 +17,8 @@ public final class HoldingFormModel {
     public private(set) var sectorNote: String?
     public private(set) var isFindingSector = false
     private var suggested: [String] = []
+    /// The figures as the form opened with them.
+    private var opened: [String] = []
     public private(set) var isSaving = false
     public private(set) var error: String?
 
@@ -46,7 +48,13 @@ public final class HoldingFormModel {
             averageCost = Self.text(holding.averageCost, decimalSeparator)
             sector = holding.sector ?? ""
         }
+        opened = typed
     }
+
+    /// The sector of a new holding is suggested, not typed.
+    private var typed: [String] { [quantity, averageCost, holding == nil ? "" : sector] }
+    /// Something was typed that closing the form would lose.
+    public var hasChanges: Bool { typed != opened }
 
     /// The suggested ones first. Includes a saved sector that is not in the list, so that editing does not drop it.
     public var sectorChoices: [String] {
