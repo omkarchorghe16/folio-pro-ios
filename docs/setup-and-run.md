@@ -71,6 +71,7 @@ The Simulator shares the Mac's network, but iOS refuses to resolve the Mac's `.l
 | "Server could not be reached" | The phone and Mac are on different Wi-Fi networks, the stack is not running, or the address is wrong. Open the address in the phone's Safari. |
 | Local network prompt was refused | Settings, Folio Pro, Local Network: switch on. |
 | "iOS 18.5 is not installed" from `xcodebuild` | Download the iOS platform in Xcode (step 3). Until then `bash scripts/check-ios-compile.sh` checks the code. |
+| The QR code of the web app (Admin, iPhone app) opens nothing | The code holds `foliopro://open`, which only a phone with the app (2026-12-28 or later) knows: double-click **Install on iPhone.command**. |
 | App stops opening after a week | The free signing expired: double-click **Install on iPhone.command**. |
 
 ## Environments

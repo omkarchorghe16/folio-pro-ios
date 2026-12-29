@@ -73,7 +73,7 @@ echo "Signed. This copy opens until ${until:-about 7 days from now}."
 
 [[ "${1:-}" == --check ]] && { echo 'Check only: nothing was installed.'; exit 0; }
 
-echo "Installing on $name…"
+echo "Installing on ${name}…"
 xcrun devicectl device install app --device "$udid" --timeout 120 "$app" >>"$log" 2>&1 \
   || stop "The install failed. Unlock the iPhone, keep it on the same Wi-Fi, and run this again. Full log: $PWD/$log"
 xcrun devicectl device info apps --device "$udid" --timeout 30 2>/dev/null | grep -q "$bundle" \

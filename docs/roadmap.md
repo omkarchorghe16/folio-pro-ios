@@ -51,6 +51,7 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Home Screen widget (2026-12-28): total and day change of each market, small and medium. It shows what the app last loaded and never
   calls the server; "Hide amounts when the app opens" hides them there too. A free Apple ID allows the shared folder (app group).
 - Compact phone layout on every page, and `Install on iPhone.command` for installs over Wi-Fi (2026-12-28).
+- `foliopro://open` (URL scheme in `project.yml`) opens the app: the QR code of the web app's Admin > iPhone app (2026-12-28).
 - App icon (`scripts/make-app-icon.swift`).
 - CI on macOS (package tests, coverage gate 80%, docs check, iOS build); UI tests on the simulator with demo data.
 

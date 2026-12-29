@@ -37,6 +37,10 @@ targets:
       properties:
         CFBundleDisplayName: Folio Pro
         UILaunchScreen: {}
+        # foliopro://open opens the app: the QR code of the web app's Admin > iPhone app.
+        CFBundleURLTypes:
+          - CFBundleURLName: io.github.omkarchorghe16.foliopro
+            CFBundleURLSchemes: [foliopro]
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
