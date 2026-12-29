@@ -115,7 +115,7 @@ struct EtfAnalysisTests {
         {"usedFor":["Hedge"],"calendarYears":[{"year":2025,"percent":8}],"performance":{"returns":[{"period":"1Y","categoryPercent":9}]},
          "costs":{"expenseRatio":"0.1%"},"bestEtfs":[{"name":"A","symbol":"AAA","reason":"Cheap"}]}
         """))
-        #expect(type.map(\.title) == ["Used for", "Performance", "Costs", "Stronger ETFs"])
-        #expect(type[1].lines.map(\.text) == ["8%", "Category 9%"])
+        #expect(type.map(\.title) == ["Used for", "Costs", "Stronger ETFs", "Performance"])
+        #expect(type[3].lines.map(\.text) == ["8%", "Category 9%"])
     }
 }

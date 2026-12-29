@@ -25,9 +25,9 @@ struct AnalysisReportTests {
         {"summary":"Short.","business":null,"verdict":{"riskLevel":"VERY_HIGH","watch":["Margins"]},
          "segments":[{"name":"Cloud","percent":40}],"peers":[{"name":"Beta","symbol":"NSE:BBB.NS","comparison":"Larger"}]}
         """))
-        #expect(sections.map(\.title) == ["Summary", "Verdict", "Watch", "Revenue split", "Peers"])
-        #expect(sections[1].lines[0].text == "Very high" && sections[3].lines[0].facts == [ReportFact(label: nil, value: "40%")])
-        #expect(sections[4].lines[0].symbol == "BBB")
+        #expect(sections.map(\.title) == ["Summary", "Verdict", "Revenue split", "Peers", "Watch"])
+        #expect(sections[1].lines[0].text == "Very high" && sections[2].lines[0].facts == [ReportFact(label: nil, value: "40%")])
+        #expect(sections[3].lines[0].symbol == "BBB")
         #expect(Set(sections.flatMap(\.lines).map(\.id)).count == 5)
     }
 
@@ -38,8 +38,8 @@ struct AnalysisReportTests {
          "competition":{"fiveForces":[{"force":"RIVALRY","rating":"HIGH"}]},
          "outlook":{"verdict":{"attractiveness":"LOW","biggestRisk":"Price"}}}
         """))
-        #expect(sections.map(\.title) == ["Overview", "Market size", "Leading companies", "SWOT", "Five forces", "Verdict"])
-        #expect(sections[1].lines[0].title == "2027 (forecast)")
+        #expect(sections.map(\.title) == ["Overview", "Verdict", "Market size", "Leading companies", "Five forces", "SWOT"])
+        #expect(sections[2].lines[0].title == "2027 (forecast)")
         #expect(sections[4].lines[0].title == "Rivalry" && sections[4].lines[0].facts == [ReportFact(label: "Rating", value: "High")])
         let narration = AnalysisReport.narration(subject: "Energy", sections: sections)
         #expect(narration[0].text.hasPrefix("Energy analysis. These are AI-generated"))

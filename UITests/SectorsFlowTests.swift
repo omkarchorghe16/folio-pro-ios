@@ -279,6 +279,26 @@ final class SectorsFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["CCC"].waitForExistence(timeout: 5))
     }
 
+    /// With large text the demo analysis is longer than the screen, so its last line is reached only by following the voice.
+    @MainActor func testListenScrollsToTheLineBeingRead() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
+                               "-folio.readingSpeed", "1.3"]
+        app.launch()
+        app.tabBars.buttons["Research"].tap()
+        app.buttons["Sectors"].tap()
+        let sector = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Semiconductors")).firstMatch
+        let first = sector.waitForExistence(timeout: 5) ? sector : app.cells.firstMatch.buttons.firstMatch
+        first.tap()
+        XCTAssertTrue(app.staticTexts["A made-up analysis for demos."].waitForExistence(timeout: 5))
+        let last = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Made-up text that explains the risk")).firstMatch
+        XCTAssertFalse(last.exists && last.isHittable, "the last line must start below the screen")
+        app.buttons["Listen"].tap()
+        let isShown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in last.exists && last.isHittable }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [isShown], timeout: 60), .completed)
+        attach(app, "listen-follows")
+    }
+
     @MainActor func testPlusBesideATickerAsksWhichWatchlistAndSaves() {
         let app = XCUIApplication()
         app.launchArguments = ["-FolioDemo"]

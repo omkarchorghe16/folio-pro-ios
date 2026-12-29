@@ -21,6 +21,7 @@ private struct AnalysisContent: View {
     @State private var opened: StockRef?
     @AppStorage("folio.readingSpeed") private var speed = 1.0
     @State private var saving: SaveRequest?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppEnvironmentModel.self) private var environment
 
     init(model: @autoclosure @escaping () -> AnalysisViewModel) {
@@ -74,6 +75,10 @@ private struct AnalysisContent: View {
     }
 
     private var report: some View {
+        ScrollViewReader { scroller in reportList.followsReading(reader, scroller: scroller, reduceMotion: reduceMotion) }
+    }
+
+    private var reportList: some View {
         List {
             Section {
                 if model.isWriting { ProgressView("Writing the analysis…") }
@@ -100,7 +105,9 @@ private struct AnalysisContent: View {
             ForEach(model.sections) { section in
                 Section {
                     ForEach(section.lines) { line in
-                        row(line, tone: section.tone(of: line)).compactRow().listRowBackground(reader.lineID == line.id ? Theme.primary.opacity(0.25) : Theme.panel)
+                        row(line, tone: section.tone(of: line))
+                            // Given to compactRow: a background set after it would not show.
+                            .compactRow(background: reader.lineID == line.id ? Theme.primary.opacity(0.25) : Theme.panel)
                     }
                 } header: {
                     CompactHeader(title: section.title)
@@ -192,6 +199,18 @@ private struct AnalysisContent: View {
             Label("Fetch AI", systemImage: "sparkles")
         }
         .disabled(model.isWriting)
+    }
+}
+
+private extension View {
+    /// Keeps the line being read on the screen. In a line longer than the screen, the part being read stays at the same share of it.
+    func followsReading(_ reader: SpeechReader, scroller: ScrollViewProxy, reduceMotion: Bool) -> some View {
+        func follow() {
+            guard let line = reader.lineID else { return }
+            let anchor = reader.tenthsRead == 0 ? UnitPoint.center : UnitPoint(x: 0.5, y: Double(reader.tenthsRead) / 10)
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { scroller.scrollTo(line, anchor: anchor) }
+        }
+        return onChange(of: reader.lineID) { follow() }.onChange(of: reader.tenthsRead) { follow() }
     }
 }
 

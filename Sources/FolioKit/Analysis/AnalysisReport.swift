@@ -8,19 +8,31 @@ public struct ReportLine: Equatable, Identifiable, Sendable {
     public let symbol: String?
     /// Short details of the point (a level, a share, an outlook), shown as labelled chips under the title.
     public let facts: [ReportFact]
+    /// The cells of a table row after its first one, as they are read aloud; empty for any other line.
+    public let cells: [ReportFact]
 
-    public init(id: Int, title: String?, text: String, symbol: String?, facts: [ReportFact] = []) {
+    public init(id: Int, title: String?, text: String, symbol: String?, facts: [ReportFact] = [], cells: [ReportFact] = []) {
         self.id = id
         self.title = title
         self.text = text
         self.symbol = symbol
         self.facts = facts
+        self.cells = cells
     }
 
-    public var spoken: String {
-        let factText = facts.isEmpty ? nil : facts.map(\.spoken).joined(separator: ", ")
-        return [title, factText, text.isEmpty ? nil : text].compactMap { $0 }
+    public var spoken: String { spoken(namingColumns: true) }
+
+    /// Without the column names for a later row of a table: the listener has just heard them.
+    func spoken(namingColumns: Bool) -> String {
+        let details = cells.isEmpty ? facts : cells
+        let factText = details.isEmpty ? nil : details.map { namingColumns ? $0.spoken : $0.spokenValue }.joined(separator: ", ")
+        return [title, factText, text.isEmpty || !cells.isEmpty ? nil : text].compactMap { $0 }
             .map { $0.hasSuffix(".") ? String($0.dropLast()) : $0 }.joined(separator: ". ") + "."
+    }
+
+    /// True for a row of the same table, or a point with the same details, as the line before it.
+    func hasColumns(of previous: ReportLine) -> Bool {
+        cells.isEmpty ? !facts.isEmpty && facts.map(\.label) == previous.facts.map(\.label) && previous.cells.isEmpty : !previous.cells.isEmpty
     }
 }
 
@@ -35,7 +47,9 @@ public struct ReportFact: Equatable, Hashable, Sendable {
     }
 
     public var display: String { label.map { "\($0): \(value)" } ?? value }
-    var spoken: String { label.map { "\($0) \(value)" } ?? value }
+    var spoken: String { label.map { "\($0) \(spokenValue)" } ?? spokenValue }
+    /// An empty cell is said, because the listener follows the columns by their place.
+    var spokenValue: String { value == "—" ? "not given" : value }
 }
 
 public struct ReportSection: Equatable, Identifiable, Sendable {
@@ -195,7 +209,7 @@ public enum AnalysisReport {
         report.section("Outlook")
         report.line(nil, content["notes"].text)
         report.section("Notes")
-        return report.sections
+        return arrange(report.sections, by: stockOrder)
     }
 
     public static func sector(_ content: JSONValue) -> [ReportSection] {
@@ -281,14 +295,17 @@ public enum AnalysisReport {
         }
         report.line(nil, verdict["reasoning"].text)
         report.section("Verdict")
-        return report.sections
+        return arrange(report.sections, by: sectorOrder)
     }
 
-    /// The text to read aloud in order, in pieces that pause and resume cleanly.
+    /// The text to read aloud in order, in pieces that pause and resume cleanly. Column names are read with a table's first row only.
     public static func narration(subject: String, sections: [ReportSection]) -> [(lineID: Int?, text: String)] {
         [(nil, "\(subject) analysis. These are AI-generated estimates and can be wrong.")]
             + sections.flatMap { section in
-                [(section.lines.first?.id, "\(section.title).")] + section.lines.map { (Optional($0.id), $0.spoken) }
+                [(section.lines.first?.id, "\(section.title).")] + section.lines.enumerated().map { index, line in
+                    let isLaterRow = index > 0 && line.hasColumns(of: section.lines[index - 1])
+                    return (Optional(line.id), line.spoken(namingColumns: !isLaterRow))
+                }
             }
     }
 }

@@ -34,7 +34,7 @@ extension AnalysisReport {
         report.section("All stocks")
         report.line(nil, content["notes"].text)
         report.section("Notes")
-        return report.sections
+        return arrange(report.sections, by: etfOrder)
     }
 
     public static func etfType(_ content: JSONValue) -> [ReportSection] {
@@ -112,6 +112,6 @@ extension AnalysisReport {
         report.section("Sources")
         report.line(nil, content["notes"].text)
         report.section("Notes")
-        return report.sections
+        return arrange(report.sections, by: etfTypeOrder)
     }
 }

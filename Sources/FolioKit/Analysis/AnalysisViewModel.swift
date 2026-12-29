@@ -41,9 +41,14 @@ public final class AnalysisViewModel {
         case .fund, .fundCategory: AnalysisReport.mutualFund(shown.content)
         case .ipo: AnalysisReport.ipo(shown.content)
         }
+        func withOpen(_ order: [AnalysisReport.Place]) -> [ReportSection] {
+            AnalysisReport.arrange(fixed, open: AnalysisReport.openSections(shown.content, after: fixed), by: order)
+        }
         // Only stocks, ETFs and sectors carry the open sections and news.
         switch subject {
-        case .stock, .sector, .etf: return fixed + AnalysisReport.openSections(shown.content, after: fixed)
+        case .stock: return withOpen(AnalysisReport.stockOrder)
+        case .sector: return withOpen(AnalysisReport.sectorOrder)
+        case .etf: return withOpen(AnalysisReport.etfOrder)
         default: return fixed
         }
     }

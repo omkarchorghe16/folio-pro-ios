@@ -12,6 +12,11 @@ final class SpeechReader: NSObject, AVSpeechSynthesizerDelegate {
     private(set) var playback: Playback = .idle
     /// The report line being read, to mark it on screen.
     private(set) var lineID: Int?
+    /// How far the voice is in a long line, in tenths, so the screen can follow it; 0 for a line that fits on the screen.
+    private(set) var tenthsRead = 0
+
+    /// Characters of a line that may not fit on the screen as a whole.
+    private static let longLine = 400
 
     private let synthesizer = AVSpeechSynthesizer()
     private var queued: [ObjectIdentifier: Int?] = [:]
@@ -52,13 +57,21 @@ final class SpeechReader: NSObject, AVSpeechSynthesizerDelegate {
     private func finish() {
         playback = .idle
         lineID = nil
+        tenthsRead = 0
         lastPiece = nil
         queued = [:]
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         let piece = ObjectIdentifier(utterance)
-        Task { @MainActor in if let found = queued[piece] { lineID = found } }
+        Task { @MainActor in if let found = queued[piece] { tenthsRead = 0; lineID = found } }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString range: NSRange,
+                                       utterance: AVSpeechUtterance) {
+        let length = utterance.speechString.utf16.count
+        let tenths = range.location * 10 / max(length, 1)
+        Task { @MainActor in if playback != .idle, length > Self.longLine, tenths != tenthsRead { tenthsRead = tenths } }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {

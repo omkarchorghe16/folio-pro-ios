@@ -39,6 +39,6 @@ extension AnalysisReport {
         report.section("Security")
         report.line(nil, content["notes"].text)
         report.section("Notes")
-        return report.sections
+        return arrange(report.sections, by: cryptoOrder)
     }
 }

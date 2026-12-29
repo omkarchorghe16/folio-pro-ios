@@ -29,6 +29,6 @@ extension AnalysisReport {
         report.section("Check before applying")
         report.line(nil, content["notes"].text)
         report.section("Notes")
-        return report.sections
+        return arrange(report.sections, by: ipoOrder)
     }
 }

@@ -31,13 +31,13 @@ struct AnalysisToneTests {
            "yearsOfRevenue":2.5,"percentOfMarketValue":40,"note":"Mostly defence."}}
         """)
         let sections = AnalysisReport.stock(content, market: .india)
-        #expect(sections.map(\.title) == ["Fundamentals", "Order book", "Peers"])
-        let growth = sections[0].lines[0]
+        #expect(sections.map(\.title) == ["Order book", "Fundamentals", "Peers"])
+        let growth = sections[1].lines[0]
         #expect(growth.facts.map(\.display) == ["Strong", "Sales: 12%"] && growth.facts[0].tone == .good)
         #expect(growth.text.contains("Sales: 3 years") && growth.text.contains("Long: A value"))
-        #expect(sections[1].lines.map(\.title) == ["₹1,25,000.5 Cr", "FY25", nil])
-        #expect(sections[1].lines[0].facts.map(\.display) == ["As of: Sep 2026", "Years of revenue: 2.5", "Of the market value: 40%"])
+        #expect(sections[0].lines.map(\.title) == ["₹1,25,000.5 Cr", "FY25", nil])
+        #expect(sections[0].lines[0].facts.map(\.display) == ["As of: Sep 2026", "Years of revenue: 2.5", "Of the market value: 40%"])
         #expect(sections[2].lines[0].facts.map(\.display) == ["Ticker: BBB", "Size: Small", "P/E: Loss-making", "Niche: Trust services"])
-        #expect(AnalysisReport.stock(content, market: .us)[1].lines[0].title == "US$125,000.5 billion")
+        #expect(AnalysisReport.stock(content, market: .us)[0].lines[0].title == "US$125,000.5 billion")
     }
 }

@@ -25,6 +25,7 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - Search tab and stock page: US and India search, price, ranges, figures, watchlists, research links.
 - Watchlist editing: add and remove stocks, favorite a stock or list, add from the stock page.
 - AI analyses of sectors and stocks, with Listen (system speech). Generating uses provider quota; tested with fakes only.
+- One reading order for every analysis, as on the web (business, numbers, peers, price, growth, risks, news); Listen follows the line being read and names table columns once.
 - ETFs: types with favorites and prices, AI analysis of a type and of an ETF.
 - Crypto: groups and coins with favorites and AI analyses.
 - Mutual Funds: categories, favorites, search, fund pages and AI analyses.

@@ -6,8 +6,8 @@ import SwiftUI
 
 extension View {
     /// A list row on the panel color with little space above and below its content.
-    func compactRow() -> some View {
-        listRowBackground(Theme.panel).listRowInsets(EdgeInsets(top: 3, leading: 16, bottom: 3, trailing: 16))
+    func compactRow(background: Color = Theme.panel) -> some View {
+        listRowBackground(background).listRowInsets(EdgeInsets(top: 3, leading: 16, bottom: 3, trailing: 16))
     }
 }
 

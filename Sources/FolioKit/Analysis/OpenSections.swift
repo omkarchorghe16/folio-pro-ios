@@ -10,7 +10,7 @@ extension AnalysisReport {
         var taken = Set(existing.map(\.title))
         var result: [ReportSection] = []
 
-        func add(_ wanted: String, _ lines: [(String?, String?, [ReportFact])]) {
+        func add(_ wanted: String, _ lines: [(String?, String?, [ReportFact], [ReportFact])]) {
             let made = lines.filter { $0.0 != nil || $0.1 != nil }
             guard !made.isEmpty else { return }
             var title = wanted
@@ -18,15 +18,15 @@ extension AnalysisReport {
             taken.insert(title)
             result.append(ReportSection(title: title, lines: made.map { pair in
                 defer { nextID += 1 }
-                return ReportLine(id: nextID, title: pair.0, text: pair.1 ?? "", symbol: nil, facts: pair.2)
+                return ReportLine(id: nextID, title: pair.0, text: pair.1 ?? "", symbol: nil, facts: pair.2, cells: pair.3)
             }))
         }
 
         for section in content["sections"].list.prefix(40) {
             guard let title = section["title"].text else { continue }
-            var lines: [(String?, String?, [ReportFact])] = []
-            if let text = section["text"].text { lines.append((nil, text, [])) }
-            for bullet in section["bullets"].list.compactMap(\.text) { lines.append((nil, bullet, [])) }
+            var lines: [(String?, String?, [ReportFact], [ReportFact])] = []
+            if let text = section["text"].text { lines.append((nil, text, [], [])) }
+            for bullet in section["bullets"].list.compactMap(\.text) { lines.append((nil, bullet, [], [])) }
             let columns = section["columns"].list.compactMap(\.text)
             for row in section["rows"].list {
                 let cells = row["cells"].list.map { $0.text ?? "—" }
@@ -36,7 +36,7 @@ extension AnalysisReport {
                 }
                 // A cell with only a rating word, such as "Tailwind", is a coloured chip.
                 let texts = rest.filter { $0.tone == nil }.map(\.display)
-                lines.append((first, texts.isEmpty ? nil : texts.joined(separator: " · "), rest.filter { $0.tone != nil }))
+                lines.append((first, texts.isEmpty ? nil : texts.joined(separator: " · "), rest.filter { $0.tone != nil }, rest))
             }
             add(title, lines)
         }
@@ -44,7 +44,7 @@ extension AnalysisReport {
         add("News", content["news"].list.prefix(15).compactMap { item in
             guard let headline = item["headline"].text else { return nil }
             let details = [item["publisher"].text, item["date"].text].compactMap { $0 }.joined(separator: " · ")
-            return (headline, details.isEmpty ? nil : details, [])
+            return (headline, details.isEmpty ? nil : details, [], [])
         })
         return result
     }
