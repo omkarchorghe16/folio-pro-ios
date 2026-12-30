@@ -104,7 +104,7 @@ struct ComparePicker: View {
     }
 
     var body: some View {
-        PopupFrame(title) {
+        PopupFrame(title, message: "Only \(model.kind.allowed(in: model.market)), so both sides are alike.") {
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted).accessibilityHidden(true)

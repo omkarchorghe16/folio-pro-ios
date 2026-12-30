@@ -108,7 +108,7 @@ private struct CompareContent: View {
             }
         } else {
             ContentUnavailableView("Choose two to compare", systemImage: "rectangle.split.2x1",
-                                   description: Text("Their latest figures and saved AI analyses show side by side."))
+                                   description: Text("Only \(model.kind.allowed(in: model.market)) are compared with each other. Another type\(model.kind.hasMarkets ? " or market" : "") starts a new comparison."))
                 .padding(.top, 40)
         }
     }

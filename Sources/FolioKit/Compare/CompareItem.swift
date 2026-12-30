@@ -23,6 +23,15 @@ public enum CompareKind: String, CaseIterable, Identifiable, Sendable {
         case .crypto: "coin"
         }
     }
+    /// What both sides must be: "US stocks", "India ETFs"; coins have no country.
+    public func allowed(in market: WatchlistMarket) -> String {
+        switch self {
+        case .stocks: "\(market.title) stocks"
+        case .etfs: "\(market.title) ETFs"
+        case .funds: "India mutual funds"
+        case .crypto: "coins"
+        }
+    }
     /// Funds are Indian and coins have no country.
     public var hasMarkets: Bool { self == .stocks || self == .etfs }
     /// Coins have no saved prices or figures, only an analysis.
@@ -57,6 +66,15 @@ public struct CompareItem: Hashable, Identifiable, Sendable {
     }
     public static func coin(_ coin: CryptoCoin) -> CompareItem {
         CompareItem(subject: .coin(name: coin.title, symbol: coin.symbol), title: coin.symbol, detail: coin.title)
+    }
+
+    /// Only like is compared with like.
+    func fits(_ kind: CompareKind, _ market: WatchlistMarket) -> Bool {
+        switch (subject, kind) {
+        case let (.stock(stock), .stocks), let (.etf(stock, _), .etfs): stock.market == market
+        case (.fund, .funds), (.coin, .crypto): true
+        default: false
+        }
     }
 
     /// The stock or ETF with a page of its own.
@@ -143,7 +161,7 @@ public final class CompareSearchModel {
         switch answer {
         case let .success(found):
             matches = found.filter { $0 != excluded }
-            note = !matches.isEmpty ? nil : !text.isEmpty ? "No \(kind.noun) matches “\(text)”."
+            note = !matches.isEmpty ? nil : !text.isEmpty ? "No match for “\(text)”. Only \(kind.allowed(in: market)) are listed here."
                 : kind == .crypto ? "Add coins under Research, Crypto first." : nil
         case let .failure(error):
             matches = []

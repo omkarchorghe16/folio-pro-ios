@@ -81,6 +81,18 @@ struct CompareTests {
         #expect(!model.isComplete && model.first == nil && model.figures.isEmpty && model.topics.isEmpty)
     }
 
+    @Test func onlyLikeIsComparedWithLike() {
+        let model = model([:])
+        let indian = StockRef(market: .india, symbol: "CCC", name: "Gamma")
+        for other in [CompareItem.stock(indian), .etf(pair.first), .fund(FundRow(schemeCode: "D1", name: "Fund")), .coin(CryptoCoin(id: 1, symbol: "BTC"))] {
+            model.choose(other, for: .second)
+            #expect(model.second?.item == .stock(pair.second), "\(other.title) is refused")
+        }
+        let mixed = CompareViewModel(pair: StockPair(first: pair.first, second: indian), services: model.services)
+        #expect(mixed.first != nil && mixed.second == nil)
+        #expect(CompareKind.funds.allowed(in: .us) == "India mutual funds" && CompareKind.etfs.allowed(in: .us) == "US ETFs")
+    }
+
     @Test func theSearchOffersOneKindAndNotTheOtherSide() async {
         let model = model([:])
         model.setKind(.crypto)

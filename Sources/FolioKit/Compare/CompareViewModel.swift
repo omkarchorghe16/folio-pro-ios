@@ -109,7 +109,9 @@ public final class CompareViewModel {
         if kind.hasMarkets { (first, second) = (nil, nil) }
     }
 
+    /// Something of another kind or market never fills a side.
     public func choose(_ item: CompareItem?, for side: CompareSide) {
+        if let item, !item.fits(kind, market) { return }
         let model = item.map { CompareSideModel(item: $0, services: services, repollDelay: repollDelay) }
         if side == .first { first = model } else { second = model }
     }
