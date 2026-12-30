@@ -53,6 +53,38 @@ final class NewsAndChartsTests: XCTestCase {
         attach(app, "sector-charts")
     }
 
+    /// Two stocks are chosen, their figures compared, and their analyses read topic by topic under the pinned names.
+    @MainActor func testTwoStocksAreChosenAndCompared() {
+        let app = openResearch("Compare")
+        for (slot, ticker) in [("Add the first stock", "ccc"), ("Add the second stock", "bbb")] {
+            XCTAssertTrue(app.buttons[slot].waitForExistence(timeout: 5))
+            app.buttons[slot].tap()
+            let field = app.textFields["Ticker or company"]
+            XCTAssertTrue(field.waitForExistence(timeout: 3))
+            field.tap()
+            field.typeText(ticker)
+            if ticker == "ccc" { attach(app, "compare-picker") }
+            let match = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ticker.uppercased() + ",")).firstMatch
+            XCTAssertTrue(match.waitForExistence(timeout: 5))
+            match.tap()
+        }
+        let ratio = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "P/E")).firstMatch
+        XCTAssertTrue(ratio.waitForExistence(timeout: 5))
+        XCTAssertEqual(ratio.value as? String, "CCC 21.5, BBB 11")
+        attach(app, "compare-figures")
+        app.buttons["AI analysis"].tap()
+        XCTAssertTrue(app.buttons["Fetch AI for BBB"].waitForExistence(timeout: 5))
+        attach(app, "compare-analysis")
+        app.buttons["Topics"].tap()
+        app.buttons["Risks"].tap()
+        XCTAssertTrue(app.staticTexts["Demo risk"].firstMatch.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "CCC, Gamma")).firstMatch.isHittable, "the names stay at the top")
+        let names = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "CCC, Gamma")).firstMatch.frame
+        XCTAssertGreaterThan(app.staticTexts["Risks"].firstMatch.frame.minY, names.maxY, "the names do not cover the heading")
+        attach(app, "compare-topic")
+    }
+
     @MainActor func testScreenerFiltersAreSavedUnderANameAndChosenAgain() {
         let app = openResearch("Stock screener")
         let filters = app.buttons["Filters: any listed company"]

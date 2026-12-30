@@ -51,6 +51,15 @@ public enum StockFigures {
         }
     }
 
+    private static let higherIsBetter: Set = ["roe", "roa", "grossMargin", "operatingMargin", "profitMargin", "revenueGrowth", "earningsGrowth"]
+
+    /// The side with the better figure, only where that is clear; a negative debt ratio means lost equity, not little debt.
+    private static func better(_ key: String, _ first: Double?, _ second: Double?) -> CompareSide? {
+        guard let first, let second, first != second else { return nil }
+        if higherIsBetter.contains(key) { return first > second ? .first : .second }
+        return key == "debtToEquity" && first >= 0 && second >= 0 ? (first < second ? .first : .second) : nil
+    }
+
     /// The same groups for two stocks side by side; a figure that only one has shows a dash for the other.
     static func compare(_ first: StockMarketData?, _ second: StockMarketData?, market: WatchlistMarket) -> [ComparisonGroup] {
         let known = [first, second]
@@ -58,7 +67,8 @@ public enum StockFigures {
             let rows = group.keys.compactMap { key, label -> ComparisonRow? in
                 let values = known.map { $0?.values[key].map { text($0, key: key, market: market) } }
                 guard values.contains(where: { $0 != nil }) else { return nil }
-                return ComparisonRow(label: label, first: values[0] ?? PriceFormat.missing, second: values[1] ?? PriceFormat.missing)
+                return ComparisonRow(label: label, first: values[0] ?? PriceFormat.missing, second: values[1] ?? PriceFormat.missing,
+                                     better: better(key, first?.number(key), second?.number(key)))
             }
             return rows.isEmpty ? nil : ComparisonGroup(title: group.title, rows: rows)
         }

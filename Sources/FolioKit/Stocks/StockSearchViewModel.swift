@@ -66,7 +66,7 @@ public final class StockSearchViewModel {
     }
 
     /// Exact tickers first, then tickers and names that start with the text.
-    static func ranked(_ query: String, _ matches: [StockRef], limit: Int = 12) -> [StockRef] {
+    nonisolated static func ranked(_ query: String, _ matches: [StockRef], limit: Int = 12) -> [StockRef] {
         let text = query.uppercased()
         func rank(_ match: StockRef) -> Int {
             if match.symbol.uppercased() == text { return 0 }

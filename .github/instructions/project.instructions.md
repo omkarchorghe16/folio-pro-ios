@@ -41,6 +41,8 @@ also apply; where this file is more specific, it wins. Edit this file here.
   column chooser, and admin (under More; admin account only): admin accounts, people and recovery, sign-in activity, page
   access and website details.
 - Stock screener: Research, Stock screener (AI screens with saved results; `/api/screener`).
+- Compare: Research, Compare. Its rules (which names mean the same figure, when one is better) are those of the web app's
+  `features/compare`; change both together. The layout is the phone's own.
 - Not on the phone (web only): logs, metrics, architecture, design guide, API coverage, endpoints, feature comparison, and
   Download my data.
 - Every popup is built with `PopupFrame` and `.popup` / `.confirmPopup` (`App/Shared/Popup.swift`); no `NavigationStack`

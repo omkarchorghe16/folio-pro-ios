@@ -53,6 +53,6 @@ public struct DemoSymbolSearchService: SymbolSearchServicing {
     public init() {}
 
     public func search(market: WatchlistMarket, query: String, type: String?) async throws -> [SymbolMatch] {
-        [SymbolMatch(symbol: "CCC", name: "Gamma Ltd")].filter { $0.symbol.localizedCaseInsensitiveContains(query) }
+        [SymbolMatch(symbol: "CCC", name: "Gamma Ltd"), SymbolMatch(symbol: "BBB", name: "Beta Ltd")].filter { $0.symbol.localizedCaseInsensitiveContains(query) }
     }
 }

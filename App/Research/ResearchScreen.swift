@@ -5,7 +5,7 @@ import SwiftUI
 struct ResearchScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
     /// The page keys of the admin's switches for the screens below.
-    static let keys = ["sectors", "stocks", "ipo", "etfs", "crypto", "mutual-funds"]
+    static let keys = ["sectors", "stocks", "ipo", "etfs", "crypto", "mutual-funds", "compare"]
 
     private struct Area: Identifiable {
         let key: String
@@ -22,6 +22,7 @@ struct ResearchScreen: View {
         Area(key: "etfs", name: "ETFs", detail: "By type, with prices", icon: "chart.bar"),
         Area(key: "crypto", name: "Crypto", detail: "Your groups of coins", icon: "bitcoinsign.circle"),
         Area(key: "mutual-funds", name: "Mutual Funds", detail: "India, by category", icon: "banknote"),
+        Area(key: "compare", name: "Compare", detail: "Two side by side", icon: "rectangle.split.2x1"),
         Area(key: newsKey, name: "News", detail: "Of your favorite watchlists", icon: "newspaper"),
     ]
     /// Not a page of the web app, so it has no switch of its own: it goes with the watchlists.
@@ -71,6 +72,7 @@ struct ResearchScreen: View {
         case "ipo": IpoScreen()
         case "etfs": EtfScreen()
         case "crypto": CryptoScreen()
+        case "compare": CompareScreen()
         case Self.newsKey: NewsScreen()
         default: MutualFundsScreen()
         }

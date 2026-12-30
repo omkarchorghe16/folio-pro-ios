@@ -48,6 +48,8 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
   the stock page, a popup, an analysis, the news and the comparison. Fixed then: names broken inside a word and cut figures with very
   large text, blue text and main buttons with too little contrast, and the price now read as one sentence.
 - News (2026-12-28, Research): the headlines in the saved analyses of the stocks in your favorite watchlists, newest day first.
+- Compare (2026-12-30, Research): two stocks, ETFs, funds or coins, their figures and AI analyses, in a phone layout of its own. An AI
+  summary of which one is better is on the web's to-do list and would come to both.
 - Screener (2026-12-28): filters saved under a name (on this phone), and Compare two for the stocks found.
 - Charts in analyses and an analysis as a PDF (2026-12-28).
 - iOS 27 (2026-12-28): builds with Xcode 27.3; the UI tests run on iOS 18.6 and 27.3. Fixed there: stretched buttons without text on

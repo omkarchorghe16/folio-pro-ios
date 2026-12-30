@@ -31,7 +31,13 @@ public final class AnalysisViewModel {
     public var shown: SavedAnalysis? { AIAnswers.latest(analyses, generatedAt: \.generatedAt) }
 
     public var sections: [ReportSection] {
-        guard let shown else { return [] }
+        guard let parts else { return [] }
+        return AnalysisReport.arrange(parts.fixed, open: parts.open, by: order)
+    }
+
+    /// The shown analysis before it is put in order; nil without one.
+    var parts: AnalysisParts? {
+        guard let shown else { return nil }
         let fixed: [ReportSection] = switch subject {
         case .stock: AnalysisReport.stock(shown.content, market: subject.market)
         case .sector, .industry: AnalysisReport.sector(shown.content)
@@ -41,15 +47,27 @@ public final class AnalysisViewModel {
         case .fund, .fundCategory: AnalysisReport.mutualFund(shown.content)
         case .ipo: AnalysisReport.ipo(shown.content)
         }
-        func withOpen(_ order: [AnalysisReport.Place]) -> [ReportSection] {
-            AnalysisReport.arrange(fixed, open: AnalysisReport.openSections(shown.content, after: fixed), by: order)
-        }
-        // Only stocks, ETFs and sectors carry the open sections and news.
+        return AnalysisParts(fixed: fixed, open: hasOpenParts ? AnalysisReport.openSections(shown.content, after: fixed) : [])
+    }
+
+    /// Only stocks, ETFs and sectors carry the open sections and news.
+    private var hasOpenParts: Bool {
         switch subject {
-        case .stock: return withOpen(AnalysisReport.stockOrder)
-        case .sector, .industry: return withOpen(AnalysisReport.sectorOrder)
-        case .etf: return withOpen(AnalysisReport.etfOrder)
-        default: return fixed
+        case .stock, .sector, .industry, .etf: true
+        default: false
+        }
+    }
+
+    /// The reading order of this kind of analysis.
+    var order: [AnalysisReport.Place] {
+        switch subject {
+        case .stock: AnalysisReport.stockOrder
+        case .sector, .industry: AnalysisReport.sectorOrder
+        case .etf: AnalysisReport.etfOrder
+        case .etfType: AnalysisReport.etfTypeOrder
+        case .coin, .coinGroup: AnalysisReport.cryptoOrder
+        case .fund, .fundCategory: AnalysisReport.mutualFundOrder
+        case .ipo: AnalysisReport.ipoOrder
         }
     }
 
