@@ -139,6 +139,8 @@ To follow the web app, when the owner says to start (your mutual funds were buil
    before saving (web since 2026-12-31, `fund-sale-dialog.component.ts`).
    The same for sold funds: what the units would be worth now, the change since the sale and a result (Good sale, Sold too early, About
    the same, Too soon to say; `fund-sale-review.ts`).
+   Two rules of the web since 2026-12-31: the split of the fund money is always the latest value of what is still held (no Invested /
+   Current value choice), and at most two decimals everywhere (percentages two, units at most two, money whole).
 3. Page access with its own iOS switches: ask `GET /api/v1/accounts/features` with `platform=IOS` (without it the app follows the web
    switches, as today), the choice Web, iOS or Android on the admin's Page access screen (`GET` and `PUT /api/v1/admin/features?platform=`),
    and an admin sees every page, with those hidden from users marked "Off for users".
