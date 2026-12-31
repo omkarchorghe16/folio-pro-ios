@@ -50,7 +50,7 @@ that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 - News (2026-12-28, Research): the headlines in the saved analyses of the stocks in your favorite watchlists, newest day first.
 - Compare (2026-12-30, Research): two stocks, ETFs, funds or coins, their figures and AI analyses, in a phone layout of its own. An AI
   summary of which one is better is on the web's to-do list and would come to both.
-- Mutual funds you bought and sold (2026-12-30): SIPs, lump sums, sales and the five patterns, in a phone layout of its own; the rules
+- Mutual funds you bought and sold (2026-12-30): SIPs, lump sums, sales, the splits and the five patterns, in a phone layout of its own; the rules
   are the web's, in `Sources/FolioKit/OwnFunds`; change them in both apps. Writes are tested with fakes only.
 - Screener (2026-12-28): filters saved under a name (on this phone), and Compare two for the stocks found.
 - Charts in analyses and an analysis as a PDF (2026-12-28).
@@ -128,10 +128,9 @@ it once the backend requires tokens. Older items:
 
 To continue on 2026-12-31 (your mutual funds were built on 2026-12-30):
 
-1. The split of your own funds by category, company size and sector, and the companies held more than once, on the phone (the web has them).
-2. Install the app on the owner's iPhone again when they ask; the installed copy stops opening on 2027-01-04. Then try Your mutual funds
+1. Install the app on the owner's iPhone again when they ask; the installed copy stops opening on 2027-01-04. Then try Your mutual funds
    there with the owner's real funds (only demo data and stub servers so far).
-3. Put the two newer points of `swiftui-design-system` (a tap beside a popup closes it; rows are dragged by holding them) into
+2. Put the two newer points of `swiftui-design-system` (a tap beside a popup closes it; rows are dragged by holding them) into
    `../dev-standards` before the next `sync.sh`, which would overwrite them here.
 
 ## Known gaps and ideas
@@ -146,8 +145,8 @@ To continue on 2026-12-31 (your mutual funds were built on 2026-12-30):
 - Git history of the first two commits contains the owner's Mac hostname and LAN IP; harmless, not rewritten.
 - ETFs, web only: adding types and ETFs, notes. CSV import and export are left out of the app on purpose (a phone has no file workflow).
 - Crypto, web only: notes.
-- Mutual Funds, web only: the fund house filter inside a category table, and for your own funds the split by category, company size and
-  sector and the companies held more than once. Top funds and fund houses (with each house's funds) are on the phone (2026-12-22).
+- Mutual Funds, web only: the fund house filter inside a category table, and for your own funds the card with the
+  overlap of every two funds. Top funds and fund houses (with each house's funds) are on the phone (2026-12-22).
 - Admin: no links to the log dashboard or Swagger.
 - Analyses: sectors and industries are added on the web only.
 

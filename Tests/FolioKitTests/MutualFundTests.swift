@@ -84,7 +84,7 @@ struct MutualFundViewModelTests {
 struct MutualFundDetailTests {
     @Test func onlyKnownFactsAreShown() async throws {
         let detail = try await DemoMutualFundService().fund(code: "D1")
-        #expect(detail.sections.map(\.title) == ["Returns", "Facts", "Top holdings"])
+        #expect(detail.sections.map(\.title) == ["Returns", "Facts", "Top holdings", "Sectors"])
         #expect(detail.sections[1].figures.map(\.label) == ["NAV", "Fund size", "Expense ratio"] && detail.sections[1].figures[1].value == "₹1,200 Cr")
         #expect(detail.sections[2].figures[0] == StockFigure(label: "1. Gamma Ltd", value: "8.00%"))
     }

@@ -92,7 +92,7 @@ struct AllocationBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(name).lineLimit(1)
+                Text(name).lineLimit(2)
                 Spacer()
                 Text(percent.map { String(format: "%.1f%%", $0) } ?? "—").monospacedDigit().foregroundStyle(Theme.muted)
             }

@@ -47,16 +47,7 @@ struct AllocationSections: View {
         } header: {
             HStack {
                 CompactHeader(title: "By sector")
-                Menu {
-                    Picker("Basis", selection: $basis) { ForEach(AllocationBasis.allCases) { Text($0.rawValue).tag($0) } }
-                } label: {
-                    HStack(spacing: 3) {
-                        Text(basis.rawValue)
-                        Image(systemName: "chevron.up.chevron.down").font(.caption2)
-                    }
-                    .font(.caption).textCase(nil).frame(minHeight: 44).contentShape(Rectangle())
-                }
-                .accessibilityLabel("Allocation by \(basis.rawValue)")
+                AllocationBasisMenu(basis: $basis)
             }
         } footer: {
             leftOutText(allocation.leftOut)
@@ -103,5 +94,23 @@ struct AllocationSections: View {
             ForEach(SizeGroup.allCases) { Text($0.name).tag(SizeGroup?.some($0)) }
         }
         .font(.footnote)
+    }
+}
+
+/// Switches a split between what the holdings are worth and what was put in; it sits in a section's heading.
+struct AllocationBasisMenu: View {
+    @Binding var basis: AllocationBasis
+
+    var body: some View {
+        Menu {
+            Picker("Basis", selection: $basis) { ForEach(AllocationBasis.allCases) { Text($0.rawValue).tag($0) } }
+        } label: {
+            HStack(spacing: 3) {
+                Text(basis.rawValue)
+                Image(systemName: "chevron.up.chevron.down").font(.caption2)
+            }
+            .font(.caption).textCase(nil).frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel("Allocation by \(basis.rawValue)")
     }
 }

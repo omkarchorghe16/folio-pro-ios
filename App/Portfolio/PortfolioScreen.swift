@@ -87,7 +87,7 @@ private struct PortfolioContent: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $opened) { StockScreen(stock: $0) }
         .navigationDestination(isPresented: $showsFunds) {
-            if let funds { OwnFundsScreen(model: funds, amountsHidden: amountsHidden) }
+            if let funds { OwnFundsScreen(model: funds, stocks: overview.india, amountsHidden: amountsHidden) }
         }
         .toolbar {
             // In place of the title, which the tab bar already says, so the page starts with the figures.

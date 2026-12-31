@@ -22,6 +22,7 @@ private struct MutualFundsContent: View {
     @State private var fund: FundRef?
     @State private var showsTop = false
     @State private var ownFunds: OwnFundsModel?
+    @State private var stocks: PortfolioViewModel?
     @State private var showsOwn = false
     @Environment(AppEnvironmentModel.self) private var environment
 
@@ -45,7 +46,7 @@ private struct MutualFundsContent: View {
             .navigationDestination(item: $category) { FundCategoryScreen(model: model, category: $0) }
             .navigationDestination(isPresented: $showsTop) { TopFundsScreen(model: model) }
             .navigationDestination(isPresented: $showsOwn) {
-                if let ownFunds { OwnFundsScreen(model: ownFunds, offersSearch: false) }
+                if let ownFunds { OwnFundsScreen(model: ownFunds, stocks: stocks, offersSearch: false) }
             }
             .navigationDestination(item: $fund) { FundScreen(model: model, code: $0.code, name: $0.name) }
     }
@@ -82,6 +83,9 @@ private struct MutualFundsContent: View {
                     if environment.switches.isOn("portfolio") {
                         Button("Your mutual funds", systemImage: "briefcase") {
                             ownFunds = environment.makeOwnFundsModel()
+                            if let service = environment.makePortfolioService(), let marketData = environment.makeMarketDataService() {
+                                stocks = PortfolioViewModel(service: service, marketData: marketData, market: .india)
+                            }
                             showsOwn = ownFunds != nil
                         }
                     }

@@ -129,7 +129,8 @@ public struct DemoMutualFundService: MutualFundServicing {
         {"name":"\(isValue ? "Demo Value Fund" : "Demo Flexi Cap Fund")","nav":\(isValue ? 24.2 : 42.5),"navDate":"\(FundDay.text())",
          "aumCrore":\(isValue ? 800 : 1200),"expenseRatio":\(isValue ? 0.9 : 0.7),
          "category":{"key":"equity-flexi-cap","group":"Equity","name":"Flexi Cap"},
-         "returns":{"return1y":\(isValue ? 7.2 : 9.5),"categoryReturn1y":9},"holdings":[\(holdings)]}
+         "returns":{"return1y":\(isValue ? 7.2 : 9.5),"categoryReturn1y":9},"holdings":[\(holdings)],
+         "sectorAllocation":[{"name":"Financial Services","percent":\(isValue ? 40 : 30)},{"name":"Technology","percent":\(isValue ? 15 : 35)}]}
         """
         return try JSONDecoder().decode(FundDetail.self, from: Data(json.utf8))
     }

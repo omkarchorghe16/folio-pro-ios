@@ -75,6 +75,21 @@ final class OwnFundsTests: XCTestCase {
         XCTAssertTrue(text(app, "1 sale").waitForExistence(timeout: 5))
     }
 
+    @MainActor func testTheSplitShowsWhereTheMoneyIs() throws {
+        let app = launch()
+        openFunds(app)
+        app.buttons["Split"].tap()
+        XCTAssertTrue(text(app, "Equity: Flexi Cap").waitForExistence(timeout: 5))
+        keep(app, "split-top")
+        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .trait])
+        let company = text(app, "Held in 3 ways")
+        for _ in 0..<4 where !company.isHittable { app.swipeUp() }
+        company.tap()
+        XCTAssertTrue(text(app, "Your own shares (CCC)").waitForExistence(timeout: 3), "an own stock counts beside the funds")
+        app.swipeUp()
+        keep(app, "split-companies")
+    }
+
     @MainActor func testASipIsSavedFromTheFundsPage() {
         let app = launch()
         app.tabBars.buttons["Research"].tap()
@@ -100,6 +115,15 @@ final class OwnFundsTests: XCTestCase {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
         openFunds(app)
         keep(app, "large-funds")
+        app.buttons["Split"].tap()
+        XCTAssertTrue(text(app, "Equity: Flexi Cap").waitForExistence(timeout: 5))
+        app.swipeUp()
+        keep(app, "large-split")
+        app.swipeUp()
+        app.swipeUp()
+        keep(app, "large-split-companies")
+        for _ in 0..<6 where !app.buttons["Funds"].isHittable { app.swipeDown() }
+        app.buttons["Funds"].tap()
         for _ in 0..<5 where !button(app, "Demo Value Fund").isHittable { app.swipeUp() }
         button(app, "Demo Value Fund").tap()
         XCTAssertTrue(app.buttons["Sell"].waitForExistence(timeout: 3))

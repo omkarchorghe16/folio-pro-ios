@@ -244,8 +244,9 @@ struct FundPatternsTests {
         let one = try fund("1", holdings: [share("Zomato Ltd.", 5), share("L&T Finance Limited", 4), share("Only Here", 9)].joined(separator: ","))
         let two = try fund("2", holdings: [share("Eternal Limited", 3), share("L & T Finance Ltd", 6), share("Only Here", 9, "Futures")].joined(separator: ","))
         let entries = [lump(1, nil, 1000, 1), lump(2, nil, 900, 1, plan: .regular), lump(3, nil, 800, 1, code: "2")]
-        #expect(FundPair.all(FundPosition.all(entries, funds: one.merging(two) { $1 })).map(\.overlap) == [7])
-        #expect(FundPair.companyKey("The Example Co. Ltd") == "example company")
+        let funds = one.merging(two) { $1 }
+        #expect(FundPair.all(FundPosition.all(entries, funds: funds), companies: funds.mapValues { FundCompany.all(of: $0) }).map(\.overlap) == [7])
+        #expect(FundCompany.key("The Example Co. Ltd") == "example company")
     }
 }
 

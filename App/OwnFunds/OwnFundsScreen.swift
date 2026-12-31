@@ -1,9 +1,11 @@
 import FolioKit
 import SwiftUI
 
-/// The person's mutual funds: what they hold, what they sold, and habits that cost money, one part at a time.
+/// The person's mutual funds: what they hold, what they sold, where the money is and habits that cost money, one part at a time.
 struct OwnFundsScreen: View {
     let model: OwnFundsModel
+    /// The India stocks, for the companies held both ways; loaded when the split is opened.
+    let stocks: PortfolioViewModel?
     /// Off where the person came from the page with all funds.
     var offersSearch = true
     /// Nil until the account's choice is known; hidden until then.
@@ -16,7 +18,7 @@ struct OwnFundsScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
     private enum Part: String, CaseIterable, Identifiable {
-        case held = "Funds", sold = "Sold", patterns = "Patterns"
+        case held = "Funds", split = "Split", sold = "Sold", patterns = "Patterns"
         var id: String { rawValue }
     }
 
@@ -42,6 +44,7 @@ struct OwnFundsScreen: View {
                 }
             }
             .task { if model.state != .loaded { await model.load() } }
+            .task(id: part) { if part == .split, let stocks, stocks.state != .loaded { await stocks.load() } }
             .onChange(of: findsFund) { if !findsFund { Task { await model.load() } } }
             // A pushed page does not take over what this page sets for its content.
             .navigationDestination(item: $position) { FundPositionScreen(model: model, id: $0.id).environment(\.amountsHidden, isHidden) }
@@ -87,6 +90,7 @@ struct OwnFundsScreen: View {
             }
             switch part {
             case .held: heldSection
+            case .split: FundSplitSections(model: model, stocks: stocks)
             case .sold: soldSections
             case .patterns: patternSections
             }

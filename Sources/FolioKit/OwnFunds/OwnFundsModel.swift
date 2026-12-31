@@ -28,6 +28,8 @@ public final class OwnFundsModel {
     /// What the running SIPs invest each month.
     public private(set) var monthlySips = 0.0
     private var pairs: [FundPair] = []
+    /// The companies of each fund, by scheme code. Matching their names takes a moment, so it is done once per load.
+    private var companies: [String: [String: FundCompany]] = [:]
 
     private var purchases: [FundPurchase] = []
     /// By scheme code, also of funds that are all sold.
@@ -63,6 +65,20 @@ public final class OwnFundsModel {
         FundPatterns(positions: positions, sold: sold, funds: funds, pairs: pairs, money: money).all
     }
 
+    public func splits(_ basis: AllocationBasis) -> FundSplits { FundSplits(positions, basis: basis) }
+
+    /// Companies held through several funds, or through a fund and as one of these stocks.
+    public func repeatedCompanies(stocks: [HoldingRow], basis: AllocationBasis) -> [FundSlice] {
+        RepeatedCompanies.all(positions, companies: companies, stocks: stocks, basis: basis)
+    }
+
+    /// Loaded funds without any shares in their published portfolio, such as debt funds.
+    public var fundsWithoutShares: [String] {
+        var seen: Set<String> = []
+        return positions.filter { $0.fund != nil && companies[$0.plan.schemeCode]?.isEmpty != false && seen.insert($0.plan.schemeCode).inserted }
+            .map(\.name)
+    }
+
     /// What is already shown stays while loading and when it fails.
     public func load() async {
         generation += 1
@@ -91,6 +107,7 @@ public final class OwnFundsModel {
         let (details, bought) = await readDetails(purchases)
         guard mine == generation else { return }
         funds.merge(details) { _, new in new }
+        companies = funds.mapValues { FundCompany.all(of: $0) }
         // Not added to the known ones: a changed entry has other instalments.
         instalments = bought
         isLoadingFunds = false
@@ -135,7 +152,7 @@ public final class OwnFundsModel {
         totals = FundTotals(positions)
         soldTotals = FundSalesTotals(sold)
         monthlySips = purchases.sum { $0.isRunningSip(today: today) ? $0.sipAmount ?? 0 : 0 }
-        pairs = FundPair.all(positions)
+        pairs = FundPair.all(positions, companies: companies)
     }
 
     public func remove(_ purchase: FundPurchase) async {
