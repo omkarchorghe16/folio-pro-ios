@@ -132,14 +132,17 @@ it once the backend requires tokens. Older items:
 To follow the web app, when the owner says to start (your mutual funds were built on 2026-12-30):
 
 1. Your mutual funds as on the web since 2026-12-30: large, mid and small cap by the companies each fund holds (`companyMarketCapCrore`;
-   the phone still goes by the category), an estimated yearly return for a SIP without a start date, and a hint for a wrong date. Rules and
+   the phone still goes by the category), an estimated yearly return for a SIP without a start date, a hint for a wrong date,
+   how long each fund is held, and the profit so far instead of a yearly return in the first year (left out of the total's). Rules and
    test cases: `fund-sizes.ts` and `fund-calculations.ts` in folio-pro-ui.
-2. Page access with its own iOS switches: ask `GET /api/v1/accounts/features` with `platform=IOS` (without it the app follows the web
+2. Sell a mutual fund by units, by an amount in rupees or everything, with the other figure worked out and what stays in the fund shown
+   before saving (web since 2026-12-31, `fund-sale-dialog.component.ts`).
+3. Page access with its own iOS switches: ask `GET /api/v1/accounts/features` with `platform=IOS` (without it the app follows the web
    switches, as today), the choice Web, iOS or Android on the admin's Page access screen (`GET` and `PUT /api/v1/admin/features?platform=`),
    and an admin sees every page, with those hidden from users marked "Off for users".
-3. Install the app on the owner's iPhone again when they ask; the installed copy stops opening on 2027-01-04. Then try Your mutual funds
+4. Install the app on the owner's iPhone again when they ask; the installed copy stops opening on 2027-01-04. Then try Your mutual funds
    there with the owner's real funds (only demo data and stub servers so far).
-4. Put the two newer points of `swiftui-design-system` (a tap beside a popup closes it; rows are dragged by holding them) into
+5. Put the two newer points of `swiftui-design-system` (a tap beside a popup closes it; rows are dragged by holding them) into
    `../dev-standards` before the next `sync.sh`, which would overwrite them here.
 
 ## Known gaps and ideas
