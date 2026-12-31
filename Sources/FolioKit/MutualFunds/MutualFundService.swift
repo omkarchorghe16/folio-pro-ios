@@ -122,8 +122,16 @@ public struct DemoMutualFundService: MutualFundServicing {
     }
 
     public func fund(code: String) async throws -> FundDetail {
-        let json = Data(#"{"name":"Demo Flexi Cap Fund","nav":42.5,"aumCrore":1200,"returns":{"return1y":9.5},"holdings":[{"companyName":"Gamma Ltd","weightPercent":8}]}"#.utf8)
-        return try JSONDecoder().decode(FundDetail.self, from: json)
+        let isValue = code == "D2"
+        let companies = isValue ? [("Gamma Ltd", 9.0), ("Delta Ltd", 4)] : [("Gamma Ltd", 8), ("Alpha Corp", 6)]
+        let holdings = companies.map { #"{"companyName":"\#($0)","instrumentName":"Equity","weightPercent":\#($1)}"# }.joined(separator: ",")
+        let json = """
+        {"name":"\(isValue ? "Demo Value Fund" : "Demo Flexi Cap Fund")","nav":\(isValue ? 24.2 : 42.5),"navDate":"\(FundDay.text())",
+         "aumCrore":\(isValue ? 800 : 1200),"expenseRatio":\(isValue ? 0.9 : 0.7),
+         "category":{"key":"equity-flexi-cap","group":"Equity","name":"Flexi Cap"},
+         "returns":{"return1y":\(isValue ? 7.2 : 9.5),"categoryReturn1y":9},"holdings":[\(holdings)]}
+        """
+        return try JSONDecoder().decode(FundDetail.self, from: Data(json.utf8))
     }
 
     public func funds(house: String, sort: FundSort, page: Int) async throws -> FundPage {

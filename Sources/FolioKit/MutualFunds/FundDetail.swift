@@ -3,11 +3,27 @@ import Foundation
 /// Everything shown about one fund.
 public struct FundDetail: Decodable, Equatable, Sendable {
     public struct House: Decodable, Equatable, Sendable { public let name: String? }
-    public struct Category: Decodable, Equatable, Sendable { public let name: String?; public let taxImpact: String? }
+    public struct Category: Decodable, Equatable, Sendable {
+        /// A stable name such as equity-flexi-cap.
+        public let key: String?
+        /// Equity, Debt, Hybrid, Commodities or Other.
+        public let group: String?
+        public let name: String?
+        public let taxImpact: String?
+    }
+    /// The fund itself is its Direct plan; the Regular one has its own NAV, cost and returns.
+    public struct Plan: Decodable, Equatable, Sendable {
+        public let planType: String?
+        public let nav: Double?
+        public let navDate: String?
+        public let expenseRatio, return1y, return3y: Double?
+    }
     public struct Manager: Decodable, Equatable, Sendable { public let name: String; public let since: String? }
     public struct Holding: Decodable, Equatable, Sendable {
         public let companyName: String
         public let sectorName: String?
+        /// Equity, a bond, a future and so on.
+        public let instrumentName: String?
         public let weightPercent: Double?
     }
     public struct Share: Decodable, Equatable, Sendable { public let name: String; public let percent: Double }
@@ -34,6 +50,7 @@ public struct FundDetail: Decodable, Equatable, Sendable {
     public let description: String?
     public let returns: Returns?
     public let managers: [Manager]?
+    public let plans: [Plan]?
     public let holdings: [Holding]?
     public let sectorAllocation: [Share]?
     public let assetAllocation: [Share]?

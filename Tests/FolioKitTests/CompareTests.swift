@@ -116,7 +116,7 @@ struct CompareTests {
         for (item, side) in zip(funds.matches, CompareSide.allCases) { model.choose(item, for: side) }
         await load(model)
         #expect(model.figures.map(\.title) == ["Returns", "Facts", "Top holdings"] && model.first?.price == "₹42.50")
-        #expect(model.figures[2].rows.map(\.label) == ["Gamma Ltd"], "without its place in the list")
+        #expect(model.figures[2].rows.map(\.label) == ["Gamma Ltd", "Alpha Corp", "Delta Ltd"], "without its place in the list")
 
         model.setKind(.etfs)
         let etfs = model.makeSearch(for: .first)

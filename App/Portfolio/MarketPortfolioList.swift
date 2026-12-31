@@ -5,6 +5,9 @@ import SwiftUI
 struct MarketPortfolioList: View {
     let model: PortfolioViewModel
     let insights: HoldingInsightsModel
+    /// India only.
+    let funds: OwnFundsModel?
+    let openFunds: () -> Void
     let onUpdate: (PortfolioViewModel) -> Void
     let openStock: (StockRef) -> Void
 
@@ -68,6 +71,7 @@ struct MarketPortfolioList: View {
             } actions: {
                 Button("Update portfolio") { onUpdate(model) }.prominentButton()
                 Button("Add holding") { openHolding() }
+                if funds != nil { Button("Mutual funds", action: openFunds) }
             }
         default:
             list
@@ -96,7 +100,12 @@ struct MarketPortfolioList: View {
                 .compactRow()
             }
             switch part {
-            case .holdings: holdingsSection
+            case .holdings:
+                if let funds {
+                    Section { OwnFundsLine(model: funds, open: openFunds).compactRow() }
+                        .task { if funds.state == .idle { await funds.load() } }
+                }
+                holdingsSection
             case .allocation:
                 if !model.isValuing, let valuation { assetSection(valuation) }
                 if !model.holdings.isEmpty { AllocationSections(rows: model.rows, insights: insights, currency: model.currency) }
@@ -116,7 +125,11 @@ struct MarketPortfolioList: View {
         }
         .listStyle(.insetGrouped)
         .themedScroll()
-        .refreshable { await model.load() }
+        .refreshable {
+            async let holdings: Void = model.load()
+            async let own: Void? = funds?.load()
+            _ = await (holdings, own)
+        }
     }
 
     @ViewBuilder private func assetSection(_ valuation: PortfolioValuation) -> some View {

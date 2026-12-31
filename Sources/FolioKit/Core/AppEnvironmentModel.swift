@@ -33,6 +33,7 @@ public final class AppEnvironmentModel {
     /// Reads from the server only and keeps every answer.
     private let savingTransport: (any HTTPTransport)?
 
+    private let demoOwnFunds = DemoOwnFundsService()
     private let store: any SettingsStoring
     private let transport: any HTTPTransport
 
@@ -153,6 +154,19 @@ public final class AppEnvironmentModel {
     public func makeMutualFundService() -> (any MutualFundServicing)? {
         if settings.useDemoData { return DemoMutualFundService() }
         return client.map { MutualFundService(client: $0, userID: session.userID) }
+    }
+
+    /// What the person bought and sold in mutual funds. The demo one is shared, so that a purchase made on a fund's page shows
+    /// under Portfolio.
+    public func makeOwnFundsService() -> (any OwnFundsServicing)? {
+        if settings.useDemoData { return demoOwnFunds }
+        return client.map { OwnFundsService(client: $0, userID: session.userID) }
+    }
+
+    /// Nil without an address.
+    public func makeOwnFundsModel() -> OwnFundsModel? {
+        guard let service = makeOwnFundsService(), let catalog = makeMutualFundService() else { return nil }
+        return OwnFundsModel(service: service, catalog: catalog)
     }
 
     public func makeIpoService() -> (any IpoServicing)? {

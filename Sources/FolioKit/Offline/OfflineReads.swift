@@ -36,7 +36,7 @@ public struct OfflineReads {
 
     var steps: [Step] {
         var steps = [general]
-        if switches.isOn("portfolio") { steps.append(portfolio) }
+        if switches.isOn("portfolio") { steps += [portfolio, ownFunds] }
         let markets = switches.watchlistMarkets()
         if !markets.isEmpty { steps.append(watchlists(markets)) }
         if switches.isOn("sectors") { steps.append(sectors) }
@@ -146,6 +146,23 @@ public struct OfflineReads {
             }
             for coin in catalog.coins {
                 reads.append { _ = try await analyses.saved(.coin(name: coin.title, symbol: coin.symbol)) }
+            }
+            return reads
+        }
+    }
+
+    /// What the person bought and sold in mutual funds, with those funds and the NAVs of their SIPs.
+    private var ownFunds: Step {
+        let service = OwnFundsService(client: client, userID: userID)
+        let catalog = MutualFundService(client: client, userID: userID)
+        return Step(title: "Your mutual funds") {
+            let purchases = try await service.purchases()
+            var reads: [Read] = [{ _ = try await service.sales() }]
+            for code in Set(purchases.map(\.schemeCode)) {
+                reads.append { _ = try await catalog.fund(code: code) }
+            }
+            for query in purchases.compactMap(\.instalmentQuery) {
+                reads.append { _ = try await service.instalments(query) }
             }
             return reads
         }

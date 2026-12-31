@@ -43,6 +43,8 @@ also apply; where this file is more specific, it wins. Edit this file here.
 - Stock screener: Research, Stock screener (AI screens with saved results; `/api/screener`).
 - Compare: Research, Compare. Its rules (which names mean the same figure, when one is better) are those of the web app's
   `features/compare`; change both together. The layout is the phone's own.
+- Your mutual funds (`OwnFunds`): the rules for SIP months, sales (oldest units first), yearly return and patterns are those of the web app's
+  `mutual-funds/mf-*.ts` and `portfolio/mutual-funds`; change both together, with the same test cases.
 - Not on the phone (web only): logs, metrics, architecture, design guide, API coverage, endpoints, feature comparison, and
   Download my data.
 - Every popup is built with `PopupFrame` and `.popup` / `.confirmPopup` (`App/Shared/Popup.swift`); no `NavigationStack`

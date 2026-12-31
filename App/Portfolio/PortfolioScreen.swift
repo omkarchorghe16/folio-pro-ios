@@ -10,7 +10,8 @@ struct PortfolioScreen: View {
         NavigationStack {
             if let service = environment.makePortfolioService(), let marketData = environment.makeMarketDataService(),
                let etfs = environment.makeEtfCatalogService() {
-                PortfolioContent(service: service, marketData: marketData, etfs: etfs, plans: environment.makePortfolioPlanStore())
+                PortfolioContent(service: service, marketData: marketData, etfs: etfs, plans: environment.makePortfolioPlanStore(),
+                                 funds: environment.makeOwnFundsModel())
                     .id(environment.revision)
             } else {
                 ContentUnavailableView {
@@ -44,9 +45,13 @@ private struct PortfolioContent: View {
     @State private var amountsHidden = false
     @State private var editsEntries: PortfolioViewModel?
     @State private var opened: StockRef?
+    @State private var funds: OwnFundsModel?
+    @State private var showsFunds = false
     @Environment(AppEnvironmentModel.self) private var environment
 
-    init(service: any PortfolioServicing, marketData: any MarketDataServicing, etfs: any EtfCatalogServicing, plans: any PortfolioPlanStoring) {
+    init(service: any PortfolioServicing, marketData: any MarketDataServicing, etfs: any EtfCatalogServicing, plans: any PortfolioPlanStoring,
+         funds: OwnFundsModel?) {
+        _funds = State(initialValue: funds)
         _overview = State(initialValue: PortfolioOverviewModel(service: service, marketData: marketData))
         _insights = State(initialValue: Dictionary(uniqueKeysWithValues: WatchlistMarket.allCases.map {
             ($0, HoldingInsightsModel(market: $0, marketData: marketData, etfs: etfs, store: plans))
@@ -59,7 +64,8 @@ private struct PortfolioContent: View {
             case .overview: PortfolioOverviewList(overview: overview, open: { mode = .market($0) }, openStock: { opened = $0 })
             case let .market(market):
                 if let insights = insights[market] {
-                    MarketPortfolioList(model: overview.model(for: market), insights: insights,
+                    MarketPortfolioList(model: overview.model(for: market), insights: insights, funds: market == .india ? funds : nil,
+                                        openFunds: { showsFunds = true },
                                         onUpdate: { editsEntries = $0 }, openStock: { opened = $0 })
                         .id(market)
                 }
@@ -80,6 +86,9 @@ private struct PortfolioContent: View {
         .navigationTitle("Portfolio")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $opened) { StockScreen(stock: $0) }
+        .navigationDestination(isPresented: $showsFunds) {
+            if let funds { OwnFundsScreen(model: funds, amountsHidden: amountsHidden) }
+        }
         .toolbar {
             // In place of the title, which the tab bar already says, so the page starts with the figures.
             ToolbarItem(placement: .principal) {

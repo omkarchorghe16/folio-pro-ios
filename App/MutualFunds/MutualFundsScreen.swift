@@ -21,6 +21,9 @@ private struct MutualFundsContent: View {
     @State private var category: FundCategory?
     @State private var fund: FundRef?
     @State private var showsTop = false
+    @State private var ownFunds: OwnFundsModel?
+    @State private var showsOwn = false
+    @Environment(AppEnvironmentModel.self) private var environment
 
     init(service: any MutualFundServicing) {
         _model = State(initialValue: MutualFundsViewModel(service: service))
@@ -41,6 +44,9 @@ private struct MutualFundsContent: View {
             .task { if model.state == .idle { await model.load() } }
             .navigationDestination(item: $category) { FundCategoryScreen(model: model, category: $0) }
             .navigationDestination(isPresented: $showsTop) { TopFundsScreen(model: model) }
+            .navigationDestination(isPresented: $showsOwn) {
+                if let ownFunds { OwnFundsScreen(model: ownFunds, offersSearch: false) }
+            }
             .navigationDestination(item: $fund) { FundScreen(model: model, code: $0.code, name: $0.name) }
     }
 
@@ -73,6 +79,12 @@ private struct MutualFundsContent: View {
                 }
             } else {
                 Section {
+                    if environment.switches.isOn("portfolio") {
+                        Button("Your mutual funds", systemImage: "briefcase") {
+                            ownFunds = environment.makeOwnFundsModel()
+                            showsOwn = ownFunds != nil
+                        }
+                    }
                     Button("Top funds and fund houses", systemImage: "building.columns") { showsTop = true }
                 }
                 .compactRow()
@@ -231,19 +243,29 @@ struct FundScreen: View {
     @State private var detail: FundDetail?
     @State private var error: String?
     @State private var analysis: AnalysisSubject?
+    @State private var purchase: FundPurchaseFormModel?
+    @State private var isSaved = false
+    @Environment(AppEnvironmentModel.self) private var environment
 
     var body: some View {
         List {
             Section {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(detail?.name ?? name).font(.headline)
-                        if let category = detail?.category?.name { Text(category).font(.caption).foregroundStyle(Theme.muted) }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(detail?.name ?? name).font(.headline)
+                    if let category = detail?.category?.name { Text(category).font(.caption).foregroundStyle(Theme.muted) }
+                    FlowLayout(spacing: 8) {
+                        if environment.switches.isOn("portfolio") { Button("Buy", systemImage: "plus") { buy() } }
+                        Button("AI analysis", systemImage: "sparkles") { analysis = .fund(code: code, name: detail?.name ?? name) }
                     }
-                    Spacer(minLength: 8)
-                    Button("AI analysis", systemImage: "sparkles") { analysis = .fund(code: code, name: detail?.name ?? name) }
-                        .buttonStyle(.compact)
+                    .buttonStyle(.compact)
+                    // Without this, a list on iOS 27 stretches the buttons to the height of the row.
+                    .fixedSize(horizontal: false, vertical: true)
+                    if isSaved {
+                        Label("Saved under Portfolio, India, Mutual funds.", systemImage: "checkmark.circle").font(.caption)
+                            .foregroundStyle(Theme.positive).padding(.bottom, 6)
+                    }
                 }
+                .padding(.top, 6)
             }
             .compactRow()
 
@@ -278,6 +300,14 @@ struct FundScreen: View {
         }
         .task { if detail == nil { await load() } }
         .navigationDestination(item: $analysis) { AnalysisScreen(subject: $0) }
+        .popup(item: $purchase) { form in FundPurchasePopup(model: form) { isSaved = true } }
+    }
+
+    /// Records a SIP or lump sum the person bought; nothing is ordered anywhere.
+    private func buy() {
+        guard let service = environment.makeOwnFundsService() else { return }
+        isSaved = false
+        purchase = FundPurchaseFormModel(service: service, plan: FundPlanRef(schemeCode: code, plan: .direct, name: detail?.name ?? name))
     }
 
     private func load() async {
