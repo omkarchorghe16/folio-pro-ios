@@ -137,6 +137,8 @@ To follow the web app, when the owner says to start (your mutual funds were buil
    test cases: `fund-sizes.ts` and `fund-calculations.ts` in folio-pro-ui.
 2. Sell a mutual fund by units, by an amount in rupees or everything, with the other figure worked out and what stays in the fund shown
    before saving (web since 2026-12-31, `fund-sale-dialog.component.ts`).
+   The same for sold funds: what the units would be worth now, the change since the sale and a result (Good sale, Sold too early, About
+   the same, Too soon to say; `fund-sale-review.ts`).
 3. Page access with its own iOS switches: ask `GET /api/v1/accounts/features` with `platform=IOS` (without it the app follows the web
    switches, as today), the choice Web, iOS or Android on the admin's Page access screen (`GET` and `PUT /api/v1/admin/features?platform=`),
    and an admin sees every page, with those hidden from users marked "Off for users".
