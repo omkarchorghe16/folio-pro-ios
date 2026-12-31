@@ -1,5 +1,8 @@
 # Roadmap
 
+**On hold, long term (owner, 2026-12-31):** no iOS work until the owner says to start, which will be when the web app is fully
+complete. Until then, add what the web gets and the phone lacks to "Long term, after the web app is complete" below, small fixes too.
+
 Where the iOS app stands and what to build next. Start the next session here. Update the status lines in the same commit
 that finishes a step (and `docs/screens.md`, `docs/code-map.md`).
 
@@ -117,7 +120,7 @@ Not started; each is small enough for one sitting. They use what a phone has and
 7. ~~Quicker offline start~~ done (2026-12-27).
 8. **Changes made offline**, sent later: not planned without a way to see that the web changed the same thing meanwhile.
 
-## Next, in this order
+## Long term, after the web app is complete
 
 The owner picks at the start of the next session. Suggested: the sign in work above first, since the other screens depend on
 it once the backend requires tokens. Older items:
@@ -126,11 +129,17 @@ it once the backend requires tokens. Older items:
 2. ~~Shorten the wait before saved data is shown when offline~~ done (2026-12-22, shorter 2026-12-27).
 3. Close another known gap (the Portfolio entry gaps are done).
 
-To continue on 2026-12-31 (your mutual funds were built on 2026-12-30):
+To follow the web app, when the owner says to start (your mutual funds were built on 2026-12-30):
 
-1. Install the app on the owner's iPhone again when they ask; the installed copy stops opening on 2027-01-04. Then try Your mutual funds
+1. Your mutual funds as on the web since 2026-12-30: large, mid and small cap by the companies each fund holds (`companyMarketCapCrore`;
+   the phone still goes by the category), an estimated yearly return for a SIP without a start date, and a hint for a wrong date. Rules and
+   test cases: `fund-sizes.ts` and `fund-calculations.ts` in folio-pro-ui.
+2. Page access with its own iOS switches: ask `GET /api/v1/accounts/features` with `platform=IOS` (without it the app follows the web
+   switches, as today), the choice Web, iOS or Android on the admin's Page access screen (`GET` and `PUT /api/v1/admin/features?platform=`),
+   and an admin sees every page, with those hidden from users marked "Off for users".
+3. Install the app on the owner's iPhone again when they ask; the installed copy stops opening on 2027-01-04. Then try Your mutual funds
    there with the owner's real funds (only demo data and stub servers so far).
-2. Put the two newer points of `swiftui-design-system` (a tap beside a popup closes it; rows are dragged by holding them) into
+4. Put the two newer points of `swiftui-design-system` (a tap beside a popup closes it; rows are dragged by holding them) into
    `../dev-standards` before the next `sync.sh`, which would overwrite them here.
 
 ## Known gaps and ideas
