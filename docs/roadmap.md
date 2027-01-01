@@ -150,6 +150,10 @@ To follow the web app, when the owner says to start (your mutual funds were buil
    highlighted within 7 days, with a count in the top bar. The phone could also send a local notification for them.
    Holdings against the S&P 500 or Nifty 50 by period (web since 2026-12-31, `market-comparison.ts`, `POST /api/market/{us|india}/history`).
    Goals with a progress bar (web since 2026-12-31, `portfolio/goals/`, `/api/v1/users/{id}/goals`).
+   Import from a broker's file (web since 2026-12-31, `portfolio/import/`): `POST /api/ai/holdings-files/{us|india}` reads a file or picture and
+   saves nothing; after the person checked the list, `PUT /api/v1/users/{id}/stock-holdings/{market}` with `replaceExisting` replaces the holdings.
+   The phone could send a photo or a screenshot straight from Photos. With it, `SiteInfo.swift` needs the new privacy paragraph of the web's
+   `site-info.ts`: until then the app's text, that nothing personal goes to an AI model, stays true for the app.
 3. Page access with its own iOS switches: ask `GET /api/v1/accounts/features` with `platform=IOS` (without it the app follows the web
    switches, as today), the choice Web, iOS or Android on the admin's Page access screen (`GET` and `PUT /api/v1/admin/features?platform=`),
    and an admin sees every page, with those hidden from users marked "Off for users".
