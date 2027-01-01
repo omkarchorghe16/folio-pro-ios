@@ -152,6 +152,7 @@ To follow the web app, when the owner says to start (your mutual funds were buil
    Goals with a progress bar (web since 2026-12-31, `portfolio/goals/`, `/api/v1/users/{id}/goals`).
    Portfolio changes of 2027-01-01 on the web: Patterns to learn from for US and India holdings (`portfolio/patterns/`), three more fund patterns, simpler categories, and the AI
    estimate of ETFs without a public report (`GET /api/etfs/{us|india}/splits`, `POST …/splits/analysis`).
+   AI analyses on the web since 2027-01-01: Compare with… on every stock, ETF, fund and coin analysis, a header that stays on top while it scrolls, and cards that use their whole width.
    Import from a broker's file (web since 2026-12-31, `portfolio/import/`): `POST /api/ai/holdings-files/{us|india}` reads a file or picture and
    saves nothing; after the person checked the list, `PUT /api/v1/users/{id}/stock-holdings/{market}` with `replaceExisting` replaces the holdings.
    The phone could send a photo or a screenshot straight from Photos. With it, `SiteInfo.swift` needs the new privacy paragraph of the web's
