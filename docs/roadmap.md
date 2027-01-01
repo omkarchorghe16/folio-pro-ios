@@ -164,6 +164,8 @@ To follow the web app, when the owner says to start (your mutual funds were buil
    there with the owner's real funds (only demo data and stub servers so far).
 5. Put the two newer points of `swiftui-design-system` (a tap beside a popup closes it; rows are dragged by holding them) into
    `../dev-standards` before the next `sync.sh`, which would overwrite them here.
+6. Last run of every job and check (web since 2027-01-01): when each job last ran by hand (`lastManualRunAt` of `GET /api/jobs`) and when each
+   check last ran (`GET /api/v1/admin/checks`), and report a check that the app runs (`PUT /api/v1/admin/checks/{check}`).
 
 ## Known gaps and ideas
 
