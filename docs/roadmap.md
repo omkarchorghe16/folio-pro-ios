@@ -168,6 +168,9 @@ To follow the web app, when the owner says to start (your mutual funds were buil
    `../dev-standards` before the next `sync.sh`, which would overwrite them here.
 6. Last run of every job and check (web since 2027-01-01): when each job last ran by hand (`lastManualRunAt` of `GET /api/jobs`) and when each
    check last ran (`GET /api/v1/admin/checks`), and report a check that the app runs (`PUT /api/v1/admin/checks/{check}`).
+7. Website icons (web since 2027-01-01): a fund opens on Groww, Zerodha Coin, 5paisa and ClearTax, and an admin shows or hides every website icon per
+   role (Admin > Website links on the web; keys `link-…` in `GET /api/v1/accounts/features`). The app has its own links for stocks and ETFs
+   (`ResearchLinks.swift`), none for funds, and does not read the switches; its Page access screen should leave the `link-…` keys out.
 
 ## Known gaps and ideas
 
