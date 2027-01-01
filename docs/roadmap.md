@@ -143,7 +143,7 @@ To follow the web app, when the owner says to start (your mutual funds were buil
    Current value choice), and at most two decimals everywhere (percentages two, units at most two, money whole).
    The Mutual funds amount of the India portfolio (and the widget) is the live value of the funds still held, with the typed amount as a
    choice (`MUTUAL_FUNDS` in `portfolio-value-sources`); the phone still shows the typed amount.
-   Stocks and ETFs too (web since 2026-12-31, `portfolio/holdings/` in folio-pro-ui): Sell, the sold table (`stock-sales/{market}`, which also
+   Stocks and ETFs too (web since 2026-12-31, `portfolio/holdings/` in folio-pro-ui): Buy (`stock-holdings/{market}/{id}/purchases`), Sell, the sold table (`stock-sales/{market}`, which also
    changes the holding), the split by category, size and sector, companies held more than once and the overlap between US ETFs
    (`POST /api/market/us/etf-holdings`).
 3. Page access with its own iOS switches: ask `GET /api/v1/accounts/features` with `platform=IOS` (without it the app follows the web
