@@ -124,6 +124,8 @@ private struct ScreenerContent: View {
 
     // MARK: Asking
 
+    private var isBlocked: Bool { model.isBlocked(isAdmin: environment.session.isAdmin) }
+
     private var findSection: some View {
         Section {
             if model.isScreening {
@@ -133,7 +135,7 @@ private struct ScreenerContent: View {
                 }
             } else {
                 Button {
-                    Task { await model.screen() }
+                    Task { await model.screen(isAdmin: environment.session.isAdmin) }
                 } label: {
                     Label("Find stocks", systemImage: "sparkles")
                         .labelStyle(.titleAndIcon) // a list's own label style keeps room for an icon column
@@ -141,6 +143,11 @@ private struct ScreenerContent: View {
                         .frame(maxWidth: .infinity, minHeight: 32)
                 }
                 .prominentButton()
+                .disabled(isBlocked)
+                if isBlocked {
+                    Text("The AI already answered these filters today. Change a filter, or ask again tomorrow.")
+                        .font(.caption).foregroundStyle(Theme.muted)
+                }
             }
             if let message = model.message {
                 Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)

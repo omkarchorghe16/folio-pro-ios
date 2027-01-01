@@ -14,6 +14,12 @@ public enum AIAnswers {
             ?? answers.max { (generatedAt($0) ?? .distantPast) < (generatedAt($1) ?? .distantPast) }
     }
 
+    /// Why a new answer cannot be asked for: the saved one was written on the current calendar day. Nil when it can; an admin always can.
+    public static func fetchBlock(generatedAt: Date?, isAdmin: Bool, now: Date = Date(), calendar: Calendar = .current) -> String? {
+        guard !isAdmin, let generatedAt, calendar.isDate(generatedAt, inSameDayAs: now) else { return nil }
+        return "Analysed today. You can fetch a new one tomorrow."
+    }
+
     /// A reason without the AI services' names.
     public static func withoutProviderNames(_ reason: String) -> String {
         reason.replacingOccurrences(of: "\\b(Gemini|Groq|Claude)\\b", with: "the AI service", options: .regularExpression)

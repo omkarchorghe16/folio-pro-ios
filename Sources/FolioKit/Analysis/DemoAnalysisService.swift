@@ -20,7 +20,7 @@ public struct DemoAnalysisService: AnalysisServicing {
      "sections":[{"title":"Products","columns":["Product","Revenue"],"rows":[{"cells":["Example suite","$12 billion"]},{"cells":["Example phone","$7 billion"]}]}]}
     """
 
-    private func state(_ subject: AnalysisSubject) -> AnalysisState {
+    private func state(_ subject: AnalysisSubject, generatedAt: Date = Date(timeIntervalSince1970: 1_790_000_000)) -> AnalysisState {
         guard case var .object(fields)? = try? JSONDecoder().decode(JSONValue.self, from: Data(Self.content.utf8)) else { return AnalysisState() }
         let name = if case let .stock(stock) = subject { stock.symbol } else { subject.title }
         let news = [(0, "A made-up headline about \(name) that is long enough to need a second line on the phone"), (1, "Another example headline for \(name)")]
@@ -28,10 +28,10 @@ public struct DemoAnalysisService: AnalysisServicing {
             .object(["headline": .string(headline), "publisher": .string("Demo Times"),
                      "date": .string(NewsDay.key(of: Date().addingTimeInterval(Double(-daysAgo) * 86_400)))])
         })
-        return AnalysisState(analyses: [SavedAnalysis(provider: "GEMINI", model: "demo", generatedAt: Date(timeIntervalSince1970: 1_790_000_000),
+        return AnalysisState(analyses: [SavedAnalysis(provider: "GEMINI", model: "demo", generatedAt: generatedAt,
                                                       content: .object(fields))])
     }
 
     public func saved(_ subject: AnalysisSubject) async throws -> AnalysisState { state(subject) }
-    public func generate(_ subject: AnalysisSubject) async throws -> AnalysisState { state(subject) }
+    public func generate(_ subject: AnalysisSubject) async throws -> AnalysisState { state(subject, generatedAt: Date()) }
 }

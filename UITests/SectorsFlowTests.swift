@@ -311,6 +311,10 @@ final class SectorsFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 5))
         attach(app, "analysis")
         app.buttons["Stop"].tap()
+        app.buttons["Fetch AI"].tap()
+        XCTAssertTrue(app.staticTexts["Analysed today. You can fetch a new one tomorrow."].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Fetch AI"].isEnabled)
+        attach(app, "analysis-of-today")
         let gamma = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Gamma Ltd")).firstMatch
         for _ in 0..<6 where !gamma.exists || !gamma.isHittable { app.swipeUp() }
         gamma.tap()

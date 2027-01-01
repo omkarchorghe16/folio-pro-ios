@@ -47,6 +47,20 @@ struct AnalysisReportTests {
     }
 }
 
+struct FetchBlockTests {
+    @Test func goesByTheCalendarDayAndNeverStopsAnAdmin() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Asia/Kolkata"))
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 0, minute: 10)))
+        func block(_ minutes: Double, isAdmin: Bool = false) -> String? {
+            AIAnswers.fetchBlock(generatedAt: now.addingTimeInterval(minutes * 60), isAdmin: isAdmin, now: now, calendar: calendar)
+        }
+        #expect(block(-5) != nil && block(-15) == nil, "ten past midnight: yesterday is over")
+        #expect(block(-5, isAdmin: true) == nil)
+        #expect(AIAnswers.fetchBlock(generatedAt: nil, isAdmin: false) == nil)
+    }
+}
+
 @MainActor
 struct AnalysisViewModelTests {
     @Test func savedOnesAreReadWithoutAskingAProvider() async {

@@ -182,3 +182,5 @@ To follow the web app, when the owner says to start (your mutual funds were buil
 Since 2026-12-25, as on the web: every analysis has one **Fetch AI** button and the screener **Find stocks**, both asking
 Gemini, then Groq; the provider choices (Claude's too) and the Settings choice are gone, one analysis is shown per
 subject, and a request no provider can answer says so in plain words.
+Since 2026-12-31, as on the web: **Fetch AI** and **Find stocks** are disabled, with the reason, when the saved answer was
+written on the current calendar day; an admin can always ask (`AIAnswers.fetchBlock`).

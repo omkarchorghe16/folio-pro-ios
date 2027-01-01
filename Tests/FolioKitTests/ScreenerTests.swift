@@ -117,4 +117,27 @@ struct ScreenerViewModelTests {
         await model.screen()
         #expect(model.message == "Slow down" && model.results.map(\.provider) == ["GROQ"])
     }
+
+    private var todayJSON: String {
+        screenJSON.replacingOccurrences(of: "2026-12-16T03:30:19.852810Z", with: Date().formatted(.iso8601))
+    }
+
+    @Test func aScreenOfTodayIsNotAskedForAgainExceptByAnAdmin() async {
+        let (model, transport) = await loaded([reply("[\(todayJSON)]"), reply(screenJSON)])
+        #expect(!model.isBlocked(isAdmin: false), "the saved one is older")
+        await model.setChoice("Above 10%", for: .roe)
+        #expect(model.isBlocked(isAdmin: false) && !model.isBlocked(isAdmin: true))
+        await model.screen()
+        #expect(transport.requests.last?.url?.path == "/api/screener/saved")
+        await model.screen(isAdmin: true)
+        #expect(transport.requests.last?.url?.path == "/api/screener")
+    }
+
+    @Test func freeWordsReadTheSavedScreenBeforeAsking() async {
+        let (model, transport) = await loaded([reply("[\(todayJSON)]")])
+        model.setIdea("cash rich")
+        #expect(!model.isBlocked(isAdmin: false))
+        await model.screen()
+        #expect(transport.requests.last?.url?.path == "/api/screener/saved" && model.isBlocked(isAdmin: false))
+    }
 }

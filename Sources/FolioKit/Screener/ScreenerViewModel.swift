@@ -14,6 +14,9 @@ public final class ScreenerViewModel {
     public private(set) var message: String?
     public private(set) var filters: ScreenerFilters { didSet { store?.save(filters) } }
 
+    /// The filters the results belong to; others for a moment after a filter or the free words were changed.
+    private var listedFor: ScreenerFilters?
+
     /// The filters saved under a name, by name.
     public private(set) var presets: [ScreenerPreset] = []
 
@@ -30,6 +33,11 @@ public final class ScreenerViewModel {
 
     /// The newest screen of the filters.
     public var shown: ScreenerResult? { AIAnswers.latest(results, generatedAt: \.generatedAt) }
+
+    /// True when the AI already answered these filters today: then only an admin can ask again.
+    public func isBlocked(isAdmin: Bool) -> Bool {
+        listedFor == filters && AIAnswers.fetchBlock(generatedAt: shown?.generatedAt, isAdmin: isAdmin) != nil
+    }
 
     public func load() async {
         await loadSectors()
@@ -127,6 +135,7 @@ public final class ScreenerViewModel {
                 let saved = try await service.saved(asked)
                 guard !Task.isCancelled, asked == filters else { return }
                 results = saved
+                listedFor = asked
             } catch is CancellationError {
                 return
             } catch {
@@ -140,17 +149,24 @@ public final class ScreenerViewModel {
         if savedTask == task { isLoadingSaved = false }
     }
 
-    /// Asks the AI for stocks that fit the filters. Uses the providers' quota and can take up to about two minutes.
-    public func screen() async {
-        guard !isScreening else { return }
+    /// Asks the AI for stocks that fit the filters. Uses the providers' quota and can take up to about two minutes. When the saved
+    /// screens of the filters were not read yet (free words), it reads them first and shows one of today instead of asking.
+    public func screen(isAdmin: Bool = false) async {
+        guard !isScreening, !isBlocked(isAdmin: isAdmin) else { return }
         isScreening = true
         message = nil
         let asked = filters
         defer { isScreening = false }
         do {
+            if !isAdmin, listedFor != asked, let saved = try? await service.saved(asked), asked == filters {
+                results = saved
+                listedFor = asked
+                if isBlocked(isAdmin: false) { return }
+            }
             let made = try await service.screen(asked)
             guard asked == filters else { return }
             results = [made]
+            listedFor = asked
         } catch is CancellationError {
             return
         } catch {

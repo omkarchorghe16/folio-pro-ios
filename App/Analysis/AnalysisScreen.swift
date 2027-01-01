@@ -83,6 +83,7 @@ private struct AnalysisContent: View {
                 }
                 if let shown = model.shown {
                     Text(caption(shown)).font(.caption).foregroundStyle(Theme.muted)
+                    if let fetchBlock { Text(fetchBlock).font(.caption).foregroundStyle(Theme.muted) }
                     listenControls
                 } else if !model.isWriting {
                     Text("No saved analysis yet. Use Fetch AI to ask for one.").foregroundStyle(Theme.muted)
@@ -212,7 +213,12 @@ private struct AnalysisContent: View {
         } label: {
             Label("Fetch AI", systemImage: "sparkles")
         }
-        .disabled(model.isWriting)
+        .disabled(model.isWriting || model.state == .loading || fetchBlock != nil)
+        .accessibilityHint(fetchBlock ?? "")
+    }
+
+    private var fetchBlock: String? {
+        AIAnswers.fetchBlock(generatedAt: model.shown?.generatedAt, isAdmin: environment.session.isAdmin)
     }
 }
 

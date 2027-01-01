@@ -35,12 +35,14 @@ struct CompareAnalysisView: View {
 private struct CompareStatusRow: View {
     let side: CompareSide
     let model: CompareSideModel
+    @Environment(AppEnvironmentModel.self) private var environment
 
     var body: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 CompareName(side: side, name: model.item.title)
                 Text(status).font(.caption).foregroundStyle(Theme.muted)
+                if let fetchBlock { Text(fetchBlock).font(.caption).foregroundStyle(Theme.muted) }
                 if let message { Text(message).font(.caption).foregroundStyle(Theme.negative) }
             }
             Spacer(minLength: 0)
@@ -49,10 +51,15 @@ private struct CompareStatusRow: View {
             } else {
                 Button("Fetch AI", systemImage: "sparkles") { Task { await model.analysis.generate() } }
                     .buttonStyle(.compact)
+                    .disabled(model.analysis.state == .loading || fetchBlock != nil)
                     .accessibilityLabel("Fetch AI for \(model.item.title)")
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private var fetchBlock: String? {
+        AIAnswers.fetchBlock(generatedAt: model.analysis.shown?.generatedAt, isAdmin: environment.session.isAdmin)
     }
 
     private var message: String? {
