@@ -150,6 +150,8 @@ To follow the web app, when the owner says to start (your mutual funds were buil
    highlighted within 7 days, with a count in the top bar. The phone could also send a local notification for them.
    Holdings against the S&P 500 or Nifty 50 by period (web since 2026-12-31, `market-comparison.ts`, `POST /api/market/{us|india}/history`).
    Goals with a progress bar (web since 2026-12-31, `portfolio/goals/`, `/api/v1/users/{id}/goals`).
+   Portfolio changes of 2027-01-01 on the web: Patterns to learn from for US and India holdings (`portfolio/patterns/`), three more fund patterns, simpler categories, and the AI
+   estimate of ETFs without a public report (`GET /api/etfs/{us|india}/splits`, `POST …/splits/analysis`).
    Import from a broker's file (web since 2026-12-31, `portfolio/import/`): `POST /api/ai/holdings-files/{us|india}` reads a file or picture and
    saves nothing; after the person checked the list, `PUT /api/v1/users/{id}/stock-holdings/{market}` with `replaceExisting` replaces the holdings.
    The phone could send a photo or a screenshot straight from Photos. With it, `SiteInfo.swift` needs the new privacy paragraph of the web's
