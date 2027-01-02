@@ -262,12 +262,15 @@ public struct AdminAccountsService: AdminAccountsServicing {
     }
 
     public func access() async throws -> [PageAccess] {
-        try await client.getFresh([PageAccess].self, path: "\(base)/features")
+        pagesOnly(try await client.getFresh([PageAccess].self, path: "\(base)/features"))
     }
 
     public func saveAccess(_ changes: [AccessChange]) async throws -> [PageAccess] {
-        try await client.put([PageAccess].self, path: "\(base)/features", body: Changes(changes: changes))
+        pagesOnly(try await client.put([PageAccess].self, path: "\(base)/features", body: Changes(changes: changes)))
     }
+
+    /// The list also holds the switches of the website icons, which the web has on a page of their own.
+    private func pagesOnly(_ rows: [PageAccess]) -> [PageAccess] { rows.filter { !$0.key.hasPrefix("link-") } }
 }
 
 /// Made-up answers for the demo data switch and the UI tests.

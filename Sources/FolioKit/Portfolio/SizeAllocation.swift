@@ -94,8 +94,10 @@ public struct SizeAllocation: Equatable, Sendable {
         }
         let groups: [SizeGroup?] = SizeGroup.allCases + [nil]
         slices = groups.compactMap { size in
-            let holdings = sized.filter { $0.size == size }.map(\.holding)
-                .sorted { $0.amount != $1.amount ? $0.amount > $1.amount : $0.symbol < $1.symbol }
+            let found: [SizedHolding] = sized.filter { $0.size == size }.map(\.holding)
+            let holdings = found.sorted { (first: SizedHolding, second: SizedHolding) -> Bool in
+                first.amount != second.amount ? first.amount > second.amount : first.symbol < second.symbol
+            }
             guard !holdings.isEmpty || size.map(SizeGroup.companies.contains) == true else { return nil }
             let sum = holdings.reduce(0) { $0 + $1.amount }
             return SizeSlice(size: size, amount: sum, share: share(sum), holdings: holdings)

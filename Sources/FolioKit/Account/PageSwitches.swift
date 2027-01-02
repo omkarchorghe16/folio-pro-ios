@@ -79,6 +79,11 @@ public final class PageSwitches {
         features?.first { $0.key == key }?.isOpen ?? true
     }
 
+    /// The links whose website the admin left on for this role.
+    public func allowed(_ links: [ResearchLink]) -> [ResearchLink] {
+        links.filter { link in link.switchKey.map { isOn($0) } ?? true }
+    }
+
     /// True when at least one of the keys is on.
     public func isAnyOn(_ keys: [String]) -> Bool { keys.contains(where: isOn) }
 

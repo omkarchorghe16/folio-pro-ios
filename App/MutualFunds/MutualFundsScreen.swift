@@ -264,6 +264,9 @@ struct FundScreen: View {
                     .buttonStyle(.compact)
                     // Without this, a list on iOS 27 stretches the buttons to the height of the row.
                     .fixedSize(horizontal: false, vertical: true)
+                    if let detail {
+                        ResearchIcons(symbol: detail.name, links: ResearchLinks.fundLinks(slug: detail.slug, isin: detail.isin))
+                    }
                     if isSaved {
                         Label("Saved under Portfolio, India, Mutual funds.", systemImage: "checkmark.circle").font(.caption)
                             .foregroundStyle(Theme.positive).padding(.bottom, 6)

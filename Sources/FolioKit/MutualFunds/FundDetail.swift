@@ -34,6 +34,8 @@ public struct FundDetail: Decodable, Equatable, Sendable {
     }
 
     public let name: String
+    /// The fund's page name on Groww, and its official id: what websites know it by.
+    public let slug, isin: String?
     public let amc: House?
     public let category: Category?
     public let nav: Double?

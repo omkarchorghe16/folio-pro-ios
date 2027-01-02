@@ -37,6 +37,15 @@ struct EtfViewModelTests {
         #expect(model.quotes["AAA"]?.price == 100 && !model.isUpdatingPrices)
     }
 
+    @Test func favoriteEtfsAreListedOnTopAndFollowTheFilter() async {
+        let (model, _) = await model([reply("", status: 204)])
+        #expect(model.favoriteEtfs.map(\.symbol) == ["BBB"])
+        await model.toggleFavorite(etf: model.catalog.etfs[0])
+        #expect(model.favoriteEtfs.map(\.symbol) == ["AAA", "BBB"])
+        model.query = "aa"
+        #expect(model.favoriteEtfs.map(\.symbol) == ["AAA"])
+    }
+
     @Test func favoritesAreSavedOrPutBack() async {
         let (saved, transport) = await model([reply("", status: 204)])
         await saved.toggleFavorite(type: saved.shownTypes[0])

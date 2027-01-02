@@ -129,7 +129,7 @@ it once the backend requires tokens. Older items:
 2. ~~Shorten the wait before saved data is shown when offline~~ done (2026-12-22, shorter 2026-12-27).
 3. Close another known gap (the Portfolio entry gaps are done).
 
-To follow the web app, when the owner says to start (your mutual funds were built on 2026-12-30):
+To follow the web app, the simplest first (the owner started it again on 2027-01-01; your mutual funds were built on 2026-12-30):
 
 1. Your mutual funds as on the web since 2026-12-30: large, mid and small cap by the companies each fund holds (`companyMarketCapCrore`;
    the phone still goes by the category), an estimated yearly return for a SIP without a start date, a hint for a wrong date,
@@ -168,10 +168,9 @@ To follow the web app, when the owner says to start (your mutual funds were buil
    `../dev-standards` before the next `sync.sh`, which would overwrite them here.
 6. Last run of every job and check (web since 2027-01-01): when each job last ran by hand (`lastManualRunAt` of `GET /api/jobs`) and when each
    check last ran (`GET /api/v1/admin/checks`), and report a check that the app runs (`PUT /api/v1/admin/checks/{check}`).
-7. Website icons (web since 2027-01-01): a fund opens on Groww, Zerodha Coin, 5paisa and ClearTax, and an admin shows or hides every website icon per
-   role (Admin > Website links on the web; keys `link-…` in `GET /api/v1/accounts/features`). The app has its own links for stocks and ETFs
-   (`ResearchLinks.swift`), none for funds, and does not read the switches; its Page access screen should leave the `link-…` keys out.
-8. Favorite ETFs listed on top of the ETFs screen, above the favorite types (web since 2027-01-01).
+7. ~~Website icons~~ done (2027-01-01): a fund opens on Groww, Zerodha Coin, 5paisa and ClearTax from its page, every website icon follows the
+   admin's switches (keys `link-…` in `GET /api/v1/accounts/features`), and Page access leaves those keys out. Changing the switches stays on the web.
+8. ~~Favorite ETFs on top of the ETFs screen~~ done (2027-01-01), and favorite coins on top of Crypto.
 
 ## Known gaps and ideas
 

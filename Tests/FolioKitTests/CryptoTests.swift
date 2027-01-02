@@ -22,6 +22,16 @@ struct CryptoViewModelTests {
         return (model, transport)
     }
 
+    @Test func favoriteCoinsAreListedOnTopAndFollowTheFilter() async {
+        let (model, _) = await model([reply("", status: 204)])
+        #expect(model.favoriteCoins.isEmpty)
+        await model.toggleFavorite(coin: model.catalog.coins[0])
+        model.query = "alp"
+        #expect(model.favoriteCoins.map(\.symbol) == ["AAA"])
+        model.query = "zz"
+        #expect(model.favoriteCoins.isEmpty)
+    }
+
     @Test func showsGroupsAndFiltersByCoin() async {
         let (model, transport) = await model([])
         #expect(model.coins(in: model.shownGroups[0]).map(\.title) == ["Alpha"])

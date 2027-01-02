@@ -258,6 +258,7 @@ struct AdminAccountsTests {
 
     private let matrix = """
     [{"key":"dashboard","label":"Dashboard","access":{"ADMIN":true,"USER":true}},
+     {"key":"link-fund-groww","label":"Groww","access":{"ADMIN":true,"USER":true}},
      {"key":"sectors","label":"Sectors","access":{"ADMIN":true,"USER":true},"markets":["US","INDIA"],
       "marketAccess":{"US":{"ADMIN":true,"USER":true},"INDIA":{"ADMIN":true,"USER":true}}}]
     """
@@ -266,7 +267,7 @@ struct AdminAccountsTests {
         let transport = StubTransport([reply(matrix), reply(matrix.replacingOccurrences(of: #""USER":true}},"#, with: #""USER":true}},"#))])
         let model = PageAccessViewModel(service: AdminAccountsService(client: client(transport)))
         await model.load()
-        #expect(!model.hasChanges)
+        #expect(!model.hasChanges && model.pages.map(\.key) == ["dashboard", "sectors"], "website switches are not pages")
         model.setOpen(false, page: "dashboard", role: .user)
         model.set(false, market: .india, page: "sectors", role: .user)
         #expect(model.changes.count == 2)
@@ -410,6 +411,13 @@ struct PageSwitchesTests {
         #expect(!switches.isOn("ipo"), "a page with every market off is closed")
         #expect(switches.isOn("crypto"), "a missing isEnabled counts as on")
         #expect(switches.isAnyOn(["portfolio", "crypto"]) && !switches.isAnyOn(["portfolio", "ipo"]))
+    }
+
+    @Test func aWebsiteTheAdminSwitchedOffIsLeftOut() {
+        let switches = PageSwitches(features: [PageFeature(key: "link-fund-groww", isEnabled: false)])
+        let links = ResearchLinks.fundLinks(slug: "alpha", isin: "INF000000001")
+        #expect(switches.allowed(links).map(\.name) == ["Zerodha Coin", "5paisa", "ClearTax"])
+        #expect(PageSwitches().allowed(links).count == 4, "every website shows until the list arrives")
     }
 
     @Test func listsTheMarketsOfAPageThatAreLeftOn() async {

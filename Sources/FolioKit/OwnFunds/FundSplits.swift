@@ -112,13 +112,22 @@ enum RepeatedCompanies {
                 add(key, company.name, way: position.plan.schemeCode, position.name, amount.map { $0 * company.weight / 100 })
             }
         }
-        return ways.filter { $0.value.count > 1 }.map { key, ways in
-            let parts = ways.map { FundSlice.Part(id: $0.key, name: $0.value.name, amount: $0.value.amount, share: $0.value.amount.map(share)) }
-                .sorted { ($0.amount ?? 0) != ($1.amount ?? 0) ? ($0.amount ?? 0) > ($1.amount ?? 0) : $0.name < $1.name }
-            let amount = parts.sum { $0.amount ?? 0 }
-            return FundSlice(name: names[key] ?? key, amount: amount, share: share(amount), parts: parts)
+        // In small typed steps: as one expression it takes the compiler of the pipeline too long.
+        var found: [FundSlice] = []
+        for (key, ways) in ways where ways.count > 1 {
+            var parts: [FundSlice.Part] = ways.map { id, way in
+                FundSlice.Part(id: id, name: way.name, amount: way.amount, share: way.amount.map(share))
+            }
+            parts.sort { (first: FundSlice.Part, second: FundSlice.Part) -> Bool in
+                let amounts = (first.amount ?? 0, second.amount ?? 0)
+                return amounts.0 != amounts.1 ? amounts.0 > amounts.1 : first.name < second.name
+            }
+            let amount: Double = parts.sum { $0.amount ?? 0 }
+            found.append(FundSlice(name: names[key] ?? key, amount: amount, share: share(amount), parts: parts))
         }
-        .sorted { $0.amount != $1.amount ? $0.amount > $1.amount : $0.name < $1.name }
+        return found.sorted { (first: FundSlice, second: FundSlice) -> Bool in
+            first.amount != second.amount ? first.amount > second.amount : first.name < second.name
+        }
     }
 }
 

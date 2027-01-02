@@ -45,6 +45,14 @@ public final class EtfViewModel {
     public var favoriteTypes: [EtfGroup] { shownTypes.filter(\.favorite) }
     public var otherTypes: [EtfGroup] { shownTypes.filter { !$0.favorite } }
 
+    /// The starred ETFs by ticker; the filter also looks at their names.
+    public var favoriteEtfs: [Etf] {
+        let text = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return catalog.etfs
+            .filter { $0.favorite && (text.isEmpty || $0.symbol.lowercased().contains(text) || ($0.name?.lowercased().contains(text) ?? false)) }
+            .sorted { $0.symbol < $1.symbol }
+    }
+
     public func type(_ id: Int) -> EtfGroup? { types.first { $0.id == id } }
 
     public func etfs(in type: EtfGroup) -> [Etf] {

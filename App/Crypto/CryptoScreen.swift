@@ -1,7 +1,7 @@
 import FolioKit
 import SwiftUI
 
-/// The user's groups of coins, favorite groups first; a coin or group opens its AI analysis.
+/// The user's groups of coins, favorite coins and groups first; a coin or group opens its AI analysis.
 struct CryptoScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
@@ -17,6 +17,7 @@ struct CryptoScreen: View {
 private struct CryptoContent: View {
     @State private var model: CryptoViewModel
     @State private var opened: Int?
+    @State private var analysis: AnalysisSubject?
 
     @State private var form: CryptoFormModel?
 
@@ -44,6 +45,7 @@ private struct CryptoContent: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .navigationDestination(item: $opened) { CryptoGroupScreen(model: model, groupID: $0) }
+            .navigationDestination(item: $analysis) { AnalysisScreen(subject: $0) }
             .task { if model.state == .idle { await model.load() } }
     }
 
@@ -69,13 +71,22 @@ private struct CryptoContent: View {
             if let message = model.message {
                 Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
             }
+            if !model.favoriteCoins.isEmpty {
+                Section("Favorite coins") {
+                    ForEach(model.favoriteCoins) { coin in
+                        StarredRow(title: coin.symbol, detail: coin.title, isOn: true,
+                                   open: { analysis = .coin(name: coin.title, symbol: coin.symbol) },
+                                   toggle: { Task { await model.toggleFavorite(coin: coin) } })
+                    }
+                }
+            }
             if !model.favoriteGroups.isEmpty {
                 Section("Favorite groups") { rows(model.favoriteGroups, favorites: true) }
             }
             if !model.otherGroups.isEmpty {
                 Section("Groups") { rows(model.otherGroups, favorites: false) }
             }
-            if model.shownGroups.isEmpty {
+            if model.shownGroups.isEmpty && model.favoriteCoins.isEmpty {
                 Text(model.query.isEmpty ? "You have no groups of coins yet." : "Nothing matches.")
                     .foregroundStyle(Theme.muted)
             }

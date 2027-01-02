@@ -388,6 +388,23 @@ final class SectorsFlowTests: XCTestCase {
         attach(app, "etf-analysis")
     }
 
+    @MainActor func testFavoriteEtfsAndCoinsAreOnTopAndOpenTheirAnalysis() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Research"].tap()
+        for (page, heading, row) in [("ETFs", "Favorite ETFs", "GGG, Gamma Gold"), ("Crypto", "Favorite coins", "GGG, Gamma Token")] {
+            app.buttons[page].tap()
+            XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 5))
+            attach(app, "favorites-\(page)")
+            app.buttons[row].tap()
+            XCTAssertTrue(app.staticTexts["A made-up analysis for demos."].waitForExistence(timeout: 5), row)
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 5))
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+    }
+
     @MainActor func testCryptoGroupOpensACoinsAnalysis() {
         let app = XCUIApplication()
         app.launchArguments = ["-FolioDemo"]
@@ -416,6 +433,7 @@ final class SectorsFlowTests: XCTestCase {
         fund.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "1,200 Cr")).firstMatch
             .waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["Open Demo Flexi Cap Fund on Groww"].firstMatch.exists)
         attach(app, "fund")
     }
 

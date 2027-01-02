@@ -1,7 +1,7 @@
 import FolioKit
 import SwiftUI
 
-/// ETFs of the US or India by type, favorite types first.
+/// ETFs of the US or India by type, favorite ETFs and types first.
 struct EtfScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
@@ -17,6 +17,7 @@ struct EtfScreen: View {
 private struct EtfContent: View {
     @State private var model: EtfViewModel
     @State private var opened: Int?
+    @State private var analysis: AnalysisSubject?
     @State private var importing: CsvImportViewModel?
     @Environment(AppEnvironmentModel.self) private var environment
 
@@ -49,6 +50,7 @@ private struct EtfContent: View {
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .navigationDestination(item: $opened) { EtfTypeScreen(model: model, typeID: $0) }
+        .navigationDestination(item: $analysis) { AnalysisScreen(subject: $0) }
         .task { if model.state == .idle { await model.load() } }
     }
 
@@ -74,13 +76,23 @@ private struct EtfContent: View {
             if let message = model.message {
                 Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
             }
+            if !model.favoriteEtfs.isEmpty {
+                Section("Favorite ETFs") {
+                    ForEach(model.favoriteEtfs) { etf in
+                        StarredRow(title: etf.symbol, detail: etf.name ?? "", isOn: true, open: {
+                            analysis = .etf(StockRef(market: model.market, symbol: etf.symbol, name: etf.name ?? etf.symbol),
+                                            types: model.typeNames(of: etf))
+                        }, toggle: { Task { await model.toggleFavorite(etf: etf) } })
+                    }
+                }
+            }
             if !model.favoriteTypes.isEmpty {
                 Section("Favorite types") { rows(model.favoriteTypes, favorites: true) }
             }
             if !model.otherTypes.isEmpty {
                 Section("ETF types") { rows(model.otherTypes, favorites: false) }
             }
-            if model.shownTypes.isEmpty {
+            if model.shownTypes.isEmpty && model.favoriteEtfs.isEmpty {
                 Text(model.query.isEmpty ? "This market has no ETF types yet." : "Nothing matches.")
                     .foregroundStyle(Theme.muted)
             }

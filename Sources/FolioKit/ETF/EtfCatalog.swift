@@ -95,7 +95,7 @@ public struct DemoEtfCatalogService: EtfCatalogServicing {
     public func catalog(market: WatchlistMarket) async throws -> EtfCatalog {
         EtfCatalog(categories: [EtfGroup(id: 1, name: "Broad market", etfIds: [1, 2], favorite: true),
                                 EtfGroup(id: 2, name: "Gold", etfIds: [3])],
-                   etfs: [Etf(id: 1, symbol: "DDD"), Etf(id: 2, symbol: "EEE"), Etf(id: 3, symbol: "GGG")])
+                   etfs: [Etf(id: 1, symbol: "DDD"), Etf(id: 2, symbol: "EEE"), Etf(id: 3, symbol: "GGG", name: "Gamma Gold", favorite: true)])
     }
 
     public func setFavorite(market: WatchlistMarket, etfID: Int, isFavorite: Bool) async throws {}

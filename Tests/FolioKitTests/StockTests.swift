@@ -116,5 +116,18 @@ struct StockPageTests {
         #expect(india.map(\.name) == ["TradingView", "Screener", "Finology", "Google image search"])
         let fund = ResearchLinks.links(market: .india, symbol: "GGG", name: "", exchange: nil, isEtf: true)
         #expect(fund.map(\.name) == ["TradingView", "Screener", "ETF Screen", "Zerodha", "Google image search"])
+        #expect(us.last?.switchKey == "link-us-google-images" && india[2].switchKey == "link-india-stock-finology")
+        #expect(fund[2].switchKey == "link-india-etf-etf-screen")
+    }
+
+    @Test func aFundOpensByItsPageNameOrItsIsin() {
+        let links = ResearchLinks.fundLinks(slug: "alpha-fund-direct-growth", isin: "INF000000001")
+        #expect(links.map(\.url.absoluteString) == ["https://groww.in/mutual-funds/alpha-fund-direct-growth",
+                                                    "https://coin.zerodha.com/mf/fund/INF000000001",
+                                                    "https://www.5paisa.com/mutual-funds/alpha-fund-direct-growth",
+                                                    "https://cleartax.in/mutual-funds/fund/alpha-fund-direct-growth/INF000000001"])
+        #expect(links.map(\.switchKey) == ["link-fund-groww", "link-fund-zerodha", "link-fund-5paisa", "link-fund-cleartax"])
+        #expect(ResearchLinks.fundLinks(slug: nil, isin: "INF000000001").map(\.name) == ["Zerodha Coin"])
+        #expect(ResearchLinks.fundLinks(slug: "", isin: nil).isEmpty)
     }
 }

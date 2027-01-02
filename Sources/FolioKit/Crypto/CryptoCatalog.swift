@@ -110,7 +110,7 @@ public struct DemoCryptoCatalogService: CryptoCatalogServicing {
         CryptoCatalog(categories: [CryptoGroup(id: 1, name: "Layer 1", coinIds: [1, 2], favorite: true),
                                    CryptoGroup(id: 2, name: "DeFi", coinIds: [3])],
                       coins: [CryptoCoin(id: 1, symbol: "AAA", name: "Alpha Coin"), CryptoCoin(id: 2, symbol: "BBB", name: "Beta Coin"),
-                              CryptoCoin(id: 3, symbol: "GGG", name: "Gamma Token")])
+                              CryptoCoin(id: 3, symbol: "GGG", name: "Gamma Token", favorite: true)])
     }
 
     public func setCoinFavorite(id: Int, isFavorite: Bool) async throws {}
@@ -154,6 +154,14 @@ public final class CryptoViewModel {
 
     public var favoriteGroups: [CryptoGroup] { shownGroups.filter(\.favorite) }
     public var otherGroups: [CryptoGroup] { shownGroups.filter { !$0.favorite } }
+
+    /// The starred coins by ticker; the filter also looks at their names.
+    public var favoriteCoins: [CryptoCoin] {
+        let text = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return catalog.coins
+            .filter { $0.favorite && (text.isEmpty || $0.symbol.lowercased().contains(text) || $0.title.lowercased().contains(text)) }
+            .sorted { $0.symbol < $1.symbol }
+    }
 
     public func group(_ id: Int) -> CryptoGroup? { catalog.categories.first { $0.id == id } }
 
