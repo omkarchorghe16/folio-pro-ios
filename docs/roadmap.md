@@ -171,6 +171,7 @@ To follow the web app, when the owner says to start (your mutual funds were buil
 7. Website icons (web since 2027-01-01): a fund opens on Groww, Zerodha Coin, 5paisa and ClearTax, and an admin shows or hides every website icon per
    role (Admin > Website links on the web; keys `link-…` in `GET /api/v1/accounts/features`). The app has its own links for stocks and ETFs
    (`ResearchLinks.swift`), none for funds, and does not read the switches; its Page access screen should leave the `link-…` keys out.
+8. Favorite ETFs listed on top of the ETFs screen, above the favorite types (web since 2027-01-01).
 
 ## Known gaps and ideas
 
