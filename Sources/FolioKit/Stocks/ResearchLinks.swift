@@ -5,7 +5,7 @@ public struct ResearchLink: Equatable, Identifiable, Sendable {
     public let url: URL
     /// The name of the site's own icon in the app's asset catalog; nil for a link without one.
     public let icon: String?
-    /// The admin's switch for the website (Admin > Website links on the web); nil for a link without one.
+    /// The admin's switch for the website (Admin > Page and website access on the web); nil for a link without one.
     public let switchKey: String?
     public var id: String { name }
 
@@ -45,7 +45,7 @@ public enum ResearchLinks {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-_.!~*'()")
         func encoded(_ text: String) -> String { text.addingPercentEncoding(withAllowedCharacters: allowed) ?? "" }
-        let group = market == .us ? "us" : isEtf ? "india-etf" : "india-stock"
+        let group = market == .us ? (isEtf ? "us-etf" : "us") : (isEtf ? "india-etf" : "india-stock")
         let ticker = encoded(symbol)
         let words = name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let named = words.isEmpty || words.uppercased() == symbol ? "" : "+" + encoded(words)

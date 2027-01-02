@@ -118,6 +118,8 @@ struct StockPageTests {
         #expect(fund.map(\.name) == ["TradingView", "Screener", "ETF Screen", "Zerodha", "Google image search"])
         #expect(us.last?.switchKey == "link-us-google-images" && india[2].switchKey == "link-india-stock-finology")
         #expect(fund[2].switchKey == "link-india-etf-etf-screen")
+        let usFund = ResearchLinks.links(market: .us, symbol: "AAA", name: "", exchange: nil, isEtf: true)
+        #expect(usFund.map(\.name) == us.map(\.name) && usFund[2].switchKey == "link-us-etf-finviz")
     }
 
     @Test func aFundOpensByItsPageNameOrItsIsin() {

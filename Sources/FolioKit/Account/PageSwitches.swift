@@ -34,6 +34,9 @@ public struct PageFeature: Decodable, Equatable, Sendable {
         markets = try c.decodeIfPresent([String].self, forKey: .markets) ?? []
     }
 
+    /// True for the switch of a link to another website, which is in the same list as the pages.
+    var isWebsiteLink: Bool { key.hasPrefix("link-") }
+
     func marketOn(_ market: String) -> Bool { (market == "US" ? usEnabled : indiaEnabled) != false }
 
     /// On, and (for a page with markets) at least one of its markets on: a page with nothing to show is closed.
@@ -51,8 +54,12 @@ public struct FeaturesService: FeaturesServicing {
         self.client = client
     }
 
+    /// The pages follow the web app's switches, the links to other websites the iOS app's own (Admin > Page and website access on the web).
     public func features() async throws -> [PageFeature] {
-        try await client.get([PageFeature].self, path: "/api/v1/accounts/features")
+        let path = "/api/v1/accounts/features"
+        async let web = client.get([PageFeature].self, path: path)
+        async let ios = client.get([PageFeature].self, path: path, query: ["platform": "IOS"])
+        return try await web.filter { !$0.isWebsiteLink } + ios.filter(\.isWebsiteLink)
     }
 }
 

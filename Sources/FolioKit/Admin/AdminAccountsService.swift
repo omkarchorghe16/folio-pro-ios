@@ -269,7 +269,7 @@ public struct AdminAccountsService: AdminAccountsServicing {
         pagesOnly(try await client.put([PageAccess].self, path: "\(base)/features", body: Changes(changes: changes)))
     }
 
-    /// The list also holds the switches of the website icons, which the web has on a page of their own.
+    /// The list also holds the switches of the links to other websites, which are changed on the web.
     private func pagesOnly(_ rows: [PageAccess]) -> [PageAccess] { rows.filter { !$0.key.hasPrefix("link-") } }
 }
 

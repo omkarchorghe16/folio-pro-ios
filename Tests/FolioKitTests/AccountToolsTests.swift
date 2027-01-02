@@ -4,7 +4,7 @@ import Testing
 
 private func reply(_ text: String, status: Int = 200) -> StubTransport.Reply { .init(status: status, body: Data(text.utf8)) }
 
-private func client(_ transport: StubTransport) -> APIClient {
+private func client(_ transport: any HTTPTransport) -> APIClient {
     APIClient(baseURL: URL(string: "http://mac.local:8090")!, transport: transport)
 }
 
@@ -411,6 +411,23 @@ struct PageSwitchesTests {
         #expect(!switches.isOn("ipo"), "a page with every market off is closed")
         #expect(switches.isOn("crypto"), "a missing isEnabled counts as on")
         #expect(switches.isAnyOn(["portfolio", "crypto"]) && !switches.isAnyOn(["portfolio", "ipo"]))
+    }
+
+    /// Answers the list of the web app, or that of the iOS app when it is asked for.
+    private struct ListPerApp: HTTPTransport {
+        func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+            let isOn = request.url?.query() != "platform=IOS"
+            let body = #"[{"key":"crypto","isEnabled":"# + "\(isOn)" + #"},{"key":"link-fund-groww","isEnabled":"# + "\(isOn)}]"
+            return (Data(body.utf8),
+                    HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+    }
+
+    @Test func websitesFollowTheSwitchesOfTheIosAppAndPagesThoseOfTheWeb() async {
+        let switches = PageSwitches()
+        await switches.refresh(using: FeaturesService(client: client(ListPerApp())))
+        #expect(switches.isOn("crypto") && !switches.isOn("link-fund-groww"))
+        #expect(switches.features?.count == 2)
     }
 
     @Test func aWebsiteTheAdminSwitchedOffIsLeftOut() {

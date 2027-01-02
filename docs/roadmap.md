@@ -159,8 +159,8 @@ To follow the web app, the simplest first (the owner started it again on 2027-01
    saves nothing; after the person checked the list, `PUT /api/v1/users/{id}/stock-holdings/{market}` with `replaceExisting` replaces the holdings.
    The phone could send a photo or a screenshot straight from Photos. With it, `SiteInfo.swift` needs the new privacy paragraph of the web's
    `site-info.ts`: until then the app's text, that nothing personal goes to an AI model, stays true for the app.
-3. Page access with its own iOS switches: ask `GET /api/v1/accounts/features` with `platform=IOS` (without it the app follows the web
-   switches, as today), the choice Web, iOS or Android on the admin's Page access screen (`GET` and `PUT /api/v1/admin/features?platform=`),
+3. Page access with its own iOS switches: take the pages too from `GET /api/v1/accounts/features?platform=IOS` (today only the website
+   links come from there, since 2027-01-01; the pages follow the web switches), the choice Web, iOS or Android on the admin's Page access screen (`GET` and `PUT /api/v1/admin/features?platform=`),
    and an admin sees every page, with those hidden from users marked "Off for users".
 4. Install the app on the owner's iPhone again when they ask; the installed copy stops opening on 2027-01-04. Then try Your mutual funds
    there with the owner's real funds (only demo data and stub servers so far).
@@ -169,7 +169,7 @@ To follow the web app, the simplest first (the owner started it again on 2027-01
 6. Last run of every job and check (web since 2027-01-01): when each job last ran by hand (`lastManualRunAt` of `GET /api/jobs`) and when each
    check last ran (`GET /api/v1/admin/checks`), and report a check that the app runs (`PUT /api/v1/admin/checks/{check}`).
 7. ~~Website icons~~ done (2027-01-01): a fund opens on Groww, Zerodha Coin, 5paisa and ClearTax from its page, every website icon follows the
-   admin's switches (keys `link-…` in `GET /api/v1/accounts/features`), and Page access leaves those keys out. Changing the switches stays on the web.
+   admin's iOS switches (keys `link-…` in `GET /api/v1/accounts/features?platform=IOS`), and Page access leaves those keys out. Changing the switches stays on the web.
 8. ~~Favorite ETFs on top of the ETFs screen~~ done (2027-01-01), and favorite coins on top of Crypto.
 
 ## Known gaps and ideas
