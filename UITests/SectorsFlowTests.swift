@@ -11,6 +11,13 @@ final class SectorsFlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
     }
 
+    /// Opens a research page and its whole list: the page itself opens on its overview.
+    @MainActor private func openAll(_ app: XCUIApplication, _ page: String) {
+        app.buttons[page].tap()
+        XCTAssertTrue(app.buttons["All"].waitForExistence(timeout: 5))
+        app.buttons["All"].tap()
+    }
+
     /// A watchlist row on the first page of the Watchlists tab.
     @MainActor private func listRow(_ app: XCUIApplication, _ name: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name),")).firstMatch
@@ -32,7 +39,7 @@ final class SectorsFlowTests: XCTestCase {
         app.launch()
 
         app.tabBars.buttons["Research"].tap()
-        app.buttons["Sectors"].tap()
+        openAll(app, "Sectors")
 
         // Demo favorites are ids 1 and 3, saved order [3, 1, 2, 4]: so Artificial Intelligence, Aerospace, Agriculture, Banks.
         let ai = sector(app, "Artificial Intelligence")
@@ -132,7 +139,7 @@ final class SectorsFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Reorder"].waitForExistence(timeout: 3))
 
         app.tabBars.buttons["Research"].tap()
-        app.buttons["Sectors"].tap()
+        openAll(app, "Sectors")
         XCTAssertTrue(sector(app, "Banks").waitForExistence(timeout: 5))
         app.buttons["Reorder"].tap()
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 3))
@@ -302,9 +309,9 @@ final class SectorsFlowTests: XCTestCase {
         app.launchArguments = ["-FolioDemo"]
         app.launch()
         app.tabBars.buttons["Research"].tap()
-        app.buttons["Sectors"].tap()
-        let sector = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Semiconductors")).firstMatch
-        let first = sector.waitForExistence(timeout: 5) ? sector : app.cells.firstMatch.buttons.firstMatch
+        openAll(app, "Sectors")
+        let first = sector(app, "Artificial Intelligence")
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
         first.tap()
         XCTAssertTrue(app.staticTexts["A made-up analysis for demos."].waitForExistence(timeout: 5))
         app.buttons["Listen"].tap()
@@ -328,9 +335,9 @@ final class SectorsFlowTests: XCTestCase {
                                "-folio.readingSpeed", "1.3"]
         app.launch()
         app.tabBars.buttons["Research"].tap()
-        app.buttons["Sectors"].tap()
-        let sector = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Semiconductors")).firstMatch
-        let first = sector.waitForExistence(timeout: 5) ? sector : app.cells.firstMatch.buttons.firstMatch
+        openAll(app, "Sectors")
+        let first = sector(app, "Artificial Intelligence")
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
         first.tap()
         XCTAssertTrue(app.staticTexts["A made-up analysis for demos."].waitForExistence(timeout: 5))
         let last = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Made-up text that explains the risk")).firstMatch
@@ -346,9 +353,9 @@ final class SectorsFlowTests: XCTestCase {
         app.launchArguments = ["-FolioDemo"]
         app.launch()
         app.tabBars.buttons["Research"].tap()
-        app.buttons["Sectors"].tap()
-        let sector = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Semiconductors")).firstMatch
-        let first = sector.waitForExistence(timeout: 5) ? sector : app.cells.firstMatch.buttons.firstMatch
+        openAll(app, "Sectors")
+        let first = sector(app, "Artificial Intelligence")
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
         first.tap()
         XCTAssertTrue(app.staticTexts["A made-up analysis for demos."].waitForExistence(timeout: 5))
         let plus = app.buttons["Add CCC to a watchlist"]
@@ -372,7 +379,7 @@ final class SectorsFlowTests: XCTestCase {
         app.launchArguments = ["-FolioDemo"]
         app.launch()
         app.tabBars.buttons["Research"].tap()
-        app.buttons["ETFs"].tap()
+        openAll(app, "ETFs")
         XCTAssertTrue(app.staticTexts["Broad market"].waitForExistence(timeout: 5))
         app.buttons["Add Gold to favorites"].tap()
         XCTAssertTrue(app.buttons["Remove Gold from favorites"].waitForExistence(timeout: 3))
@@ -394,7 +401,7 @@ final class SectorsFlowTests: XCTestCase {
         app.launch()
         app.tabBars.buttons["Research"].tap()
         for (page, heading, row) in [("ETFs", "Favorite ETFs", "GGG, Gamma Gold"), ("Crypto", "Favorite coins", "GGG, Gamma Token")] {
-            app.buttons[page].tap()
+            openAll(app, page)
             XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 5))
             attach(app, "favorites-\(page)")
             app.buttons[row].tap()
@@ -403,6 +410,32 @@ final class SectorsFlowTests: XCTestCase {
             XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 5))
             app.navigationBars.buttons.firstMatch.tap()
         }
+    }
+
+    /// Each page opens on its overview; its latest analyses open, and a subject without an analysis lists what belongs to it.
+    @MainActor func testResearchPagesOpenOnTheirOverview() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FolioDemo"]
+        app.launch()
+        app.tabBars.buttons["Research"].tap()
+        func row(_ text: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        }
+        for (page, heading, analysis) in [("ETFs", "Top risers, 30 Dec 2026", "DDD, "), ("Crypto", "Favorite coins", "AAA · Alpha Coin"),
+                                          ("IPO", "Coming next", "Demo Robotics, "), ("Sectors", "Not analysed yet", "Aerospace & Defence › Example industry")] {
+            app.buttons[page].tap()
+            XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 5), page)
+            XCTAssertTrue(app.staticTexts["Latest AI analyses"].exists, page)
+            XCTAssertTrue(row(analysis).exists, page)
+            XCTAssertFalse(app.buttons["Reorder"].exists, "only the whole list can be put in order")
+            attach(app, "overview-\(page)")
+            if page != "Sectors" { app.navigationBars.buttons.firstMatch.tap() }
+        }
+        row("Agriculture & Fertilizers").tap()
+        XCTAssertTrue(app.staticTexts["No analysis yet"].waitForExistence(timeout: 5))
+        attach(app, "no-analysis")
+        row("Second industry").tap()
+        XCTAssertTrue(app.navigationBars["Second industry"].waitForExistence(timeout: 5))
     }
 
     @MainActor func testCryptoGroupOpensACoinsAnalysis() {

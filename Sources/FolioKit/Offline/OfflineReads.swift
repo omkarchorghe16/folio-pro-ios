@@ -98,12 +98,14 @@ public struct OfflineReads {
 
     private var sectors: Step {
         let service = SectorsService(client: client, userID: userID)
+        let overview = OverviewService(client: client)
         let analyses = AnalysisService(client: client)
         return Step(title: "Sectors and their analyses") {
             var reads: [Read] = []
             for market in ResearchMarket.allCases {
                 reads.append { _ = try await service.favoriteSectorIDs(market: market) }
                 reads.append { _ = try await service.sectorOrder(market: market) }
+                reads.append { _ = try await overview.latestAnalyses(area: .sectors, market: market == .us ? .us : .india) }
                 for sector in try await service.listSectors(market: market) where sector.hasSavedAnalysis {
                     reads.append { _ = try await analyses.saved(.sector(id: sector.id, name: sector.name, market: market)) }
                 }
@@ -114,12 +116,15 @@ public struct OfflineReads {
 
     private var etfs: Step {
         let service = EtfCatalogService(client: client, userID: userID)
+        let overview = OverviewService(client: client)
         let prices = MarketDataService(client: client)
         let analyses = AnalysisService(client: client)
         return Step(title: "ETFs and their analyses") {
             var reads: [Read] = []
             for market in WatchlistMarket.allCases {
                 let catalog = try await service.catalog(market: market)
+                reads.append { _ = try await overview.latestAnalyses(area: .etfs, market: market) }
+                reads.append { _ = try await overview.savedPrices(market: market, symbols: catalog.etfs.map(\.symbol)) }
                 for part in catalog.etfs.map(\.symbol).parts(of: 50) {
                     reads.append { _ = try await prices.quotes(market: market, symbols: part, details: false) }
                 }
@@ -137,10 +142,11 @@ public struct OfflineReads {
 
     private var crypto: Step {
         let service = CryptoCatalogService(client: client, userID: userID)
+        let overview = OverviewService(client: client)
         let analyses = AnalysisService(client: client)
         return Step(title: "Crypto and its analyses") {
             let catalog = try await service.catalog()
-            var reads: [Read] = []
+            var reads: [Read] = [{ _ = try await overview.latestAnalyses(area: .crypto, market: .us) }]
             for group in catalog.categories {
                 reads.append { _ = try await analyses.saved(.coinGroup(name: group.name, symbols: [])) }
             }
@@ -191,11 +197,13 @@ public struct OfflineReads {
 
     private var ipos: Step {
         let service = IpoService(client: client, userID: userID)
+        let overview = OverviewService(client: client)
         return Step(title: "IPO lists") {
             var reads: [Read] = [{ _ = try await service.listings(market: .us, status: "") }]
             for market in WatchlistMarket.allCases {
                 reads.append { _ = try await service.favorites(market: market) }
                 reads.append { _ = try await service.order(market: market) }
+                reads.append { _ = try await overview.latestAnalyses(area: .ipos, market: market) }
             }
             for status in IpoView.statuses(.india).map(\.status) {
                 reads.append { _ = try await service.listings(market: .india, status: status) }

@@ -4,11 +4,13 @@ import SwiftUI
 /// The AI analyses of a stock or sector: read, listen, ask for a new one, and open a stock it names.
 struct AnalysisScreen: View {
     let subject: AnalysisSubject
+    /// What belongs to the subject, listed while it has no analysis.
+    var related: [AnalysisSubject] = []
     @Environment(AppEnvironmentModel.self) private var environment
 
     var body: some View {
         if let service = environment.makeAnalysisService() {
-            AnalysisContent(model: AnalysisViewModel(subject: subject, service: service))
+            AnalysisContent(model: AnalysisViewModel(subject: subject, service: service), related: related)
         } else {
             ContentUnavailableView("No backend address", systemImage: "network.slash")
         }
@@ -19,12 +21,16 @@ private struct AnalysisContent: View {
     @State private var model: AnalysisViewModel
     @State private var reader = SpeechReader()
     @State private var opened: StockRef?
+    @State private var openedSubject: AnalysisSubject?
     @AppStorage("folio.readingSpeed") private var speed = 1.0
     @State private var saving: SaveRequest?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppEnvironmentModel.self) private var environment
 
-    init(model: @autoclosure @escaping () -> AnalysisViewModel) {
+    private let related: [AnalysisSubject]
+
+    init(model: @autoclosure @escaping () -> AnalysisViewModel, related: [AnalysisSubject]) {
+        self.related = related
         _model = State(wrappedValue: model())
     }
 
@@ -47,6 +53,7 @@ private struct AnalysisContent: View {
             .saveToWatchlistPopup($saving)
             .task { await model.load() }
             .navigationDestination(item: $opened) { StockScreen(stock: $0) }
+            .navigationDestination(item: $openedSubject) { AnalysisScreen(subject: $0) }
             .onDisappear { reader.stop() }
             .onChange(of: model.shown) { reader.stop() }
             // The voice cannot change its speed in the middle of a text.
@@ -85,11 +92,17 @@ private struct AnalysisContent: View {
                     Text(caption(shown)).font(.caption).foregroundStyle(Theme.muted)
                     if let fetchBlock { Text(fetchBlock).font(.caption).foregroundStyle(Theme.muted) }
                     listenControls
-                } else if !model.isWriting {
-                    Text("No saved analysis yet. Use Fetch AI to ask for one.").foregroundStyle(Theme.muted)
                 }
             }
             .compactRow()
+
+            if model.shown == nil, !model.isWriting {
+                NoAnalysisSection(subject: model.subject, related: related) {
+                    Task { await model.generate() }
+                } open: {
+                    openedSubject = $0
+                }
+            }
 
             if let stock = subjectStock {
                 Section {
@@ -103,13 +116,9 @@ private struct AnalysisContent: View {
                 }
             }
 
-            if case let .sector(id, name, market) = model.subject {
-                Section {
-                    NavigationLink { IndustriesScreen(sectorID: id, sectorName: name, market: market) } label: {
-                        Label("Industries of this sector", systemImage: "square.grid.2x2").font(.subheadline)
-                    }
-                    .compactRow()
-                }
+            // Without an analysis the section above lists them.
+            if case let .sector(id, name, market) = model.subject, model.shown != nil || model.isWriting {
+                Section { IndustriesLink(sectorID: id, sectorName: name, market: market) }
             }
 
             ForEach(model.sections) { section in

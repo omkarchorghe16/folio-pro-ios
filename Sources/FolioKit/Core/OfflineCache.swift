@@ -66,12 +66,12 @@ public struct ResponseCache: Sendable {
         try? files.removeItem(at: old)
     }
 
-    /// Only reads are kept: every GET, and the quote POSTs, which only read prices. A request that must not be
+    /// Only reads are kept: every GET, and the POSTs for quotes and saved prices, which only read. A request that must not be
     /// answered from a copy (a health check, a prompt to be edited) sets `reloadIgnoringLocalCacheData`.
     static func key(for request: URLRequest) -> String? {
         guard request.cachePolicy != .reloadIgnoringLocalCacheData, let url = request.url else { return nil }
         let method = request.httpMethod ?? "GET"
-        guard method == "GET" || (method == "POST" && OfflineQuotes.isQuoteRead(url)) else { return nil }
+        guard method == "GET" || (method == "POST" && (OfflineQuotes.isQuoteRead(url) || url.path.hasSuffix("/saved-prices"))) else { return nil }
         return hash(Data("\(method) \(url.absoluteString)\n".utf8) + (request.httpBody ?? Data()))
     }
 

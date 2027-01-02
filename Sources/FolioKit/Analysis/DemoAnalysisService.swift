@@ -32,6 +32,9 @@ public struct DemoAnalysisService: AnalysisServicing {
                                                       content: .object(fields))])
     }
 
-    public func saved(_ subject: AnalysisSubject) async throws -> AnalysisState { state(subject) }
+    public func saved(_ subject: AnalysisSubject) async throws -> AnalysisState {
+        // Two without an analysis, so that this state can be seen too.
+        ["Gold", "Agriculture & Fertilizers"].contains(subject.title) ? AnalysisState() : state(subject)
+    }
     public func generate(_ subject: AnalysisSubject) async throws -> AnalysisState { state(subject, generatedAt: Date()) }
 }

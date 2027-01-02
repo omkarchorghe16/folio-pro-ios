@@ -1,13 +1,14 @@
 import FolioKit
 import SwiftUI
 
-/// ETFs of the US or India by type, favorite ETFs and types first.
+/// ETFs of the US or India: an overview of saved data, and the types with favorite ETFs and types first.
 struct EtfScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
     var body: some View {
-        if let service = environment.makeEtfCatalogService(), let marketData = environment.makeMarketDataService() {
-            EtfContent(service: service, marketData: marketData).id(environment.revision)
+        if let service = environment.makeEtfCatalogService(), let marketData = environment.makeMarketDataService(),
+           let overview = environment.makeOverviewService() {
+            EtfContent(service: service, marketData: marketData, overview: overview).id(environment.revision)
         } else {
             ContentUnavailableView("No backend address", systemImage: "network.slash")
         }
@@ -19,9 +20,12 @@ private struct EtfContent: View {
     @State private var opened: Int?
     @State private var analysis: AnalysisSubject?
     @State private var importing: CsvImportViewModel?
+    @State private var overview: OverviewModel
+    @State private var part = OverviewPart.overview
     @Environment(AppEnvironmentModel.self) private var environment
 
-    init(service: any EtfCatalogServicing, marketData: any MarketDataServicing) {
+    init(service: any EtfCatalogServicing, marketData: any MarketDataServicing, overview: any OverviewServicing) {
+        _overview = State(initialValue: OverviewModel(area: .etfs, service: overview))
         _model = State(initialValue: EtfViewModel(service: service, marketData: marketData))
     }
 
@@ -32,7 +36,7 @@ private struct EtfContent: View {
         .navigationBarTitleDisplayMode(.inline)
         .marketSwitch(environment.switches.markets(for: "etfs", of: WatchlistMarket.self),
                       selection: Binding(get: { model.market }, set: { market in Task { await model.select(market: market) } }), title: \.title)
-        .reorderMode(isAvailable: model.canReorderTypes && !model.catalog.categories.isEmpty)
+        .reorderMode(isAvailable: part == .all && model.canReorderTypes && !model.catalog.categories.isEmpty)
         .toolbar {
             // Only the admin account may change the shared ETF types.
             if environment.session.isAdmin || environment.settings.useDemoData {
@@ -50,8 +54,9 @@ private struct EtfContent: View {
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .navigationDestination(item: $opened) { EtfTypeScreen(model: model, typeID: $0) }
-        .navigationDestination(item: $analysis) { AnalysisScreen(subject: $0) }
+        .navigationDestination(item: $analysis) { AnalysisScreen(subject: $0, related: model.related(to: $0)) }
         .task { if model.state == .idle { await model.load() } }
+        .task(id: pricedSymbols) { await loadOverview() }
     }
 
     @ViewBuilder private var content: some View {
@@ -71,35 +76,54 @@ private struct EtfContent: View {
         }
     }
 
+    /// The tickers the overview prices, with their market; a change (the list was loaded, another market) loads it again.
+    private var pricedSymbols: [String] { [model.market.rawValue, model.state == .loaded ? "loaded" : ""] + model.catalog.etfs.map(\.symbol).sorted() }
+
+    private func loadOverview() async {
+        guard model.state == .loaded else { return }
+        await overview.load(market: model.market, symbols: model.catalog.etfs.map(\.symbol))
+    }
+
     private var list: some View {
         List {
+            OverviewPicker(part: $part)
             if let message = model.message {
                 Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
             }
-            if !model.favoriteEtfs.isEmpty {
-                Section("Favorite ETFs") {
-                    ForEach(model.favoriteEtfs) { etf in
-                        StarredRow(title: etf.symbol, detail: etf.name ?? "", isOn: true, open: {
-                            analysis = .etf(StockRef(market: model.market, symbol: etf.symbol, name: etf.name ?? etf.symbol),
-                                            types: model.typeNames(of: etf))
-                        }, toggle: { Task { await model.toggleFavorite(etf: etf) } })
-                    }
-                }
-            }
-            if !model.favoriteTypes.isEmpty {
-                Section("Favorite types") { rows(model.favoriteTypes, favorites: true) }
-            }
-            if !model.otherTypes.isEmpty {
-                Section("ETF types") { rows(model.otherTypes, favorites: false) }
-            }
-            if model.shownTypes.isEmpty && model.favoriteEtfs.isEmpty {
-                Text(model.query.isEmpty ? "This market has no ETF types yet." : "Nothing matches.")
-                    .foregroundStyle(Theme.muted)
+            // A search looks through the whole list.
+            if part == .overview && model.query.isEmpty {
+                EtfOverview(model: model, overview: overview, openType: { opened = $0 }, open: { analysis = $0 })
+            } else {
+                allTypes
             }
         }
         .listStyle(.plain)
         .themedScroll()
-        .refreshable { await model.load() }
+        .refreshable {
+            await model.load()
+            await loadOverview()
+        }
+    }
+
+    @ViewBuilder private var allTypes: some View {
+        if !model.favoriteEtfs.isEmpty {
+            Section("Favorite ETFs") {
+                ForEach(model.favoriteEtfs) { etf in
+                    StarredRow(title: etf.symbol, detail: etf.name ?? "", isOn: true, open: { analysis = model.subject(of: etf) },
+                               toggle: { Task { await model.toggleFavorite(etf: etf) } })
+                }
+            }
+        }
+        if !model.favoriteTypes.isEmpty {
+            Section("Favorite types") { rows(model.favoriteTypes, favorites: true) }
+        }
+        if !model.otherTypes.isEmpty {
+            Section("ETF types") { rows(model.otherTypes, favorites: false) }
+        }
+        if model.shownTypes.isEmpty && model.favoriteEtfs.isEmpty {
+            Text(model.query.isEmpty ? "This market has no ETF types yet." : "Nothing matches.")
+                .foregroundStyle(Theme.muted)
+        }
     }
 
     private func rows(_ types: [EtfGroup], favorites: Bool) -> some View {
@@ -167,7 +191,7 @@ private struct EtfTypeScreen: View {
                 ToolbarItem(placement: .topBarTrailing) { SortMenu(selection: $sort, choices: EtfSort.allCases, title: \.rawValue) }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("AI analysis of this type", systemImage: "sparkles") {
-                        opened = .etfType(name: type.name, market: model.market, symbols: model.etfs(in: type).map(\.symbol))
+                        opened = model.subject(of: type)
                     }
                 }
             }
@@ -175,7 +199,7 @@ private struct EtfTypeScreen: View {
         .reorderMode(isAvailable: sort == .own && (model.type(typeID)?.etfIds.count ?? 0) > 1)
         .navigationTitle(model.type(typeID)?.name ?? "ETF type")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }
+        .navigationDestination(item: $opened) { AnalysisScreen(subject: $0, related: model.related(to: $0)) }
         .saveToWatchlistPopup($saving)
         .task { if let type = model.type(typeID) { await model.loadPrices(of: type) } }
     }

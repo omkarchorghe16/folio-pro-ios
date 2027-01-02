@@ -44,6 +44,7 @@ final class NewsAndChartsTests: XCTestCase {
 
     @MainActor func testASectorShowsItsMarketAsColumns() {
         let app = openResearch("Sectors")
+        app.buttons["All"].tap()
         let sector = app.buttons["Artificial Intelligence"]
         XCTAssertTrue(sector.waitForExistence(timeout: 5))
         sector.tap()

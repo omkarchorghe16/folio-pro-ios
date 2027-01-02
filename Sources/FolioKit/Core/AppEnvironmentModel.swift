@@ -136,6 +136,11 @@ public final class AppEnvironmentModel {
         return client.map { AnalysisService(client: $0) }
     }
 
+    public func makeOverviewService() -> (any OverviewServicing)? {
+        if settings.useDemoData { return DemoOverviewService() }
+        return client.map { OverviewService(client: $0) }
+    }
+
     public func makeScreenerService() -> (any ScreenerServicing)? {
         if settings.useDemoData { return DemoScreenerService() }
         return client.map { ScreenerService(client: $0) }

@@ -75,7 +75,7 @@ public enum IpoView {
         return pairs.map { IpoStatus(status: $0.0, label: $0.1) }
     }
 
-    private static func day(_ text: String?) -> Date? {
+    static func day(_ text: String?) -> Date? {
         guard let text else { return nil }
         let parts = text.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
@@ -83,8 +83,12 @@ public enum IpoView {
     }
 
     public static func formatDay(_ text: String?) -> String {
-        day(text).map { $0.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "en_GB"))) }
-            ?? PriceFormat.missing
+        day(text).map(formatDay) ?? PriceFormat.missing
+    }
+
+    /// `30 Dec 2026`.
+    public static func formatDay(_ day: Date) -> String {
+        day.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "en_GB")))
     }
 
     /// A plain sentence about where the IPO stands on `today`.

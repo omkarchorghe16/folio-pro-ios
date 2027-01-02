@@ -1,13 +1,13 @@
 import FolioKit
 import SwiftUI
 
-/// The user's groups of coins, favorite coins and groups first; a coin or group opens its AI analysis.
+/// An overview of saved analyses, and the user's groups of coins with favorite coins and groups first; a coin or group opens its AI analysis.
 struct CryptoScreen: View {
     @Environment(AppEnvironmentModel.self) private var environment
 
     var body: some View {
-        if let service = environment.makeCryptoCatalogService() {
-            CryptoContent(service: service).id(environment.revision)
+        if let service = environment.makeCryptoCatalogService(), let overview = environment.makeOverviewService() {
+            CryptoContent(service: service, overview: overview).id(environment.revision)
         } else {
             ContentUnavailableView("No backend address", systemImage: "network.slash")
         }
@@ -18,10 +18,12 @@ private struct CryptoContent: View {
     @State private var model: CryptoViewModel
     @State private var opened: Int?
     @State private var analysis: AnalysisSubject?
-
+    @State private var overview: OverviewModel
+    @State private var part = OverviewPart.overview
     @State private var form: CryptoFormModel?
 
-    init(service: any CryptoCatalogServicing) {
+    init(service: any CryptoCatalogServicing, overview: any OverviewServicing) {
+        _overview = State(initialValue: OverviewModel(area: .crypto, service: overview))
         _model = State(initialValue: CryptoViewModel(service: service))
     }
 
@@ -30,7 +32,7 @@ private struct CryptoContent: View {
             .background(Theme.background)
             .navigationTitle("Crypto")
             .navigationBarTitleDisplayMode(.inline)
-            .reorderMode(isAvailable: model.canReorderGroups && !model.catalog.categories.isEmpty)
+            .reorderMode(isAvailable: part == .all && model.canReorderGroups && !model.catalog.categories.isEmpty)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Add", systemImage: "plus") {
@@ -45,8 +47,9 @@ private struct CryptoContent: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .navigationDestination(item: $opened) { CryptoGroupScreen(model: model, groupID: $0) }
-            .navigationDestination(item: $analysis) { AnalysisScreen(subject: $0) }
+            .navigationDestination(item: $analysis) { AnalysisScreen(subject: $0, related: model.related(to: $0)) }
             .task { if model.state == .idle { await model.load() } }
+            .task { await overview.load(market: .us) }
     }
 
     @ViewBuilder private var content: some View {
@@ -68,32 +71,61 @@ private struct CryptoContent: View {
 
     private var list: some View {
         List {
+            OverviewPicker(part: $part)
             if let message = model.message {
                 Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.negative)
             }
-            if !model.favoriteCoins.isEmpty {
-                Section("Favorite coins") {
-                    ForEach(model.favoriteCoins) { coin in
-                        StarredRow(title: coin.symbol, detail: coin.title, isOn: true,
-                                   open: { analysis = .coin(name: coin.title, symbol: coin.symbol) },
-                                   toggle: { Task { await model.toggleFavorite(coin: coin) } })
-                    }
-                }
-            }
-            if !model.favoriteGroups.isEmpty {
-                Section("Favorite groups") { rows(model.favoriteGroups, favorites: true) }
-            }
-            if !model.otherGroups.isEmpty {
-                Section("Groups") { rows(model.otherGroups, favorites: false) }
-            }
-            if model.shownGroups.isEmpty && model.favoriteCoins.isEmpty {
-                Text(model.query.isEmpty ? "You have no groups of coins yet." : "Nothing matches.")
-                    .foregroundStyle(Theme.muted)
-            }
+            // A search looks through the whole list.
+            if part == .overview && model.query.isEmpty { summary } else { allGroups }
         }
         .listStyle(.plain)
         .themedScroll()
-        .refreshable { await model.load() }
+        .refreshable {
+            await model.load()
+            await overview.load(market: .us)
+        }
+    }
+
+    /// Favorites and the newest analyses. There are no coin prices.
+    @ViewBuilder private var summary: some View {
+        if !model.favoriteCoins.isEmpty {
+            Section("Favorite coins") {
+                ForEach(model.favoriteCoins) { coin in
+                    OverviewRow(title: coin.symbol, detail: coin.title == coin.symbol ? "" : coin.title) { analysis = model.subject(of: coin) }
+                }
+            }
+        }
+        if !model.favoriteGroups.isEmpty {
+            Section("Favorite groups") {
+                ForEach(model.favoriteGroups) { group in
+                    let count = model.coins(in: group).count
+                    OverviewRow(title: group.name, value: "\(count) \(count == 1 ? "coin" : "coins")") { opened = group.id }
+                }
+            }
+        }
+        LatestAnalysesSection(overview: overview, item: model.overview) { analysis = $0 }
+    }
+
+    @ViewBuilder private var allGroups: some View {
+        if !model.favoriteCoins.isEmpty {
+            Section("Favorite coins") {
+                ForEach(model.favoriteCoins) { coin in
+                    StarredRow(title: coin.symbol, detail: coin.title, isOn: true,
+                               open: { analysis = .coin(name: coin.title, symbol: coin.symbol) },
+                               toggle: { Task { await model.toggleFavorite(coin: coin) } })
+                }
+            }
+        }
+        if !model.favoriteGroups.isEmpty {
+            Section("Favorite groups") { rows(model.favoriteGroups, favorites: true) }
+        }
+        if !model.otherGroups.isEmpty {
+            Section("Groups") { rows(model.otherGroups, favorites: false) }
+        }
+        if model.shownGroups.isEmpty && model.favoriteCoins.isEmpty {
+            Text(model.query.isEmpty ? "You have no groups of coins yet." : "Nothing matches.")
+                .foregroundStyle(Theme.muted)
+        }
     }
 
     private func rows(_ groups: [CryptoGroup], favorites: Bool) -> some View {
@@ -143,7 +175,7 @@ private struct CryptoGroupScreen: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("AI analysis of this group", systemImage: "sparkles") {
-                        opened = .coinGroup(name: group.name, symbols: model.coins(in: group).map(\.symbol))
+                        opened = model.subject(of: group)
                     }
                 }
             }
@@ -152,7 +184,7 @@ private struct CryptoGroupScreen: View {
         .reorderMode(isAvailable: (model.group(groupID)?.coinIds.count ?? 0) > 1)
         .navigationTitle(model.group(groupID)?.name ?? "Group")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $opened) { AnalysisScreen(subject: $0) }
+        .navigationDestination(item: $opened) { AnalysisScreen(subject: $0, related: model.related(to: $0)) }
     }
 }
 

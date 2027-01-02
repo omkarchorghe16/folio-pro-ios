@@ -88,6 +88,7 @@ final class ListsAndPopupsTests: XCTestCase {
 
     @MainActor func testASectorIsFoundAndDraggedWithoutAMode() {
         let app = open("Research", "Sectors")
+        app.buttons["All"].tap()
         let first = app.buttons["Agriculture & Fertilizers"], second = app.buttons["Banks"]
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         XCTAssertLessThan(first.frame.minY, second.frame.minY)
@@ -145,6 +146,7 @@ final class ListsAndPopupsTests: XCTestCase {
     /// The marks themselves are colours, so the pictures are looked at.
     @MainActor func testTheWordBeingReadIsMarked() {
         let app = open("Research", "Sectors")
+        app.buttons["All"].tap()
         app.buttons["Banks"].tap()
         XCTAssertTrue(app.buttons["Listen"].waitForExistence(timeout: 5))
         app.buttons["Listen"].tap()

@@ -103,8 +103,8 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor func testLargeTextScreens() {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
         visitMainScreens(app) { screen in
-            // The button comes with the loaded list: wait for it, so the picture is not taken too early.
-            if screen == "ETFs" { XCTAssertTrue(app.buttons["Reorder"].waitForExistence(timeout: 5)) }
+            // The heading comes with the loaded list: wait for it, so the picture is not taken too early.
+            if screen == "ETFs" { XCTAssertTrue(app.staticTexts["Favorite ETFs"].waitForExistence(timeout: 5)) }
             keepPicture(app, "large-\(screen)")
         }
     }

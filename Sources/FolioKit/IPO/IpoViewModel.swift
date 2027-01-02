@@ -21,7 +21,8 @@ public final class IpoViewModel {
     public var issue: IssueFilter = .all
     public var sort: IpoSort = .own
 
-    private var lists: [String: [IpoListing]] = [:]
+    /// The loaded IPOs by status.
+    public private(set) var lists: [String: [IpoListing]] = [:]
     private var order: [String] = []
     private var saving: Set<String> = []
     private var request = 0
@@ -33,6 +34,9 @@ public final class IpoViewModel {
 
     public var hasLoaded: Bool { !lists.isEmpty }
     public func count(_ status: String) -> Int { lists[status]?.count ?? 0 }
+
+    /// Every loaded IPO, in the order of the statuses.
+    var all: [IpoListing] { IpoView.statuses(market).flatMap { lists[$0.status] ?? [] } }
 
     private var shown: [IpoListing] {
         let text = query.trimmingCharacters(in: .whitespaces).lowercased()
