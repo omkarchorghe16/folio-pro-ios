@@ -189,6 +189,9 @@ To follow the web app, when the owner says to start (your mutual funds were buil
   overlap of every two funds. Top funds and fund houses (with each house's funds) are on the phone (2026-12-22).
 - Admin: no links to the log dashboard or Swagger.
 - Analyses: sectors and industries are added on the web only.
+- Default pages (web only, 2027-01-01): ETFs, Crypto, IPO and Sectors open on favorites, top risers and fallers (ETFs, saved prices with their
+  day) or what is open and coming (IPO), and the latest analyses; an item without an analysis says "No analysis yet" and lists its ETFs, coins
+  or industries. Endpoints for it in folio-market-feed-svc: `GET /api/analyses/latest` and `POST /api/market/{us|india}/saved-prices`.
 
 Since 2026-12-25, as on the web: every analysis has one **Fetch AI** button and the screener **Find stocks**, both asking
 Gemini, then Groq; the provider choices (Claude's too) and the Settings choice are gone, one analysis is shown per
